@@ -1,0 +1,170 @@
+{
+  "_aciklama": "Türkiye banka/katılım/tasarruf finansman markaları. HAFIZADAN yazıldı (Opus 2026-11-24): BDDK 'Kuruluşlar > Bankalar / Tasarruf Finansman Şirketleri', TBB, TKBB listeleriyle DOĞRULANMALI. Yılda bir ya da yeni ilçeden önce güncelle.",
+  "kaynak": "BDDK, TBB, TKBB, OSM name-suggestion-index data/brands/amenity/bank.json (tr)",
+  "guncelleme": "2026-11-24 (doğrulanmadı)",
+  "bankalar": {
+    "Ziraat": [
+      "ziraat bankasi",
+      "tc ziraat bankasi",
+      "t c ziraat bankasi",
+      "ziraat bank"
+    ],
+    "Halkbank": [
+      "halkbank",
+      "turkiye halk bankasi"
+    ],
+    "VakıfBank": [
+      "vakifbank",
+      "turkiye vakiflar bankasi"
+    ],
+    "İş Bankası": [
+      "is bankasi",
+      "turkiye is bankasi"
+    ],
+    "Yapı Kredi": [
+      "yapi kredi",
+      "yapi ve kredi bankasi"
+    ],
+    "Garanti BBVA": [
+      "garanti bbva",
+      "garanti bankasi"
+    ],
+    "Akbank": [
+      "akbank"
+    ],
+    "QNB": [
+      "qnb",
+      "qnb finansbank",
+      "finansbank"
+    ],
+    "DenizBank": [
+      "denizbank"
+    ],
+    "TEB": [
+      "teb",
+      "turk ekonomi bankasi"
+    ],
+    "ING": [
+      "ing",
+      "ing bank"
+    ],
+    "HSBC": [
+      "hsbc"
+    ],
+    "Şekerbank": [
+      "sekerbank"
+    ],
+    "Fibabanka": [
+      "fibabanka"
+    ],
+    "Odeabank": [
+      "odeabank"
+    ],
+    "Anadolubank": [
+      "anadolubank"
+    ],
+    "Alternatif Bank": [
+      "alternatif bank",
+      "alternatifbank"
+    ],
+    "Burgan Bank": [
+      "burgan bank"
+    ],
+    "ICBC": [
+      "icbc",
+      "icbc turkey"
+    ],
+    "Aktif Bank": [
+      "aktif bank"
+    ]
+  },
+  "katilim_bankalari": {
+    "Kuveyt Türk": [
+      "kuveyt turk"
+    ],
+    "Albaraka": [
+      "albaraka",
+      "albaraka turk"
+    ],
+    "Türkiye Finans": [
+      "turkiye finans"
+    ],
+    "Ziraat Katılım": [
+      "ziraat katilim"
+    ],
+    "Vakıf Katılım": [
+      "vakif katilim"
+    ],
+    "Emlak Katılım": [
+      "emlak katilim"
+    ],
+    "Dünya Katılım": [
+      "dunya katilim"
+    ],
+    "Hayat Finans": [
+      "hayat finans"
+    ]
+  },
+  "tasarruf_finansman": {
+    "Eminevim": [
+      "eminevim"
+    ],
+    "Birevim": [
+      "birevim"
+    ],
+    "Katılımevim": [
+      "katilimevim"
+    ],
+    "Fuzul Ev": [
+      "fuzul ev"
+    ],
+    "Sinpaş YTS": [
+      "sinpas yts"
+    ]
+  },
+  "odeme_kaliplari": [
+    "fatura odeme merkezi",
+    "fatura odeme noktasi",
+    "fatura odeme",
+    "western union"
+  ],
+  "atm_sozcukleri": [
+    "atm",
+    "bankamatik",
+    "paramatik",
+    "pttmatik",
+    "ortak",
+    "kamu"
+  ],
+  "izinli_sozcukler": [
+    "bank",
+    "banka",
+    "bankasi",
+    "katilim",
+    "finans",
+    "turk",
+    "turkiye",
+    "bbva",
+    "as",
+    "tas",
+    "sube",
+    "subesi",
+    "mudurlugu",
+    "bolge",
+    "bireysel",
+    "ticari",
+    "kurumsal",
+    "atm",
+    "t",
+    "c",
+    "tc"
+  ],
+  "genel_sozcukler": [
+    "bank",
+    "bankasi",
+    "katilim",
+    "finans",
+    "kooperatif",
+    "kooperatifi"
+  ]
+}

@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+requests
+pillow
+# PostGIS ile çalışmak için (isteğe bağlı):
+# psycopg2-binary
+# geopandas
+# openpyxl

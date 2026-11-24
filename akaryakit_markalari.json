@@ -1,0 +1,140 @@
+{
+  "_aciklama": "Türkiye'de istasyon işleten akaryakıt markaları. Kaynak: OpenStreetMap name-suggestion-index (açık kaynak, BSD-3) data/brands/amenity/fuel.json -> locationSet 'tr' olanlar + Türkiye'de istasyonu olan küresel markalar (Shell, BP, Petrol Ofisi, TotalEnergies, Lukoil, Gulf). Ek: Q Plus (Yıldırım'da fotoğrafta istasyon kanopisi altında görüldü, OSM'de amenity=fuel). Güncelleme 2026-11-23. Bir dükkân yalnız ADI bu markalardan biriyle eşleşirse akaryakıt istasyonudur.",
+  "kaynak": "https://github.com/osmlab/name-suggestion-index/blob/main/data/brands/amenity/fuel.json",
+  "markalar": {
+    "Opet": [
+      "opet"
+    ],
+    "Petrol Ofisi": [
+      "petrol ofisi",
+      "petrolofisi",
+      "po"
+    ],
+    "Shell": [
+      "shell",
+      "shell select"
+    ],
+    "BP": [
+      "bp"
+    ],
+    "TotalEnergies": [
+      "totalenergies",
+      "total"
+    ],
+    "Aytemiz": [
+      "aytemiz"
+    ],
+    "Türkiye Petrolleri": [
+      "turkiye petrolleri",
+      "tp",
+      "tppd"
+    ],
+    "Lukoil": [
+      "lukoil"
+    ],
+    "Moil": [
+      "moil",
+      "m oil"
+    ],
+    "Alpet": [
+      "alpet"
+    ],
+    "Kadoil": [
+      "kadoil"
+    ],
+    "Sunpet": [
+      "sunpet"
+    ],
+    "Termopet": [
+      "termopet",
+      "termo"
+    ],
+    "Euroil": [
+      "euroil",
+      "eurooil"
+    ],
+    "Soil": [
+      "soil",
+      "soil petrol"
+    ],
+    "Best": [
+      "best"
+    ],
+    "Bpet": [
+      "bpet",
+      "bpet energy"
+    ],
+    "Teco": [
+      "teco"
+    ],
+    "Hypco": [
+      "hypco"
+    ],
+    "Pacific": [
+      "pacific"
+    ],
+    "Gulf": [
+      "gulf"
+    ],
+    "Aygaz Otogaz": [
+      "aygaz otogaz",
+      "aygaz autogas"
+    ],
+    "Q Plus": [
+      "q plus",
+      "qplus"
+    ]
+  },
+  "istasyon_sozcukleri": [
+    "select",
+    "istasyonu",
+    "istasyon",
+    "akaryakit",
+    "petrol",
+    "petrolculuk",
+    "otogaz",
+    "autogas",
+    "lpg",
+    "energy",
+    "enerji",
+    "express",
+    "market",
+    "v power",
+    "vpower",
+    "max",
+    "ultimate",
+    "excellium",
+    "dolum",
+    "tesisleri",
+    "as",
+    "a s",
+    "ltd",
+    "sti",
+    "san",
+    "tic"
+  ],
+  "zayif_markalar": [
+    "po",
+    "tp",
+    "total",
+    "best",
+    "termo",
+    "teco",
+    "pacific",
+    "soil",
+    "gulf",
+    "moil"
+  ],
+  "guclu_sozcukler": [
+    "istasyonu",
+    "istasyon",
+    "akaryakit",
+    "otogaz",
+    "autogas",
+    "lpg",
+    "petrolculuk",
+    "dolum",
+    "tesisleri"
+  ],
+  "_not_20261124": "Opus kararı: zayıf (kısa/çok anlamlı) marka tek başına akaryakıt YAPMAZ (aday); güçlü marka+güçlü sözcük=kesin; güçlü marka tek/zayıf ekle=marka_tek (akaryakıt, kilit=tek)."
+}

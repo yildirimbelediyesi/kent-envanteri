@@ -1,0 +1,47 @@
+# gizli / yerel
+.env
+.claude/
+pg.cmd
+KEOS_ATLAS_API_NOTLARI.md
+__pycache__/
+*.pyc
+*yedek*
+*.yeni.geojson
+*.once_kokneden.*
+
+# modeller, eğitim, ham kare klasörleri (büyük)
+*.pt
+weights/
+runs/
+_modeller/
+_egitim/
+_sentetik/
+_veri/
+_kova_kareler*/
+_tabela_kareler*/
+_yol_kareler_v5/
+
+# deneme / yardımcı betikler
+*_test.py
+*deneme*.py
+sam3_karsilastir.py
+comfy_*.py
+ocr_*.py
+tabela_model_karsilastir.py
+
+# önbellek: yalnız mahalle sınırı kalsın
+_mly_onbellek/*
+!_mly_onbellek/osm_mahalleler.json
+
+# canlı çalışmalar: yalnız yildirim_v2 çıktıları (kırpıntılar ayrıca, yalnız haritada kullanılanlar eklenir)
+_canli/*
+!_canli/yildirim_v2/
+_canli/yildirim_v2/*/
+_canli/yildirim_v2/SAM3_KALDIGI_YER.json
+_canli/yildirim_v2/gecici_pano
+
+# büyük / türetilmiş ara çıktılar
+mapillary_nesneler.geojson
+isletmeler.geojson
+isletme_envanteri.*
+tabela_envanteri.*
