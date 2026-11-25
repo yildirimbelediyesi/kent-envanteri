@@ -372,6 +372,7 @@ function canliPopup(p) {
                  (p.tur_kaynak ? ` <span class="k" style="color:${p.tur_kaynak.startsWith("görüntü") ? "#b45309" : "inherit"}">(${kacis(p.tur_kaynak)})</span>` : ""));
     if (p.guven) ayrinti.push(`Güven: <b style="color:${p.guven === "Düşük" ? "#b45309" : "#15803d"}">${kacis(p.guven)}</b>` +
                               (p.guven === "Düşük" && p.guven_neden ? ` <span class="k">(${kacis(p.guven_neden)})</span>` : ""));
+    if (p.kanit_kirp) ayrinti.push(`<span class="k">Kanıt görüntüsü düzeltildi${p.kanit_durum === "kismi" ? " (kısmi: tabela tam okunmuyor)" : ""}</span>`);
   } else {
     baslik = "Tabela";
     ayrinti.push(p.alan_m2 ? `${sayi(p.en_m)} × ${sayi(p.boy_m)} m = <b>${sayi(p.alan_m2)} m²</b> (güven: ${kacis(p.olcum_guven)}, ${p.olcum_sayisi} ölçüm)` : "Boyut ölçülemedi");
@@ -421,6 +422,7 @@ const ISLETME_TUR = {
   ayakkabi_canta: ["Ayakkabı / çanta", "#7c3aed"], telefon_elektronik: ["Telefon / elektronik", "#2563eb"],
   mobilya_ev: ["Mobilya / ev", "#a16207"], hirdavat_yapi: ["Hırdavat / yapı", "#57534e"],
   oto_servis: ["Oto / servis", "#1e3a8a"], akaryakit: ["Akaryakıt istasyonu", "#be123c"], kuyumcu: ["Kuyumcu", "#d4a017"], emlak: ["Emlak", "#0d9488"], banka_finans: ["Banka / finans", "#065f46"],
+  tasarruf_finansman: ["Tasarruf finansman (ev/araç birikim, banka değil)", "#3f6212"],
   egitim_kurs: ["Eğitim / kurs", "#4f46e5"], ofis_hizmet: ["Ofis / hizmet", "#64748b"], kirtasiye_kitap: ["Kırtasiye / fotokopi / kitap", "#0ea5e9"], dugun_eglence: ["Düğün salonu / eğlence", "#c026d3"],
   kahvehane: ["Kahvehane / kıraathane", "#7c2d12"], cicek_bahce: ["Çiçek / fidan / bahçe", "#15803d"],
   sanayi_imalat: ["Sanayi / imalat / atölye", "#475569"], otel_konaklama: ["Otel / konaklama", "#0369a1"],

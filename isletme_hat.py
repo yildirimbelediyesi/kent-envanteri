@@ -69,6 +69,9 @@ TURLER = {
     "oto_servis": "Oto / servis",
     "emlak": "Emlak",
     "banka_finans": "Banka / finans",
+    # 2026-11-25 (Opus, kullanıcı "Fuzulev banka mı?"): tasarruf finansman şirketleri (6361 s. kanun, BDDK) banka
+    # DEĞİL: mevduat yok, kredi yok; faizsiz ev/araç birikim sistemi (Eminevim, Fuzulev, Birevim, Katılımevim, Sinpaş...)
+    "tasarruf_finansman": "Tasarruf finansman (ev/araç birikim, banka değil)",
     "atm": "ATM (ayrı nokta katmanı, dükkân değil)",
     "egitim_kurs": "Eğitim / kurs",
     "ofis_hizmet": "Ofis / hizmet",
@@ -98,7 +101,7 @@ DUKKAN_DEGIL = {"atm", "silindi_goz", "belediye_kurulus", "reklam_panosu", "kira
 # benzinlik ayrı tür). Sıra = öncelik.
 ONCELIKLI = ["atik_kumbara", "kiralik_bos", "akaryakit", "ilan_afis"]
 # Görüntü modeli bu türleri ANA katmana atayamaz (yalnız aday): yanlışı pahalı (Opus 2026-11-24)
-RISKLI_TURLER = {"akaryakit", "banka_finans", "atm"}
+RISKLI_TURLER = {"akaryakit", "banka_finans", "tasarruf_finansman", "atm"}
 
 # Anahtar kelimeler (küçük harf, Türkçe karaktersiz karşılaştırılır). Kelime başında aranır.
 KURALLAR = {
@@ -145,6 +148,9 @@ KURALLAR = {
                   "ucretsiz", "ebeveynlik"],
     "emlak": ["emlak", "gayrimenkul", "real estate", "remax", "re/max", "century 21", "coldwell"],
     "banka_finans": ["doviz"],                       # banka/katılım/ATM: banka_karar() + banka_markalari.json (2026-11-24 Opus)
+    # tasarruf finansman: asıl karar banka_karar() (ad üzerinden); bu liste yalnız tabela METNİ için (2026-11-25 Opus)
+    "tasarruf_finansman": ["tasarruf finansman", "yapi tasarruf sandigi", "fuzulev", "fuzul ev", "eminevim",
+                           "birevim", "katilimevim", "katilim evim"],
 
     "kuyumcu": ["kuyumcu", "kuyumculuk", "altin", "pirlanta", "mucevher", "jewel", "gold", "taki"],
     "egitim_kurs": ["kurs", "kursu", "kurslari", "dershane", "etut", "okul", "koleji", "kolej",
@@ -244,19 +250,29 @@ _BK_IZIN = {_norm(x) for x in _BK["izinli_sozcukler"]}
 _BK_ATM = {_norm(x) for x in _BK["atm_sozcukleri"]}
 _BK_GENEL = {_norm(x) for x in _BK["genel_sozcukler"]}
 _BK_ODEME = [_norm(x) for x in _BK["odeme_kaliplari"]]
+_BK_TASARRUF = [_norm(x) for x in _BK["tasarruf_kaliplari"]]
+# 2026-11-25 Opus: Esnaf ve Sanatkarlar Kredi ve Kefalet Kooperatifi -> banka_finans/kefalet_kooperatifi (banka değil, finans)
+_BK_KEFALET = [_norm(x) for x in _BK.get("kefalet_kaliplari", [])]
 
 
 def banka_karar(ad):
     """-> (tur, alt_tur, guven): guven 'kesin' | 'olasi' (aday: ana katmana girmez) | (None, None, None).
-    Marka bulunur, kalan sözcükler izinliyse kesin. Adı yalnız ATM sözcüklerinden (+ marka) oluşuyorsa 'atm' (dükkân değil)."""
+    Marka bulunur, kalan sözcükler izinliyse kesin. Adı yalnız ATM sözcüklerinden (+ marka) oluşuyorsa 'atm' (dükkân değil).
+    Tasarruf finansman markaları/kalıpları ayrı tür döner: 'tasarruf_finansman' (banka DEĞİL, ATM'si olmaz; 2026-11-25 Opus)."""
     a = re.sub(r"[^a-z0-9 ]", " ", _norm(ad))
     a = " " + re.sub(r"\s+", " ", a).strip() + " "
     toks = a.split()
     atm_var = bool(set(toks) & {"atm", "bankamatik", "paramatik", "pttmatik"})
+    for k in _BK_KEFALET:                                # tabelada "Halkbank" da yazsa kooperatif kalır
+        if f" {k} " in a:
+            return "banka_finans", "kefalet_kooperatifi", "kesin"
     for m, grup in _BK_MARKA:
         if f" {m} " in a:
             kalan = a.replace(f" {m} ", " ", 1).split()
             kalan = [k for i, k in enumerate(kalan) if not (i + 1 < len(kalan) and kalan[i + 1] in ("sube", "subesi"))]
+            if grup == "tasarruf_finansman":
+                guven = "kesin" if all(k in _BK_IZIN for k in kalan) else "olasi"
+                return "tasarruf_finansman", "tasarruf_finansman", guven
             if kalan and set(kalan) <= _BK_ATM and atm_var:
                 return "atm", "atm", "kesin"                     # "ZİRAAT BANKASI ATM" gibi: marka + yalnız ATM sözcüğü
             alt = {"bankalar": "banka", "katilim_bankalari": "katilim_bankasi",
@@ -266,6 +282,9 @@ def banka_karar(ad):
             if atm_var and set(kalan) <= (_BK_ATM | _BK_IZIN):
                 return "atm", "atm", "kesin"
             return "banka_finans", alt, "olasi"
+    for k in _BK_TASARRUF:                               # "Sinpaş Tasarruf Finansman A.Ş.", "... Yapı Tasarruf Sandığı"
+        if f" {k} " in a:
+            return "tasarruf_finansman", "tasarruf_finansman", "kesin"
     for k in _BK_ODEME:
         if f" {k} " in a:
             return "banka_finans", "odeme_noktasi", "kesin"
@@ -274,6 +293,41 @@ def banka_karar(ad):
     if set(toks) & _BK_GENEL or atm_var:
         return "banka_finans", "genel", "olasi"
     return None, None, None
+
+
+# BANKA DEĞİL (2026-11-25 Opus, hata sınıfı 3 "tür karışması"): adında sigorta geçen işletme sigorta acentesidir
+# (SEDDK'ye bağlı; BDDK bankası değil) -> ofis_hizmet. Göz kararını (claude_tur) da geçer: "Generali Sigortas"
+# gözle banka_finans yazılmıştı. Adında kesin banka markası varsa ("X Bankası Sigorta Şubesi") uygulanmaz.
+# Test: ad_duzeltme_testi.json "sigorta_banka_degil". Yeni madde eklerken önce test ekleyin.
+BANKA_DEGIL = [(re.compile(r"(?<![a-z])sigorta"), "ofis_hizmet")]
+
+
+def banka_degil(ad):
+    """banka_finans denmiş ama banka OLMAYAN ad -> doğru tür, yoksa None."""
+    if banka_karar(ad)[2] == "kesin":
+        return None
+    a = _norm(ad)
+    return next((t for rx, t in BANKA_DEGIL if rx.search(a)), None)
+
+
+def riskli_kanit(tur, metinler):
+    """Riskli tür (banka_finans / tasarruf_finansman / akaryakit) için ad ya da kanıt kırpıntılarındaki okumalarda
+    KESİN kural kanıtı var mı? Yoksa kayıt silinmez/değiştirilmez, şüpheli kuyruğuna gider (envanter_kontrol D11)."""
+    for m in metinler:
+        if not m:
+            continue
+        if tur == "akaryakit":
+            if akaryakit_mi(m) in ("kesin", "marka_tek"):
+                return True
+        elif tur in ("banka_finans", "tasarruf_finansman"):
+            bt, _a, bg = banka_karar(m)
+            if bg == "kesin" and (bt == tur or (tur == "banka_finans" and bt == "atm")):
+                return True
+            if tur == "tasarruf_finansman" and "tasarruf_finansman" in kural_tur(m, m):
+                return True
+        else:
+            return True
+    return False
 
 
 # BELEDİYE KURULUŞLARI (2026-11-23 kullanıcı: "BESAŞ belediyenindir ... haritada yer almasın bile") -> tamamen atılır
@@ -306,6 +360,8 @@ def kural_karar(metin, ad):
     for t in ONCELIKLI:                              # kova/kiralık/benzinlik/ilan her şeyi geçersiz kılar
         if t in es:
             return t, es
+    if "tasarruf_finansman" in es:                   # "EV DE ALDIR, OTO DA. fuzul EV": marka sözcükleri özgül (2026-11-25)
+        return "tasarruf_finansman", es
     dukkan = es - {"kamu", "marka_reklam"}
     if len(dukkan) == 1:                             # dükkân + "caddesi" gibi adres sözcüğü
         return next(iter(dukkan)), es

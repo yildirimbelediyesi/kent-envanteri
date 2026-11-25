@@ -243,13 +243,14 @@ def _pg_envanter():
     """envanter_cikti.yaz()'ın web geojson'u ile aynı alanlar (silinenler hariç)."""
     adres = lambda m: f"{m}, Yıldırım" if m else ""
     out = []
-    for s in _pg("SELECT ad, tur_ad, tur_kaynak, teyit, guven, guven_neden, mahalle, foto_sayisi, kirp, google_maps, mapillary, "
-                 "ST_X(geom) lon, ST_Y(geom) lat FROM dukkanlar WHERE durum = 'aktif'"):
+    for s in _pg("SELECT ad, tur_ad, tur_kaynak, teyit, guven, guven_neden, mahalle, foto_sayisi, kirp, kanit_kirp, kanit_durum, "
+                 "google_maps, mapillary, ST_X(geom) lon, ST_Y(geom) lat FROM dukkanlar WHERE durum = 'aktif'"):
         out.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [s["lon"], s["lat"]]},
                     "properties": {"sinif": "tabela", "ad": s["ad"], "tur_ad": s["tur_ad"], "tur_kaynak": s["tur_kaynak"],
                                    "teyit": s["teyit"],
                                    "guven": s["guven"], "guven_neden": s["guven_neden"],
                                    "tam_adres": adres(s["mahalle"]), "gozlem": s["foto_sayisi"], "kirp": s["kirp"],
+                                   "kanit_kirp": s["kanit_kirp"], "kanit_durum": s["kanit_durum"],
                                    "google_url": s["google_maps"], "mapillary_url": s["mapillary"]}})
     for s in _pg("SELECT bicim, teyit, guven, mahalle, gozlem, kirp, google_maps, mapillary, "
                  "ST_X(geom) lon, ST_Y(geom) lat FROM kovalar WHERE durum = 'aktif'"):
@@ -270,7 +271,7 @@ def _isletmeler(tur, mahalle, q):
     isletmeler.geojson (isletme_hat.py) artık kullanılmaz: ilan panosu / eski okumalar içeriyordu."""
     qn = _norm(q)
     out = []
-    for s in _pg("SELECT ad, tur, tur_ad, mahalle, foto_sayisi, kirp, google_maps, mapillary, "
+    for s in _pg("SELECT ad, tur, tur_ad, mahalle, foto_sayisi, coalesce(kanit_kirp, kirp) AS kirp, google_maps, mapillary, "
                  "ST_X(geom) lon, ST_Y(geom) lat FROM dukkanlar WHERE durum = 'aktif'"):
         m = (s["mahalle"] or "").replace(" Mahallesi", "")
         p = {"ad": s["ad"], "tur": s["tur"], "tur_ad": s["tur_ad"], "alt_tur": "", "mahalle": s["mahalle"],
@@ -371,8 +372,9 @@ def canli_nesneler(ad: str):
     if gj is None:                                                # ham canlı tarama çıktıları (dosya)
         with open(_canli_calisma(ad), encoding="utf-8") as f:
             gj = json.load(f)
-    for ft in gj["features"]:
-        ft["properties"]["kare_url"] = f"/canli_kare/{ad}/{os.path.basename(ft['properties'].get('kirp', ''))}"
+    for ft in gj["features"]:            # 2026-11-24: düzeltilmiş kanıt karesi (kanit_kirp) varsa o gösterilir; kirp anahtar kalır
+        pr = ft["properties"]
+        pr["kare_url"] = f"/canli_kare/{ad}/{os.path.basename(pr.get('kanit_kirp') or pr.get('kirp') or '')}"
     return JSONResponse(gj)
 
 
@@ -381,10 +383,12 @@ def canli_kare(ad: str, dosya: str):
     _canli_calisma(ad)
     if "/" in dosya or "\\" in dosya or ".." in dosya or not dosya.endswith(".jpg"):
         raise HTTPException(404)
-    yol = os.path.join(CANLI_KLASOR, ad, "genis", dosya)      # geniş Mapillary görüntüsü varsa o (bağlam)
-    if not os.path.isfile(yol):
-        yol = os.path.join(CANLI_KLASOR, ad, "kirp", dosya)
-    if not os.path.isfile(yol):
+    # geniş Mapillary görüntüsü varsa o (bağlam), yoksa kırpıntı, yoksa düzeltilmiş kanıt karesi (kirp_duzeltme, 2026-11-24)
+    for alt in ("genis", "kirp", "kirp_duzeltme"):
+        yol = os.path.join(CANLI_KLASOR, ad, alt, dosya)
+        if os.path.isfile(yol):
+            break
+    else:
         raise HTTPException(404)
     return FileResponse(yol, media_type="image/jpeg")
 

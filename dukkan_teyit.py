@@ -171,6 +171,11 @@ def main():
         p["risk"] = riskli(a, goz)
         if p["teyit"] != "claude_gozle" and p["risk"]:
             p["teyit"] = "supheli"
+        # 2026-11-24 (Opus): tekil() bayrağı (okuma_farki / kismi_okuma / ayni_tabela / mukerrer_aday) -> gözle
+        # bakılmamışsa şüpheli (güven düşük); gözle bakılmışsa bilgi olarak kalır
+        if p["teyit"] != "claude_gozle" and p.get("supheli"):
+            p["teyit"] = "supheli"
+            p["risk"] = p["risk"] + ["ad_" + x for x in p["supheli"]]
         # 2026-11-18 otomatik mod (gözle kontrol yok): kullanıcıya güven gösterilir. Eşik ölçümü (6.400 etiket):
         # puan>=0.8 ve >=2 fotoğraf -> ~%97 doğru. Gözle bakılmış kayıt her zaman yüksek.
         p["guven"], p["guven_neden"] = guven(p, goz)
@@ -178,6 +183,23 @@ def main():
         say[p["teyit"]] += 1
     d._yaz_json(CIKTI, g)
     print(len(g["features"]), "dükkân:", dict(say))
+    # 2026-11-24 (Opus): şüpheli kuyruğundaki elenen okumalara Overture/OSM İPUCU (yalnız gözle bakana yardım; karar
+    # kaynağı DEĞİL — kullanıcı kuralı: doğrulama Mapillary fotoğrafına göre). 60 m içinde okumaya benzeyen harita adı.
+    sy = os.path.join(d.KLASOR, "dukkan_supheli.json")
+    if os.path.exists(sy):
+        s = d._oku_json(sy)
+        for e in s.get("elenen", []):
+            i, j = bisect.bisect_left(enl, e["lat"] - 0.0006), bisect.bisect_right(enl, e["lat"] + 0.0006)
+            ip = []
+            for o in e["okumalar"]:
+                a = _key(o["okuma"])
+                ip += [f"{r[3]}: {r[4]}" for r in R[i:j] if d._m((e["lat"], e["lon"]), (r[1], r[2])) <= 60
+                       and a and ((len(a) >= 4 and a in r[0]) or esles(a, r[0]))]
+            e["ipucu"] = sorted(set(ip))[:3]
+        d._yaz_json(sy, s)
+        print(f"şüpheli kuyruğu: {len(s.get('elenen', []))} elenen kırpıntı "
+              f"({sum(1 for e in s.get('elenen', []) if e.get('ipucu'))} tanesinde harita ipucu) · "
+              f"{len(s.get('bayrakli', []))} bayraklı kayıt")
 
 
 if __name__ == "__main__":

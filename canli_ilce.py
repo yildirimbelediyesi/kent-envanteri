@@ -204,6 +204,16 @@ def dizi_isle(dizi, kimlikler, tespit, yerel):
         ad = f"{dizi[:8]}_{n.sinif}_{n.no}.jpg"
         gor.crop((max(0, b[0] - pay), max(0, b[1] - pay), min(ch.GW, b[2] + pay), min(ch.GH, b[3] + pay))) \
             .save(os.path.join(KIRP_KLASOR, ad), quality=88)
+        if n.sinif == "tabela":                        # 2026-11-24: aynı pencere, panoramanın doğal çözünürlüğünde
+            try:                                       # (okuma/göz kontrolü için; tespit/konum değişmez, hata akışı durdurmaz)
+                from pano_bakis import net_kirp
+                with Image.open(k["yol"]) as pano:
+                    net, _ = net_kirp(pano, k["pusula"], (k["pusula"] + ofset) % 360, b, fov=ch.FOV,
+                                      genislik=ch.GW, yukseklik=ch.GH)
+                os.makedirs(os.path.join(KLASOR, "kirp_net"), exist_ok=True)
+                net.save(os.path.join(KLASOR, "kirp_net", ad), quality=92)
+            except Exception as e:  # noqa: BLE001
+                print(f"  net kırpıntı atlandı {ad}: {e}", flush=True)
         lon, lat = yerel.lonlat(*n.p)
         cikti.append({"sinif": n.sinif, "lon": round(lon, 7), "lat": round(lat, 7), "gozlem": len(n.isinlar),
                       "en_yuksek_puan": round(max(i[5] for i in n.isinlar), 2), "foto_id": foto_id,

@@ -40,20 +40,110 @@ def main():
     else:
         dis = [f["properties"]["ad"] for f in dk if not d.ilce_ayar.icinde(*f["geometry"]["coordinates"])]
         kayit("D1 sınır", "FAIL" if dis else "PASS", f"ilçe dışı dükkân {len(dis)}", dis)
+        # 2026-11-25: claude_karar '__ayri__' ile açıkça ayrı dükkân olduğuna karar verilmiş çiftler mükerrer sayılmaz
+        AY = d._ayri_etiket(d._oku_json(os.path.join(d.KLASOR, "claude_karar.json")))
+
+        def _et(f):
+            return set().union(*(AY.get(k, set()) for k in f["properties"].get("kanit", [])))
         P = [(f["geometry"]["coordinates"][1], f["geometry"]["coordinates"][0],
-              " ".join(d._norm(f["properties"]["ad"])), f["properties"]["ad"]) for f in dk]
+              " ".join(d._norm(f["properties"]["ad"])), f["properties"]["ad"], _et(f)) for f in dk]
         cift = [(a[3], b[3], round(d._m(a[:2], b[:2]))) for i, a in enumerate(P) for b in P[i + 1:]
-                if abs(a[0] - b[0]) < 0.0003 and d._m(a[:2], b[:2]) <= 30 and d._ayni(a[2], b[2])]
+                if abs(a[0] - b[0]) < 0.0003 and d._m(a[:2], b[:2]) <= 30 and d._ayni(a[2], b[2])
+                and not d._ayri_mi(a[4], b[4])]
         kayit("D2 mükerrer", "FAIL" if cift else "PASS", f"30 m içinde aynı ad çifti {len(cift)}", cift)
+        # 2026-11-24 (Opus): claude_tur.json ad düzeltmesi SONRASI mükerrer (envantere giren adlarla; dükkân dışı
+        # türler hariç). İki ayrı Claude adının sıkı olmayan benzerliği WARN (tekil 'mukerrer_aday' bayrağı).
+        import isletme_hat as h
+        goz = d._oku_json(os.path.join(d.KLASOR, "claude_tur.json"))
+        Q = []
+        for f in dk:
+            p = f["properties"]
+            g = d.goz_bul(goz, p["kanit"], p["ad"]) or {}
+            if g.get("tur") in h.DUKKAN_DEGIL and g.get("tur") != "kamu":
+                continue
+            Q.append((f["geometry"]["coordinates"][1], f["geometry"]["coordinates"][0],
+                      " ".join(d._norm(g.get("ad") or p["ad"])), g.get("ad") or p["ad"], "mukerrer_aday" in p.get("supheli", []),
+                      _et(f)))
+        cift2 = [(a[3], b[3], round(d._m(a[:2], b[:2]))) for i, a in enumerate(Q) for b in Q[i + 1:]
+                 if abs(a[0] - b[0]) < 0.0003 and d._m(a[:2], b[:2]) <= 30 and d._ayni(a[2], b[2])
+                 and not d._ayri_mi(a[5], b[5])]
+        aday = [c for c in cift2 if any(q[4] and q[3] in c[:2] for q in Q)]
+        kesin2 = [c for c in cift2 if c not in aday]
+        kayit("D2b mükerrer (ad düzeltme sonrası)", "FAIL" if kesin2 else ("WARN" if aday else "PASS"),
+              f"30 m içinde aynı etkin ad çifti {len(kesin2)}; iki ayrı Claude adı (bakılmalı) {len(aday)}", kesin2 + aday)
+        sy = os.path.join(d.KLASOR, "dukkan_supheli.json")
+        s = d._oku_json(sy) if os.path.exists(sy) else {}
+        el, bay = s.get("elenen", []), s.get("bayrakli", [])
+        kayit("D8 şüpheli kuyruğu", "WARN" if el or bay else "PASS",
+              f"kuralla elenen ama kırpıntısı envanterde olmayan {len(el)} kırpıntı · bayraklı kayıt {len(bay)} "
+              f"({dict(Counter(n for b in bay for n in b['neden']))}) — dukkan_supheli.json, Claude bakmalı",
+              [e["kirp"] for e in el])
+        kucuk = [b["ad"] for b in bay if "kucuk_kirpinti" in b["neden"]]     # 2026-11-24
+        kayit("D9 küçük kırpıntı kanıtı", "WARN" if kucuk else "PASS",
+              f"yalnız <{getattr(d, 'KUCUK_PX', 80)} px kırpıntıyla kanıtlanan, gözle bakılmamış kayıt {len(kucuk)} "
+              f"(net_kirp.py ile doğal çözünürlükte yeniden kesilip bakılmalı)", kucuk)
+        # 2026-11-25 (Opus) D10: karar deposu bütünlüğü (karar_deposu.py). Biçim bozuk -> FAIL; güvenli yazıcı
+        # dışında değişmiş (elle düzenleme, eski betik) -> WARN: günlüksüz/yedeksiz değişiklik gözden geçirilmeli.
+        import karar_deposu as kd
+        kdd = kd.denetle(sessiz=True)
+        kayit("D10 karar deposu", "FAIL" if kdd["hata"] else ("WARN" if kdd["uyari"] else "PASS"),
+              f"biçim hatası {len(kdd['hata'])} · yazıcı dışı değişiklik {len(kdd['uyari'])} "
+              f"(python karar_deposu.py denetle)", kdd["hata"] + kdd["uyari"])
+        # D11: riskli tür (banka/tasarruf/akaryakıt) gözle verilmiş ama ad/kanıt okumasında kesin kural kanıtı yok.
+        # Kayıt değiştirilmez/silinmez; dukkan_supheli.json 'tur_supheli' kuyruğuna yazılır (Mapillary'ye bakılmalı).
+        import envanter_cikti as ec
+        ec.kayitlar()
+        q = ec.SON["tur_supheli"]
+        s["tur_supheli"] = q
+        if os.path.exists(sy):
+            d._yaz_json(sy, s)
+        kayit("D11 riskli tür kanıtı", "WARN" if q else "PASS",
+              f"kural kanıtı olmayan riskli tür kararı {len(q)} ({dict(Counter(x['tur'] for x in q))}) — "
+              f"dukkan_supheli.json tur_supheli", [f"{x['ad']} ({x['tur']})" for x in q])
         kisisel = [f["properties"]["ad"] for f in dk if "metin" in f["properties"] or TELEFON.search(f["properties"]["ad"])]
         kayit("D3 kişisel veri", "FAIL" if kisisel else "PASS",
               f"ham metin alanı / telefonlu ad {len(kisisel)}", kisisel)
-        degil = [f["properties"]["ad"] for f in dk if d._dukkan_degil(" ".join(d._norm(f["properties"]["ad"])), "")]
+        degil = [f["properties"]["ad"] for f in dk if d._dukkan_degil(" ".join(d._norm(f["properties"]["ad"])), "", urun_ok=len(d._norm(f["properties"]["ad"])) >= 3)]
         kayit("D4 dükkân değil", "FAIL" if degil else "PASS", f"ilan/konut/ürün reklamı adı {len(degil)}", degil)
         yer, ok = d._oku_json(d.YER_YOL), d._oku_json(d.OKUMA_YOL)
         okunmamis = [k for v in yer.values() for k in v["kirpintilar"] if k not in ok]
         kayit("D5 okuma", "WARN" if okunmamis else "PASS", f"okunmamış tabela kırpıntısı {len(okunmamis)}",
               okunmamis)
+        # 2026-11-25 (Opus) D12 konum kayması: kayıt konumu kanıt yerlerinin ORTALAMASI (tekil). Uzaktaki yanlış bir
+        # kırpıntı bağlanınca (#8 ZEYNEP KUYUMCULUK: 48 m ötedeki afiş okuması) nokta hiçbir kanıtın olmadığı araya
+        # düşer. Kayıt en yakın kanıt yerinden KONUM_M'den uzaksa WARN: kanıt kırpıntılarına bakılmalı (yanlış bağlı
+        # okuma -> karar_deposu ile sil/ad). Yalnız uyarı; konum elle değiştirilmez.
+        KONUM_M = 15
+        kayan = []
+        for f in dk:
+            P = [(yer[ok[k]["yer"]]["lat"], yer[ok[k]["yer"]]["lon"]) for k in f["properties"].get("kanit", [])
+                 if ok.get(k, {}).get("yer") in yer]
+            if len(P) < 2:
+                continue
+            lon, lat = f["geometry"]["coordinates"]
+            yak = min(d._m((lat, lon), q) for q in P)
+            if yak > KONUM_M:
+                kayan.append(f"{f['properties']['ad']} ({yak:.0f} m; kanıt {len(P)}: {f['properties']['kanit'][:3]})")
+        kayit("D12 konum kayması", "WARN" if kayan else "PASS",
+              f"en yakın kanıt yerinden >{KONUM_M} m uzak kayıt {len(kayan)} (yanlış bağlanmış uzak kırpıntı olabilir)",
+              kayan)
+        # 2026-11-25 (Opus) D13 kopuk tür kararı: claude_karar ile okumaya yeni 'ad' verilince claude_tur kaydı (anahtarı
+        # eski okuma, 'ad' alanı yok) artık bu kayda eşleşmez -> tür kuraldan/'belirsiz'e düşer (BALIKESİR ET KASAP:
+        # kasap -> belirsiz). Çözüm: claude_tur kaydına aynı 'ad'ı karar_deposu ile eklemek.
+        KK = d._oku_json(os.path.join(d.KLASOR, "claude_karar.json"))
+        kopuk = []
+        for f in dk:
+            p = f["properties"]
+            if d.goz_bul(goz, p["kanit"], p["ad"]) is not None:
+                continue
+            a = " ".join(d._norm(p["ad"]))
+            for kk, v in KK.items():
+                if (isinstance(v, dict) and v.get("ad") and kk.split("|", 1)[0] in p["kanit"] and kk in goz
+                        and " ".join(d._norm(v["ad"])) == a):
+                    kopuk.append(f"{p['ad']} ({kk} -> claude_tur {goz[kk].get('tur')})")
+                    break
+        kayit("D13 kopuk tür kararı", "WARN" if kopuk else "PASS",
+              f"ad düzeltmesi yüzünden claude_tur kararı eşleşmeyen kayıt {len(kopuk)}", kopuk)
         t = Counter(f["properties"]["teyit"] for f in dk)
         tek = [f["properties"]["ad"] for f in dk if f["properties"]["teyit"] == "tek_goruntu"]
         kayit("D6 teyit", "WARN" if len(tek) > 0.02 * len(dk) else "PASS",

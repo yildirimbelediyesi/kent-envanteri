@@ -8,6 +8,9 @@
 #   python envanter_cikti.py [--ilce=... --il=...]   hat kayıtları -> PostGIS -> çıktılar (önce: pg baslat)
 #   python envanter_cikti.py --sadece-cikti          yalnız PostGIS'ten çıktı (QGIS düzeltmeleri yansır)
 #   python envanter_cikti.py --dosya                 PostGIS'siz eski yol
+#   python envanter_cikti.py --kuru                  yalnız ÇIKTI KAPISI (test + denetim + sayı); hiçbir şey yazmaz
+#   python envanter_cikti.py --kapi-gec="neden"      bilinçli büyük sayı değişikliğinde yalnız sayı kapısını geç
+# Kapı kapalıysa çıkış kodu 2 ve önceki PostGIS / Excel / GPKG olduğu gibi kalır (cikti_kapisi.py).
 
 import os
 import sys
@@ -76,8 +79,33 @@ def gpkg_yaz(yol, katmanlar):
     db.close()
 
 
+KANIT_KLASOR = "kirp_duzeltme"     # <ilçe klasörü>/kirp_duzeltme/ : düzeltilmiş kanıt kareleri (web /canli_kare servis eder)
+
+
+def kanit_kirp_oku():
+    """2026-11-24 KANIT GÖRÜNTÜSÜ DÜZELTMESİ: <ilçe klasörü>/kanit_kirp.json {kirp|ORİJİNAL ad: {dosya, durum, ...}}.
+    kirp (anahtar) değişmez; yalnız gösterilen kare değişir. Geçersiz giriş (klasör dışı yol, eksik dosya) atlanır."""
+    ham = d._oku_json(os.path.join(d.KLASOR, "kanit_kirp.json")) if os.path.isfile(
+        os.path.join(d.KLASOR, "kanit_kirp.json")) else {}
+    out = {}
+    for k, v in ham.items():
+        ds = (v or {}).get("dosya") or ""
+        parca = ds.split("/")
+        if (len(parca) != 2 or parca[0] != KANIT_KLASOR or ".." in ds or "\\" in ds or not ds.endswith(".jpg")
+                or not os.path.isfile(os.path.join(d.KLASOR, KANIT_KLASOR, parca[1]))
+                or v.get("durum") not in ("dogrulandi", "kismi")):
+            print(f"UYARI kanit_kirp.json geçersiz giriş atlandı: {k}")
+            continue
+        out[k] = {"dosya": ds, "durum": v["durum"]}
+    return out
+
+
+SON = {"atm": [], "tur_supheli": []}   # son kayitlar() çağrısının yan ürünleri (kayitlar() dosya YAZMAZ)
+
+
 def kayitlar():
-    """Hat çıktılarından dükkân + kova kayıtları (tür kararı burada). -> (dukkan, kova, atilan)"""
+    """Hat çıktılarından dükkân + kova kayıtları (tür kararı burada). -> (dukkan, kova, atilan). Yan etkisizdir:
+    ATM noktaları SON['atm'] (main kapıdan sonra yazar), riskli tür şüphelileri SON['tur_supheli']."""
     import isletme_hat as h
     dk = d._oku_json(os.path.join(d.KLASOR, "dukkanlar_teyit.geojson"))["features"]
     kv = d._oku_json(os.path.join(d.KLASOR, "kovalar.geojson"))["features"]
@@ -87,7 +115,9 @@ def kayitlar():
     # Claude'un geniş Mapillary görüntüsüyle tek tek kontrolü (2026-11-23): {kirp|ad: {tur, ad, neden}} -> her şeyi geçer.
     # tur DUKKAN_DEGIL'de (reklam_panosu, belediye_kurulus, ilan_afis...) ise kayıt atılır (haritada da yok).
     goz = d._oku_json(os.path.join(d.KLASOR, "claude_tur.json"))
-    dukkan, atilan, atm_nokta = [], Counter(), []
+    kanit = kanit_kirp_oku()
+    dukkan, atilan, atm_nokta, tur_supheli = [], Counter(), [], []
+    SON["atm"], SON["tur_supheli"] = atm_nokta, tur_supheli     # yan ürünler: kapıdan sonra yazılır / D11 okur
     for f in dk:
         p = f["properties"]
         lon, lat = f["geometry"]["coordinates"]
@@ -113,13 +143,23 @@ def kayitlar():
                 tur = None
             if tur:
                 tur_kaynak = KAYNAK_GORUNTU
-        g = goz.get(p["kanit"][0] + "|" + p["ad"]) or {}
+        # 2026-11-24 (Opus): birleşme sonrası kanit[0] kayabilir -> goz_bul diğer kanıt kırpıntılarına da bakar
+        g = d.goz_bul(goz, p["kanit"], p["ad"]) or {}
+        kk = d.goz_bul(kanit, p["kanit"], p["ad"]) or {}           # anahtar = kirp|ORİJİNAL ad (claude_tur gibi)
         if g.get("tur"):
             tur = g["tur"]
             tur_kaynak = KAYNAK_GOZ
         if g.get("ad"):
             p["ad"] = g["ad"]
-        if tur == "atm":                                   # ATM dükkân/banka sayısına katılmaz; ayrı nokta dosyası (silinmez)
+        # 2026-11-25 (Opus) hata sınıfı 3: test edilmiş "banka değil" kuralı göz kararını da geçer (sigorta -> ofis)
+        if tur == "banka_finans" and h.banka_degil(p["ad"]):
+            tur, tur_kaynak = h.banka_degil(p["ad"]), KAYNAK_KURAL
+        # riskli tür gözle verilmiş ama ad/kanıt okumalarında kesin kural kanıtı yok -> DEĞİŞTİRME, kuyruğa yaz (D11)
+        if tur in h.RISKLI_TURLER and tur != "atm" and tur_kaynak != KAYNAK_KURAL and not h.riskli_kanit(
+                tur, [p["ad"]] + [x["ad"] or x["metin"] for k in p["kanit"] for x in okuma.get(k, {}).get("dukkanlar", [])]):
+            tur_supheli.append({"ad": p["ad"], "tur": tur, "tur_kaynak": tur_kaynak, "kanit": p["kanit"],
+                                "neden": "riskli_tur_kural_kaniti_yok", "lat": round(lat, 6), "lon": round(lon, 6)})
+        if tur == "atm":                                  # ATM dükkân/banka sayısına katılmaz; ayrı nokta dosyası (silinmez)
             atm_nokta.append({"ad": p["ad"], "lat": round(lat, 6), "lon": round(lon, 6), "kirp": p["kanit"][0]})
         if tur in h.DUKKAN_DEGIL and tur != "kamu":       # kamu ayrı kategori olarak kalır (kullanıcı)
             atilan[tur] += 1
@@ -130,9 +170,9 @@ def kayitlar():
                        "teyit": p["teyit"], "harita_adi": ", ".join(p.get("teyit_ad") or []),
                        "kesik_ad": bool(p.get("kesik")), "foto_sayisi": p.get("mapillary_foto_sayisi"),
                        "google_maps": p["google_maps"], "mapillary": (p.get("mapillary") or [""])[0],
-                       "kirp": p["kanit"][0], "guven": GUVEN_AD[p.get("guven", "dusuk")],
+                       "kirp": p["kanit"][0], "kanit_kirp": kk.get("dosya"), "kanit_durum": kk.get("durum"),
+                       "guven": GUVEN_AD[p.get("guven", "dusuk")],
                        "guven_neden": p.get("guven_neden", "")})
-    d._yaz_json(os.path.join(d.KLASOR, "atm_noktalari.json"), atm_nokta)
     kova = []
     for f in kv:
         p = f["properties"]
@@ -146,7 +186,8 @@ def kayitlar():
 
 
 def yaz(dukkan, kova, atilan=None):
-    """Web haritası geojson + Excel + GeoPackage. --postgis ile kayıtlar PostGIS'ten okunmuş olarak gelir."""
+    """Web haritası geojson + Excel + GeoPackage. --postgis ile kayıtlar PostGIS'ten okunmuş olarak gelir.
+    Doğrudan çağırmayın: main() önce çıktı kapısını çalıştırır."""
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill
     den = d._oku_json(os.path.join(d.KLASOR, "denetim.json"))
@@ -156,8 +197,12 @@ def yaz(dukkan, kova, atilan=None):
                                "teyit": r["teyit"],
                                "guven": r["guven"], "guven_neden": r["guven_neden"],
                                "tam_adres": f"{r['mahalle']}, {d.ilce_ayar.ILCE}", "gozlem": r["foto_sayisi"],
-                               "kirp": r["kirp"], "google_url": r["google_maps"], "mapillary_url": r["mapillary"]}}
+                               "kirp": r["kirp"], "kanit_kirp": r.get("kanit_kirp"), "kanit_durum": r.get("kanit_durum"),
+                               "google_url": r["google_maps"], "mapillary_url": r["mapillary"]}}
                for r in dukkan]
+    for r in dukkan:                     # Excel sütunu: düzeltilmiş kanıt karesi (yoksa boş)
+        r["kanit_gorsel"] = (r["kanit_kirp"] + (" (kısmi)" if r.get("kanit_durum") == "kismi" else "")
+                             if r.get("kanit_kirp") else "")
     ozellik += [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [r["lon"], r["lat"]]},
                  "properties": {"sinif": "kova", "kova_mi": "evet", "kova_bicim": r["bicim"], "teyit": r["teyit"],
                                 "guven": r["guven"],
@@ -189,9 +234,9 @@ def yaz(dukkan, kova, atilan=None):
     ws.title = "Dükkânlar"
     sayfa(ws, sorted(dukkan, key=lambda r: (r["mahalle"], r["tur_ad"], r["ad"])),
           ["ad", "tur_ad", "tur_kaynak", "mahalle", "guven", "guven_neden", "lat", "lon", "teyit", "harita_adi", "kesik_ad", "foto_sayisi", "google_maps",
-           "mapillary"],
+           "mapillary", "kanit_gorsel"],
           ["Dükkân adı", "Tür", "Tür kaynağı", "Mahalle", "Güven", "Güven nedeni", "Enlem", "Boylam", "Teyit", "Haritadaki ad (Overture/OSM)", "Ad kesik?",
-           "Foto sayısı", "Google Maps", "Mapillary"])
+           "Foto sayısı", "Google Maps", "Mapillary", "Düzeltilmiş kanıt görüntüsü"])
     ws = wb.create_sheet("Kovalar")
     sayfa(ws, sorted(kova, key=lambda r: (r["mahalle"], r["bicim"])),
           ["bicim", "kategori", "mahalle", "guven", "lat", "lon", "teyit", "gozlem", "google_maps", "mapillary"],
@@ -218,31 +263,51 @@ def yaz(dukkan, kova, atilan=None):
     ws.append(["Genel", den.get("genel", "?"), "Otomatik denetim garanti değildir. Güven 'Düşük' satırlar sarıdır: sistem emin değil, fotoğraf bağlantısıyla bakılabilir."])
     ws.column_dimensions["A"].width, ws.column_dimensions["C"].width = 18, 110
     xlsx = os.path.join(d.KLASOR, f"{os.path.basename(d.KLASOR)}_envanter.xlsx")
-    wb.save(xlsx)
+    wb.save(xlsx + ".tmp")                 # 2026-11-25: yarım dosya bırakmamak için önce geçici, sonra yer değiştir
+    os.replace(xlsx + ".tmp", xlsx)
     # GeoPackage: ana CBS çıktısı (QGIS / belediye CBS). Excel bundan türeyen rapordur.
     T, R = "TEXT", "REAL"
     gpkg = os.path.join(d.KLASOR, f"{os.path.basename(d.KLASOR)}_envanter.gpkg")
-    gpkg_yaz(gpkg, {
+    gpkg_yaz(gpkg + ".tmp", {
         "dukkanlar": (dukkan, [("ad", T), ("tur_ad", T), ("tur_kaynak", T), ("mahalle", T), ("guven", T), ("guven_neden", T), ("teyit", T),
-                               ("foto_sayisi", "INTEGER"), ("lat", R), ("lon", R), ("mapillary", T), ("google_maps", T)]),
+                               ("foto_sayisi", "INTEGER"), ("lat", R), ("lon", R), ("mapillary", T), ("google_maps", T),
+                               ("kanit_kirp", T), ("kanit_durum", T)]),
         "kovalar": (kova, [("bicim", T), ("kategori", T), ("mahalle", T), ("guven", T), ("teyit", T),
                            ("gozlem", "INTEGER"), ("lat", R), ("lon", R), ("mapillary", T), ("google_maps", T)])})
+    os.replace(gpkg + ".tmp", gpkg)
     print(f"dükkân {len(dukkan)} (tür dışı atılan {dict(atilan or {})}) · kova {len(kova)} · "
           f"tür {dict(Counter(r['tur_ad'] for r in dukkan).most_common(8))}\n-> {xlsx}\n-> {gpkg}")
 
 
 def main():
     """Varsayılan: kayıtlar -> PostGIS (tek doğru kaynak) -> PostGIS'ten okunup çıktılar yazılır.
-    PostGIS kapalıysa (pg baslat yapılmamış) durur; --dosya ile eski yol (PostGIS'siz) kullanılabilir."""
+    PostGIS kapalıysa (pg baslat yapılmamış) durur; --dosya ile eski yol (PostGIS'siz) kullanılabilir.
+    2026-11-25: her yolda önce ÇIKTI KAPISI (cikti_kapisi.py): regresyon testi + envanter_kontrol + sayı koruma.
+    Kapı kapalıysa PostGIS'e de, Excel/GPKG'ye de yazılmaz (çıkış 2). --kuru: yalnız kapı, hiçbir şey yazılmaz."""
+    import cikti_kapisi as kapi
+    dukkan, kova, atilan = kayitlar()
     if "--sadece-cikti" in sys.argv:          # QGIS'te PostGIS'e yapılan düzeltmeleri çıktılara yansıt (hat çalışmaz)
         import postgis_aktar as pa
-        return yaz(*pa.envanter_oku())
-    dukkan, kova, atilan = kayitlar()
+        pg_dk, pg_kv = pa.envanter_oku()
+        acik, rapor = kapi.denetle(pg_dk, pg_kv, hat_dukkan=dukkan)
+        if "--kuru" in sys.argv or not acik:
+            sys.exit(0 if acik else 2)
+        yaz(pg_dk, pg_kv)
+        return kapi.kaydet(rapor, "sadece-cikti")
+    acik, rapor = kapi.denetle(dukkan, kova)
+    if "--kuru" in sys.argv:
+        print("(--kuru: hiçbir dosya / PostGIS yazılmadı)")
+        sys.exit(0 if acik else 2)
+    if not acik:
+        sys.exit(2)
+    d._yaz_json(os.path.join(d.KLASOR, "atm_noktalari.json"), SON["atm"])
     if "--dosya" in sys.argv:
-        return yaz(dukkan, kova, atilan)
+        yaz(dukkan, kova, atilan)
+        return kapi.kaydet(rapor, "dosya")
     import postgis_aktar as pa
     pa.envanter_yukle(dukkan, kova)
     yaz(*pa.envanter_oku(), atilan)
+    kapi.kaydet(rapor, "postgis")
 
 
 if __name__ == "__main__":

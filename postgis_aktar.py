@@ -14,13 +14,14 @@ import sys
 import psycopg
 
 K = os.path.dirname(os.path.abspath(__file__))
+YOL_AKTIF = False
 YOL_SEG = os.path.join(K, "yol_durumu.geojson")
 YOL_HASAR = os.path.join(K, "yol_durumu_hasarlar.geojson")
 BAGLANTI = dict(host=os.getenv("PGHOST", "127.0.0.1"), port=int(os.getenv("PGPORT", "5432")),
                 user=os.getenv("PGUSER", "envanter"), dbname=os.getenv("PGDATABASE", "yildirim"))
 
 DUKKAN_ALAN = ["ad", "tur", "tur_ad", "tur_kaynak", "mahalle", "guven", "guven_neden", "teyit", "harita_adi", "kesik_ad",
-               "foto_sayisi", "mapillary", "google_maps", "kirp"]
+               "foto_sayisi", "mapillary", "google_maps", "kirp", "kanit_kirp", "kanit_durum"]
 KOVA_ALAN = ["bicim", "kategori", "mahalle", "guven", "teyit", "gozlem", "mapillary", "google_maps", "kirp"]
 SEG_ALAN = ["mahalle", "sokak", "ornek", "incelenen_m", "puan", "durum", "cukur", "timsah_sirti", "boyuna_catlak",
             "enine_catlak", "adres", "google_maps", "mapillary"]
@@ -61,6 +62,11 @@ ALTER TABLE yol_hasar ADD COLUMN IF NOT EXISTS kirp text, ADD COLUMN IF NOT EXIS
 ALTER TABLE dukkanlar ADD COLUMN IF NOT EXISTS anahtar text;
 -- 2026-11-24: tür kararının kaynağı: 'kural kararı' | 'görüntü tahmini (düşük güven)' | 'göz kararı (Claude)' | 'belirsiz'
 ALTER TABLE dukkanlar ADD COLUMN IF NOT EXISTS tur_kaynak text;
+-- 2026-11-24 KANIT GÖRÜNTÜSÜ DÜZELTMESİ: kirp (anahtarın parçası) DEĞİŞMEZ; kirp karesi komşu dükkânı gösteriyorsa ya da
+-- daha iyi kare bulunduysa gösterilecek kare kanit_kirp ('kirp_duzeltme/<dosya>.jpg', _canli/<çalışma>/ altında),
+-- kanit_durum 'dogrulandi' | 'kismi'. Kaynak: <çalışma>/kanit_kirp.json (envanter_cikti.kayitlar) -> her yüklemede yazılır.
+-- Geri almak: ALTER TABLE dukkanlar DROP COLUMN kanit_kirp, DROP COLUMN kanit_durum (+ DUKKAN_ALAN'dan çıkar).
+ALTER TABLE dukkanlar ADD COLUMN IF NOT EXISTS kanit_kirp text, ADD COLUMN IF NOT EXISTS kanit_durum text;
 ALTER TABLE yol_segment ADD COLUMN IF NOT EXISTS adres text, ADD COLUMN IF NOT EXISTS google_maps text,
   ADD COLUMN IF NOT EXISTS mapillary text;
 ALTER TABLE yol_hasar ADD COLUMN IF NOT EXISTS adres text, ADD COLUMN IF NOT EXISTS google_maps text;
@@ -229,16 +235,21 @@ def yol_yukle():
 
 def ozet():
     with _baglan() as con, con.cursor() as cur:
-        for tablo in ("dukkanlar", "kovalar", "yol_segment", "yol_hasar"):
+        for tablo in ("dukkanlar", "kovalar") + (("yol_segment", "yol_hasar") if YOL_AKTIF else ()):
             n, kutu = cur.execute(f"SELECT count(*), ST_Extent(geom)::text FROM {tablo}").fetchone()
             print(f"{tablo:12s} {n:5d} kayıt · {kutu}")
 
 
 def main():
     import envanter_cikti as ec
+    import cikti_kapisi as kapi
     dukkan, kova, _ = ec.kayitlar()
+    if not kapi.denetle(dukkan, kova)[0]:        # 2026-11-25: kapı kapalıysa PostGIS'e yazma (önceki veri korunur)
+        sys.exit(2)
     envanter_yukle(dukkan, kova)
-    yol_yukle()
+    # 2026-11-25: yol hasarı projeden kaldırıldı (yedek: _yedek_yol_hasari/); geri açmak için True yap
+    if YOL_AKTIF:
+        yol_yukle()
     ozet()
 
 

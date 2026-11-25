@@ -1,13 +1,14 @@
 {
-  "_aciklama": "Türkiye banka/katılım/tasarruf finansman markaları. HAFIZADAN yazıldı (Opus 2026-11-24): BDDK 'Kuruluşlar > Bankalar / Tasarruf Finansman Şirketleri', TBB, TKBB listeleriyle DOĞRULANMALI. Yılda bir ya da yeni ilçeden önce güncelle.",
-  "kaynak": "BDDK, TBB, TKBB, OSM name-suggestion-index data/brands/amenity/bank.json (tr)",
-  "guncelleme": "2026-11-24 (doğrulanmadı)",
+  "_aciklama": "Türkiye banka/katılım/tasarruf finansman markaları. 2026-11-25 Opus: BDDK resmi listeleriyle karşılaştırıldı (Bankalar: https://www.bddk.org.tr/Kurulus/Liste/77 , Tasarruf Finansman Şirketleri: https://www.bddk.org.tr/Kurulus/Liste/89). Yalnız sokakta şube/tabela görülebilecek markalar listelenir (kalkınma/yatırım bankaları ve dijital bankaların çoğu şubesizdir). Yılda bir ya da yeni ilçeden önce güncelle.",
+  "kaynak": "BDDK Kuruluşlar > Bankalar (66) ve Tasarruf Finansman Şirketleri (9), erişim 2026-11-25; TBB, TKBB",
+  "guncelleme": "2026-11-25 (BDDK listesiyle doğrulandı)",
   "bankalar": {
     "Ziraat": [
       "ziraat bankasi",
       "tc ziraat bankasi",
       "t c ziraat bankasi",
-      "ziraat bank"
+      "ziraat bank",
+      "ziraat dinamik"
     ],
     "Halkbank": [
       "halkbank",
@@ -58,7 +59,8 @@
       "fibabanka"
     ],
     "Odeabank": [
-      "odeabank"
+      "odeabank",
+      "odea bank"
     ],
     "Anadolubank": [
       "anadolubank"
@@ -76,6 +78,22 @@
     ],
     "Aktif Bank": [
       "aktif bank"
+    ],
+    "Enpara": [
+      "enpara",
+      "enpara bank"
+    ],
+    "Türk Ticaret Bankası": [
+      "turk ticaret bankasi"
+    ],
+    "Citibank": [
+      "citibank"
+    ],
+    "Deutsche Bank": [
+      "deutsche bank"
+    ],
+    "Arap Türk Bankası": [
+      "arap turk bankasi"
     ]
   },
   "katilim_bankalari": {
@@ -103,25 +121,60 @@
     ],
     "Hayat Finans": [
       "hayat finans"
+    ],
+    "Adil Katılım": [
+      "adil katilim",
+      "adil katilim bankasi"
+    ],
+    "T.O.M. Katılım": [
+      "tom katilim",
+      "t o m katilim"
     ]
   },
   "tasarruf_finansman": {
     "Eminevim": [
-      "eminevim"
+      "eminevim",
+      "emin evim"
     ],
     "Birevim": [
       "birevim"
     ],
     "Katılımevim": [
-      "katilimevim"
+      "katilimevim",
+      "katilim evim"
     ],
     "Fuzul Ev": [
-      "fuzul ev"
+      "fuzul ev",
+      "fuzulev",
+      "fuzul",
+      "fuzul tasarruf"
     ],
     "Sinpaş YTS": [
-      "sinpas yts"
+      "sinpas yts",
+      "sinpas tasarruf"
+    ],
+    "Adil Tasarruf": [
+      "adil tasarruf"
+    ],
+    "Emlak Katılım Tasarruf": [
+      "emlak katilim tasarruf",
+      "emlak katilim tasarruf finansman"
+    ],
+    "İmece": [
+      "imece tasarruf",
+      "imece tasarruf finansman"
+    ],
+    "Albayrak Tasarruf": [
+      "albayrak tasarruf",
+      "albayrak tasarruf finansman",
+      "albayrak finans"
     ]
   },
+  "tasarruf_kaliplari": [
+    "tasarruf finansman",
+    "yapi tasarruf sandigi",
+    "yapi tasarruf"
+  ],
   "odeme_kaliplari": [
     "fatura odeme merkezi",
     "fatura odeme noktasi",
@@ -157,7 +210,17 @@
     "atm",
     "t",
     "c",
-    "tc"
+    "tc",
+    "tasarruf",
+    "finansman",
+    "sandigi",
+    "yts",
+    "ev",
+    "evim",
+    "yapi",
+    "a",
+    "s",
+    "sti"
   ],
   "genel_sozcukler": [
     "bank",
@@ -166,5 +229,14 @@
     "finans",
     "kooperatif",
     "kooperatifi"
-  ]
+  ],
+  "_tasarruf_not": "2026-11-25 Opus: tasarruf_finansman grubu banka DEĞİL -> ayrı tür 'tasarruf_finansman' (6361 s. kanun). BDDK listesiyle doğrulandı: 9 şirket. Sinpaş YTS = Sinpaş Tasarruf Finansman A.Ş.'nin eski/tabela adı. 'Albayrak', 'İmece', 'Sinpaş' tek başına eklenmedi (market/inşaat gibi başka işletmeler).",
+  "kefalet_kaliplari": [
+    "kredi ve kefalet kooperatifi",
+    "kredi kefalet kooperatifi",
+    "kredi ve kefalet koop",
+    "kredi ve kefalet kooperatif",
+    "kredi kefalet kooperatif"
+  ],
+  "_kefalet_not": "2026-11-25 Opus: Esnaf ve Sanatkarlar Kredi ve Kefalet Kooperatifi (Ticaret Bakanlığı/TESKOMB; esnafın Halkbank kredisine kefil olur) banka DEĞİL ama finans kuruluşudur -> banka_finans, alt 'kefalet_kooperatifi'. 'Tarım Kredi Kooperatif(i) Market' bu kalıba uymaz (market kalır)."
 }

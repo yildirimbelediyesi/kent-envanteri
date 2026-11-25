@@ -1,0 +1,8 @@
+{
+  "_aciklama": "Dükkân adı OLAMAYAN ürün/marka adları (dukkan_oku._dukkan_degil okur; 2026-11-24). urun_reklam: adda bu kelimelerden BİRİ geçerse dükkân değil (dolap/vitrin ürün reklamı) — Claude'un yazdığı >=3 kelimelik adda uygulanmaz ('ÜLKER FOTOĞRAF AJANSI'). marka_logo: ad YALNIZ bu markalardan oluşuyorsa dükkân değil (tabeladaki marka logosu: 'GOODMAN', 'BUDERUS PHILIPS'); markayla birlikte başka ad varsa ('ER-TES BUDERUS') kural uygulanmaz. Bayi tabelası çoğu zaman yalnız marka olduğu için (ARÇELİK, VESTEL, BEKO, lastik markaları, akaryakıt) bunlar listeye bilerek EKLENMEDİ. Küçük harf, Türkçe harfsiz (_norm biçimi).",
+  "urun_reklam": ["algida", "frutti", "frutm", "magnum", "coca", "cola", "pepsi", "ulker", "nestle", "carte", "golf",
+                  "panda", "marlboro", "parliament", "camel", "winston", "tuborg", "efes",
+                  "fanta", "sprite", "schweppes", "lipton", "nescafe", "redbull", "lays", "doritos", "duracell", "energizer"],
+  "_not_marka_logo": "Baymak/Demirdöküm/Vaillant gibi kombi markaları EKLENMEDİ: Şükraniye'de yalnız 'baymak' tabelalı gerçek yetkili servis var (kirp UVoQTuIY_tabela_4055, Opus gözle 2026-11-24). Buderus/Goodman kullanıcı kararıyla listede; tek başına Buderus/Goodman tabelalı gerçek servis çıkarsa buradan çıkarın.",
+  "marka_logo": ["buderus", "goodman", "castrol", "rowenta", "philips", "tefal", "braun", "motul", "valvoline"]
+}

@@ -15,6 +15,8 @@
 #   teyit   : Overture + OSM + Mapillary foto sayısı ile teyit + tür (kural, sonra yerel Qwen) -> dukkanlar_teyit.geojson
 #   kova    : yerel Qwen kova doğrulaması + tekrar sayım birleştirme          -> kovalar.geojson
 #   denetim : öz denetim (envanter_kontrol.py) + Excel ve web haritası          -> denetim.json, *_envanter.xlsx
+#             envanter_cikti.py önce ÇIKTI KAPISINI çalıştırır (regresyon testi + kontrol FAIL + sayı koruma);
+#             kapı kapalıysa hiçbir çıktı yazılmaz (cikti_kapisi.py, kapi_rapor.json)
 # GPU paylaşımı: SAM 3 çalışırken Ollama kapatılır; Qwen adımlarından önce Ollama açılır, sonunda kapatılır.
 
 import os
@@ -40,6 +42,9 @@ def _ortam():
 def _calistir(py, *arg):
     print(f"\n>>> {os.path.basename(py)} {' '.join(arg)}", flush=True)
     r = subprocess.run([py, "-u", *arg], cwd=_KOKIN, env=_ortam())
+    if r.returncode == 2 and arg and arg[0] == "envanter_cikti.py":
+        sys.exit("ÇIKTI KAPISI KAPALI: regresyon testi / envanter_kontrol FAIL / açıklamasız sayı düşüşü. Önceki "
+                 "PostGIS, Excel ve GPKG korundu. Neden: <ilçe klasörü>/kapi_rapor.json (README 'Çıktı kapısı').")
     if r.returncode:
         sys.exit(f"ADIM HATASI ({' '.join(arg)}): çıkış {r.returncode} — düzeltip aynı komutu yeniden çalıştırın "
                  "(kaldığı yerden sürer).")

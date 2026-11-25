@@ -8,7 +8,9 @@
     "Petrol Ofisi": [
       "petrol ofisi",
       "petrolofisi",
-      "po"
+      "po",
+      "petrol ofis",
+      "petrolofis"
     ],
     "Shell": [
       "shell",
@@ -83,6 +85,16 @@
     "Q Plus": [
       "q plus",
       "qplus"
+    ],
+    "SOCAR": [
+      "socar",
+      "socar turkey"
+    ],
+    "Petline": [
+      "petline"
+    ],
+    "Turkuaz Petrol": [
+      "turkuaz petrol"
     ]
   },
   "istasyon_sozcukleri": [
@@ -136,5 +148,6 @@
     "dolum",
     "tesisleri"
   ],
-  "_not_20261124": "Opus kararı: zayıf (kısa/çok anlamlı) marka tek başına akaryakıt YAPMAZ (aday); güçlü marka+güçlü sözcük=kesin; güçlü marka tek/zayıf ekle=marka_tek (akaryakıt, kilit=tek)."
+  "_not_20261124": "Opus kararı: zayıf (kısa/çok anlamlı) marka tek başına akaryakıt YAPMAZ (aday); güçlü marka+güçlü sözcük=kesin; güçlü marka tek/zayıf ekle=marka_tek (akaryakıt, kilit=tek).",
+  "_not_20261124b": "NSI'da olmayan/eksik markalar tarandı (2026-11-24). Eklendi: SOCAR (NSI, tr dahil), Petline (web ile teyit: Petline Petrol Ürünleri A.Ş., bayi ağı), Turkuaz Petrol (iki dizinde istasyon markası; zayıf teyit), Petrol Ofisi OCR varyantları. Kalyon Petrol web'de TEYİT EDİLEMEDİ -> çıkarıldı. 'go' eklenmedi (Yıldırım'daki GO = lastik logosu). 'Aygaz' tek başına eklenmedi (tüp bayii)."
 }

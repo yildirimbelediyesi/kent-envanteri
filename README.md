@@ -18,7 +18,96 @@ Mapillary / GoPro 360°
    → kural kararı  (+ kural yoksa "görüntü tahmini (düşük güven)")
    → PostGIS (tek kaynak) → web haritası / Excel / GPKG
 ```
-Her dükkânın türü `tur_kaynak` ile etiketlenir: *kural kararı*, *görüntü tahmini (düşük güven)* ya da *belirsiz*. Riskli türler (akaryakıt, banka, ATM) yalnız kuralla atanır.
+Her dükkânın türü `tur_kaynak` ile etiketlenir: *kural kararı*, *görüntü tahmini (düşük güven)* ya da *belirsiz*. Riskli türleri (akaryakıt, banka/finans, tasarruf finansman, ATM) kural ya da Claude göz kararı (`claude_tur.json`) atayabilir. Göz kararı kural kanıtıyla desteklenmiyorsa kayıt silinmez; `envanter_kontrol` D11 onu `dukkan_supheli.json` → `tur_supheli` kuyruğuna koyar.
+
+## Güvenli bakım (insan / yeni model olmadan)
+
+Bütün komutlar `cyclomedia/` klasöründe, `PYTHONIOENCODING=utf-8` ile ve sistem python'uyla çalışır. İlçe verisi `_canli/<ilçe>/` klasöründedir.
+
+### Hat nasıl çalışır
+```
+python envanter.py                 # sınır → SAM 3 → dükkân okuma → tekil → teyit+tür → kova → denetim → çıktı
+python envanter.py --adim=denetim  # yalnız denetim + çıktı (PostGIS'i kendisi açar ve kapatır)
+```
+`envanter_cikti.py` bir şey yazmadan önce **çıktı kapısından** (`cikti_kapisi.py`) geçer. Kapı kapalıysa
+çıkış kodu 2 olur ve önceki PostGIS, Excel ve GPKG dokunulmadan kalır. `postgis_aktar.py` da aynı kapıyı kullanır.
+
+### Hata sınıfları (bir kez düzeltilen geri gelmesin)
+| sınıf | ne olur | koruma |
+|---|---|---|
+| `marka_logo` | Castrol, Shell, Continental gibi tabeladaki marka logosu bayinin yerine dükkân olur | `ad_duzeltme_testi.json` testleri 1, 12–14 |
+| `ortak_kirpinti` | aynı kırpıntıdaki iki dükkândan birinin kararı ötekini ezer (#104/#132) | `karar_deposu.Toplu.kayitlardan` + testler 16–17 |
+| `tasarruf_banka` | tasarruf finansman şirketi banka sayılır (ya da tersi) | testler 15, 18–19 |
+| `sigorta_banka_degil` | sigorta acentesi banka_finans sayılır | `isletme_hat.BANKA_DEGIL` + test 20 |
+| mükerrer/birleştirme | aynı dükkân iki kez sayılır | `__birlestir__` + `envanter_kontrol` D2 |
+| sessiz kayıp | bir değişiklik çok sayıda kaydı düşürür | çıktı kapısının sayı koruması |
+| `konum_kaymasi` | yanlış bağlanmış uzak kırpıntı dükkânı başka mahalleye taşır (ZEYNEP KUYUMCULUK) | `envanter_kontrol` D12 + test 22 (`konum`) |
+| `kopuk_tur` | `claude_karar` ad düzeltmesi `claude_tur` eşleşmesini koparır, kayıt `belirsiz` olur ya da yan kırpıntının dükkân-dışı türüyle silinir | `envanter_kontrol` D13 + testler 1, 24 |
+| `mahalle_adi_gercek_dukkan` | "ERİKLİ", "ANADOLU" gibi adlı gerçek dükkân mahalle adı sanılıp elenir | testler 28–29 (`ad` kararı gerekir, `dogru` yetmez) |
+
+Test `beklenen` öğesine `"konum": [lat, lon], "konum_tol_m": 12` eklenirse kaydın yeri de sınanır.
+
+**Ad düzeltme kuralı:** `claude_karar` içinde bir okumanın adını değiştirdiğinizde (`{"ad": ...}`), aynı anahtarın
+`claude_tur.json` kaydı varsa ona da aynı `ad` alanını yazın (`--dosya=claude_tur.json`). Yoksa tür eşleşmesi kopar
+(D13 uyarır). `dogru` kararı `mahalle_adi`/`kisa`/`urun_marka` yumuşak kurallarını aşmaz; aşmak için `ad` kararı yazın.
+Birleştirme bir kaydın ilk kanıt kırpıntısını değiştirebilir: o kırpıntının `claude_tur` türü dükkân-dışıysa
+(reklam_panosu vb.) kayıt düşer. Birleştirmeden sonra `ad_duzeltme_test.py` ile sınayın.
+
+Yeni bir hata sınıfı bulunduğunda düzeltmeden önce `_canli/<ilçe>/ad_duzeltme_testi.json` dosyasına bir test
+ekleyin (`sinif`, `kirp`, `beklenen`/`yasak`). Testin düzeltmeden önce KALDIĞINI, düzeltmeden sonra GEÇTİĞİNİ görün:
+```
+python ad_duzeltme_test.py         # her test GEÇTİ olmalı; biri kalırsa çıkış 1 olur
+```
+
+### Bir karar nasıl yazılır
+`claude_karar.json` ya da `claude_tur.json` dosyasını **elle düzenlemeyin**. Kararlar yalnız şu iki yoldan yazılır:
+```
+python kontrol_sayfa.py uygula dukkan karar.json       # gözle kontrol sayfası kararları
+python karar_deposu.py yaz girdi.json --kaynak=ADIM [--dosya=claude_tur.json] [--kuru]
+#   girdi.json: {"kirp/X.jpg|okunan ad": {"sil": true, "neden": "..."}, "__birlestir__": [["kirp/a.jpg","kirp/b.jpg"]]}
+```
+Yazıcı şunları yapar:
+- biçimi denetler (her kayıtta tek karar ve bir neden),
+- yazmadan önce yedek alır (`_karar_yedek/`),
+- her değişikliği eski değeriyle birlikte `karar_gunluk.jsonl` dosyasına kaydeder.
+
+Eski bir kararla çelişen yeni bir karar **yazılmaz**, `korundu` olarak raporlanır. Bilerek değiştirmek için
+`--ustune-yaz` ekleyin. Aynı yazımda aynı anahtara iki farklı karar gelirse hiçbir şey yazılmaz.
+```
+python karar_deposu.py denetle     # biçim hatası ya da yazıcı dışı değişiklik (D10)
+python karar_deposu.py gunluk 20   # son 20 değişiklik
+python karar_deposu.py geri _canli/<ilçe>/_karar_yedek/claude_karar.<zaman>.json   # yedeğe dön
+python karar_deposu.py onayla [--dosya=claude_tur.json]   # elle yapılmış, incelenmiş değişikliği kabul et
+```
+Kova kararları da aynı yazıcıdan geçer: `--dosya=kova_karar.json` (`kontrol_sayfa.py uygula kova` bunu kullanır).
+`denetle` üç dosyayı da (claude_karar, claude_tur, kova_karar) yazıcı dışı değişikliğe karşı denetler.
+
+### Çıktı kapısı
+```
+python envanter_cikti.py --kuru            # kapıyı sına, hiçbir şey yazma (çıkış 0 = açık, 2 = kapalı)
+python envanter_cikti.py                   # kapı açıksa PostGIS → Excel/GPKG (önce: pg baslat)
+python envanter_cikti.py --kapi-gec="neden"   # yalnız sayı korumasını bilerek geç (neden geçmişe yazılır)
+python kapi_test.py                        # kapıların kendisini bilerek tetikleyen sınama (22/22)
+```
+Kapı üç sırayla denetler:
+1. `ad_duzeltme_test`: her test geçmeli.
+2. `envanter_kontrol`: FAIL olmamalı.
+3. Sayı koruması: son başarılı çalışmaya (`calisma_gecmisi.json`) göre toplam dükkân, kova ya da herhangi bir
+   tür `max(3, min(20, %3))` sınırından fazla düşemez. Yeni sil, birleştirme ya da dükkân-değil kararlarının
+   açıkladığı düşüş sayılmaz.
+
+Neden ve sayılar `kapi_rapor.json` dosyasına yazılır. Her başarılı çıktı `calisma_gecmisi.json` dosyasına tür
+sayılarıyla eklenir. `--kapi-gec` test ve FAIL kapılarını geçmez: onlar düzeltilmeden çıktı alınmaz.
+
+### Bakım listesi
+1. `python envanter_cikti.py --kuru` çalıştırın. Kapı kapalıysa `kapi_rapor.json` → `engel` alanına bakın.
+2. Testlerden biri kaldıysa son karar ya da kural değişikliği bir hata sınıfını geri getirmiştir. Son yazımı
+   `python karar_deposu.py gunluk` ile bulun; gerekirse `geri` ile yedeğe dönün.
+3. Sayı kapısı kapandıysa `kapi_rapor.json` hangi türün düştüğünü gösterir. Düşüş gerçekse (örneğin dükkânlar
+   kapanmışsa) `--kapi-gec="neden"` ile geçin. Değilse düşüşe yol açan değişikliği geri alın.
+4. Kuyruklar (`dukkan_supheli.json`): `tur_supheli` (D11) içindekiler kural kanıtı olmayan riskli tür
+   kararlarıdır. Silinmez; Mapillary fotoğrafına bakılıp `karar_deposu.py yaz --dosya=claude_tur.json` ile
+   karara bağlanır.
 
 ## Çalıştırma
 ```

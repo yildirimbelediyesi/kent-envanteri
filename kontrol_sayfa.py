@@ -84,31 +84,33 @@ def uygula(tur, karar_yol):
     k = d._oku_json(karar_yol)
     sil, ad, dogru = set(k.get("sil", [])), {int(a): b for a, b in (k.get("ad") or {}).items()}, set(k.get("dogru", []))
     if tur == "dukkan":
-        ok = d._oku_json(d.OKUMA_YOL)
-        yol = os.path.join(d.KLASOR, "claude_karar.json")
-        K = d._oku_json(yol)
-        for no, r in enumerate(L, 1):
-            a = " ".join(d._norm(r["ad"]))
-            deger = ({"sil": True} if no in sil else {"ad": ad[no]} if no in ad else {"dogru": True})
-            deger["neden"] = "goz_kontrol"
-            for kk in r["kanit"]:
-                for x in ok.get(kk, {}).get("dukkanlar", []):
-                    if d._ayni(a, " ".join(d._norm(x["ad"] or x["metin"]))):
-                        K[kk + "|" + (x["ad"] or x["metin"])] = deger
-    else:
-        yol = os.path.join(d.KLASOR, "kova_karar.json")
-        K = d._oku_json(yol)
-        for no, r in enumerate(L, 1):
-            for kk in r["kanit"]:
-                v = K.get(kk, {})
-                v.pop("sil", None)
-                v.pop("dogru", None)
-                v.update({"sil": True} if no in sil else {"dogru": True})
-                v["neden"] = "goz_kontrol"
-                K[kk] = v
-    d._yaz_json(yol, K)
-    print(f"uygulandı: sil {len(sil)} · ad {len(ad)} · doğru {len(L) - len(sil) - len(ad)}  -> "
-          f"şimdi: python dukkan_oku.py tekil && python dukkan_teyit.py (dükkân) / python kova_son.py (kova)")
+        # 2026-11-25 (Opus): tek güvenli yazıcı (karar_deposu): ortak kırpıntı çakışması yazımı durdurur, eski
+        # farklı karar sessizce ezilmez (--ustune-yaz ile bilerek), yedek + günlük otomatik.
+        import karar_deposu as kd
+        t = kd.Toplu("goz_kontrol:" + os.path.basename(karar_yol))
+        t.kayitlardan([{"no": no, "ad": r["ad"], "kanit": r["kanit"],
+                        "deger": {"sil": True} if no in sil else {"ad": ad[no]} if no in ad else {"dogru": True}}
+                       for no, r in enumerate(L, 1)])
+        try:
+            kd.rapor_yaz(t.yaz(ustune_yaz="--ustune-yaz" in sys.argv))
+        except kd.KararHatasi as e:
+            sys.exit(f"YAZILMADI: {e}")
+        print("-> şimdi: python dukkan_oku.py tekil && python dukkan_teyit.py && python envanter_cikti.py --kuru")
+        return
+    # 2026-11-25 (Opus): kova da güvenli yazıcıdan (karar_deposu, kova_karar.json): biçim denetimi, yedek, günlük;
+    # iki sayfa kaydı aynı kırpıntıya farklı karar verirse hiçbir şey yazılmaz; eski farklı karar ezilmez
+    # (--ustune-yaz ile bilerek); eski 'birlestir'/'bicim' alanları korunur.
+    import karar_deposu as kd
+    t = kd.Toplu("goz_kontrol:" + os.path.basename(karar_yol), kd.KOVA)
+    for no, r in enumerate(L, 1):
+        for kk in r["kanit"]:
+            t.ekle(kk, {"sil": True} if no in sil else {"dogru": True}, kim=f"#{no}")
+    try:
+        kd.rapor_yaz(t.yaz(ustune_yaz="--ustune-yaz" in sys.argv))
+    except kd.KararHatasi as e:
+        sys.exit(f"YAZILMADI: {e}")
+    print(f"uygulandı: sil {len(sil)} · doğru {len(L) - len(sil)}  -> şimdi: python kova_son.py && "
+          f"python envanter_cikti.py --kuru")
 
 
 if __name__ == "__main__":
