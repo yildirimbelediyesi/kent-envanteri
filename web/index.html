@@ -73,7 +73,7 @@
 <header>
   <div>
     <h1>Yıldırım Kent Envanteri</h1>
-    <div class="alt">Çöp kovası · tabela · yol durumu — Mapillary 2026 fotoğraflarından</div>
+    <div class="alt">Çöp kovası · işletme · yol durumu — Mapillary 2026 fotoğraflarından</div>
   </div>
   <div class="kpiler" id="kpiler"></div>
 </header>
@@ -108,7 +108,6 @@
       <select id="canli-tur" style="width:100%"><option value="">Tüm türler</option></select>
       <label class="satir" style="font-size:12px"><span class="renk" style="background:var(--canli-kova)"></span> kova
         <span class="renk" style="background:var(--canli-tabela);margin-left:8px"></span> tabela</label>
-      <label class="satir" style="font-size:12px">dolu: envanterde var · halka: yeni bulunan</label>
     </div>
 
     <div class="sonuc" id="sonuc">Yükleniyor…</div>
@@ -152,8 +151,14 @@ if (window.L && L.maplibreGL) {
 const katman = { yol: L.layerGroup(), mahalle: L.layerGroup() };
 let mahalleSinir = {};
 
+// popup fotoğrafı: tıklanınca Mapillary'de (yoksa tam boy) yeni sekmede açılır
+function fotoHtml(p) {
+  if (!p.kare_url) return "";
+  const hedef = p.mapillary_url || p.kare_url;
+  return `<a href="${hedef}" target="_blank" rel="noopener" title="Fotoğrafı aç" style="cursor:zoom-in"><img src="${p.kare_url}" loading="lazy" alt=""></a>`;
+}
 function popupHtml(p) {
-  const foto = p.kare_url ? `<img src="${p.kare_url}" loading="lazy" alt="">` : "";
+  const foto = fotoHtml(p);
   let baslik, ayrinti = [];
   if (p.tur === "cop_kovasi") {
     baslik = KATEGORI[p.kova_tip]?.[0] ?? "Çöp kovası (biçim bilinmiyor)";
@@ -250,9 +255,7 @@ async function yenile() {
 const SUTUN = [
   ["mahalle", "Mahalle"], ["kapsama_yuzde", "Kapsama %"], ["cop_kovasi", "Kova"],
   ["kova_metal_konteyner", "Metal kont."], ["kova_tekerlekli_plastik", "Tekerlekli"], ["kova_direk_kovasi", "Direk"],
-  ["kova_kumbara", "Kumbara"],
-  ["magaza_tabelasi", "Mağaza tab."], ["reklam_tabelasi", "Reklam tab."],
-  ["tabela_m2", "Tabela m²"], ["yol_km", "Yol km"], ["yol_hasar", "Yol hasarı"],
+  ["kova_kumbara", "Kumbara"], ["isletme", "İşletme"], ["yol_km", "Yol km"], ["yol_hasar", "Yol hasarı"],
 ];
 let mahSatir = [], sirala = ["cop_kovasi", -1];
 function tabloYaz() {
@@ -272,21 +275,43 @@ document.getElementById("tablo").addEventListener("click", e => {
   if (tr) { mahalleSec.value = tr.dataset.m; mahalleSec.dispatchEvent(new Event("change")); }
 });
 
+let ozetGenel = null;
+// Kova/işletme sayıları canlı (PostGIS) katmandan; yalnız kapsama ve yol bilgisi /api/ozet'ten gelir
 async function ozetYukle() {
   const o = await (await fetch("/api/ozet")).json();
-  const t = o.toplam;
-  document.getElementById("kpiler").innerHTML = [
-    [t.cop_kovasi, "çöp kovası"], [t.kova_metal_konteyner, "metal konteyner"],
-    [(t.magaza_tabelasi || 0) + (t.reklam_tabelasi || 0), "tabela"],
-    [(t.magaza_tabelasi_m2 || 0) + (t.reklam_tabelasi_m2 || 0), "tabela m²"],
-    [o.yol.incelenen_km, "km yol incelendi"], [o.yol.hasar, "yol hasarı"],
-    [`%${sayi(t.kapsama_yuzde)}`, "sokak kapsaması"],
-  ].map(([v, ad]) => `<div class="kpi"><b>${typeof v === "number" ? sayi(v) : v}</b><span>${ad}</span></div>`).join("");
-  mahSatir = o.mahalleler.map(m => ({ ...m, tabela_m2: (m.magaza_tabelasi_m2 || 0) + (m.reklam_tabelasi_m2 || 0),
-    kova_kumbara: (m.kova_can_kumbara || 0) + (m.kova_giyim_kumbarasi || 0) + (m.kova_kutu_kumbara || 0) }));
+  ozetGenel = o;
+  mahSatir = o.mahalleler.map(m => ({ mahalle: m.mahalle, kapsama_yuzde: m.kapsama_yuzde, yol_km: m.yol_km, yol_hasar: m.yol_hasar,
+    cop_kovasi: 0, kova_metal_konteyner: 0, kova_tekerlekli_plastik: 0, kova_direk_kovasi: 0, kova_kumbara: 0, isletme: 0 }));
   mahalleSec.innerHTML = `<option value="">Tüm mahalleler</option>` +
     mahSatir.map(m => `<option>${kacis(m.mahalle)}</option>`).join("");
-  tabloYaz();
+  if (canliVeri) canliOzetle(canliVeri.features.map(f => f.properties).filter(p => !(p.sinif === "kova" && p.kova_mi === "hayır")));
+  else { tabloYaz(); kpiYaz(); }
+}
+const BICIM_ALAN = { "metal konteyner": "kova_metal_konteyner", "tekerlekli plastik kova": "kova_tekerlekli_plastik",
+  "direk kovası": "kova_direk_kovasi", "giyim kumbarası": "kova_kumbara", "çan cam kumbarası": "kova_kumbara", "geri dönüşüm kumbarası": "kova_kumbara" };
+let canliToplam = { kova: 0, metal: 0, isletme: 0 };
+function canliOzetle(ozellikler) {
+  canliToplam = { kova: ozellikler.filter(p => p.sinif === "kova").length,
+    metal: ozellikler.filter(p => p.kova_bicim === "metal konteyner").length,
+    isletme: ozellikler.filter(p => p.sinif !== "kova").length };
+  const ad = new Map(mahSatir.map(m => [m.mahalle.toLocaleLowerCase("tr"), m]));
+  for (const m of mahSatir) for (const k of Object.keys(m)) if (k.startsWith("kova_") || k === "cop_kovasi" || k === "isletme") m[k] = 0;
+  for (const p of ozellikler) {
+    const m = ad.get(((p.tam_adres || "").split(",")[0] || "").replace(/ Mahallesi$/, "").toLocaleLowerCase("tr"));
+    if (!m) continue;
+    if (p.sinif === "kova") { m.cop_kovasi++; const a = BICIM_ALAN[p.kova_bicim]; if (a) m[a]++; } else m.isletme++;
+  }
+  tabloYaz(); kpiYaz();
+}
+function kpiYaz() {
+  if (!ozetGenel) return;
+  const o = ozetGenel;
+  document.getElementById("kpiler").innerHTML = [
+    [canliToplam.kova, "çöp kovası"], [canliToplam.metal, "metal konteyner"],
+    [canliToplam.isletme, "işletme"],
+    [o.yol.incelenen_km, "km yol incelendi"], [o.yol.hasar, "yol hasarı"],
+    [`%${sayi(o.toplam.kapsama_yuzde)}`, "sokak kapsaması"],
+  ].map(([v, ad]) => `<div class="kpi"><b>${typeof v === "number" ? sayi(v) : v}</b><span>${ad}</span></div>`).join("");
 }
 
 // ─── olaylar ───
@@ -310,7 +335,7 @@ katman.canli = L.layerGroup();
 const canliSec = document.getElementById("canli-sec");
 const ATIK = { genel_atik: "Genel atık", kaagit_plastik: "Kağıt / plastik", cam: "Cam", giyim: "Giyim", metal: "Metal", belirsiz: "Belirsiz" };
 function canliPopup(p) {
-  const foto = p.kare_url ? `<img src="${p.kare_url}" loading="lazy" alt="">` : "";
+  const foto = fotoHtml(p);
   const ayrinti = [];
   let baslik;
   if (p.sinif === "kova") {
@@ -345,6 +370,7 @@ async function canliYukle() {
   if (canliVeriAd !== canliSec.value) {
     canliVeri = await pgAl(`/api/canli/${encodeURIComponent(canliSec.value)}`);
     canliVeriAd = canliSec.value; canliFit = true;
+    canliOzetle(canliVeri.features.map(f => f.properties).filter(p => !(p.sinif === "kova" && p.kova_mi === "hayır")));
   }
   const kovaAcik = document.getElementById("c-kova").checked, isAcik = document.getElementById("c-isletme").checked;
   const bicimSec = document.getElementById("kova-bicim"), turSec = document.getElementById("canli-tur");
@@ -373,7 +399,7 @@ async function canliYukle() {
     if (!kova && turSec.value && (p.tur_ad || "belirsiz") !== turSec.value) continue;
     n[kova ? "kova" : "isletme"]++;
     const renk = css(kova ? "--canli-kova" : "--canli-tabela");
-    const yeni = p.envanter !== "eslesti";
+    const yeni = p.envanter === "yeni";
     const dusuk = p.guven === "Düşük";                                   // düşük güven: soluk + kesik kenar
     L.circleMarker([lat, lon], { radius: kova ? 7 : 5, color: renk, weight: dusuk ? 2 : (yeni ? 3 : 1),
                                  dashArray: dusuk ? "2 2" : null, opacity: dusuk ? .6 : 1,
@@ -418,7 +444,7 @@ function isletmeFiltre() {
   return new URLSearchParams({ tur: isletmeTur.value, mahalle: mahalleSec.value, q: ara.value.trim() });
 }
 function isletmePopup(p) {
-  const foto = p.kare_url ? `<img src="${p.kare_url}" loading="lazy" alt="">` : "";
+  const foto = fotoHtml(p);
   const t = ISLETME_TUR[p.tur]?.[0] ?? p.tur_ad;
   const kaynak = p.tur_kaynak === "claude_goz" ? "fotoğraftan kontrol edildi" : p.tur_kaynak.includes("ai") ? `AI tahmini (güven ${sayi(p.tur_guven * 100)}%)` : "anahtar kelime";
   return `<div class="popup">${foto}<h3>${kacis(p.ad || "(adı okunamadı)")}</h3>
