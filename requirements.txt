@@ -1,8 +1,18 @@
-fastapi
-uvicorn
-requests
-pillow
-# PostGIS ile çalışmak için (isteğe bağlı):
-# psycopg2-binary
-# geopandas
-# openpyxl
+# Çekirdek hat + web + testler (sistem Python 3.12, 2026-11-25'te temiz sanal ortamda denendi:
+#   tests/uctan_uca_test.py ve ad_duzeltme_test.py yalnız bu paketlerle geçer).
+# Yükleme:  python -m pip install -r requirements.txt
+shapely==2.2.0
+numpy==2.4.0
+requests==2.32.3
+openpyxl==3.1.5
+pillow>=12.1
+
+# Web (web_app.py / app.py)
+fastapi==0.143.2
+uvicorn==0.54.0
+
+# PostGIS çıktısı (postgis_aktar.py; PostgreSQL C:\pgsql). Yoksa envanter_cikti.py --dosya yolu kullanılır.
+psycopg[binary]==3.3.9
+
+# Overture indirme (dukkan_teyit.py, yalnız önbellek yoksa)
+duckdb==2.0.0

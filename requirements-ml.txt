@@ -1,0 +1,8 @@
+# GPU / model katmanı (SAM 3, Qwen3-VL, DINOv2, YOLO). AYRI ortamda kurulur (C:\yv); sürümler makineye ve CUDA'ya
+# bağlı olduğu için BİLEREK sabitlenmedi. Çekirdek hat (requirements.txt) bunlar olmadan çalışır.
+# torch, torchvision          (CUDA sürümüne göre pytorch.org)
+# transformers, huggingface_hub
+# ultralytics
+# opencv-python, scikit-learn, scipy, joblib
+# mapbox-vector-tile          (mapillary_envanter.py karo çözümü)
+# python-dotenv, easyocr, paddleocr, pycolmap   (deneysel)
