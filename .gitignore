@@ -6,6 +6,9 @@ KEOS_ATLAS_API_NOTLARI.md
 __pycache__/
 *.pyc
 *yedek*
+_arsiv/
+_canli/yildirim_v2/_arsiv_yedek/
+_canli/yildirim_v2/_karar_yedek/
 *.yeni.geojson
 *.once_kokneden.*
 
@@ -23,6 +26,8 @@ _yol_kareler_v5/
 
 # deneme / yardımcı betikler
 *_test.py
+!ad_duzeltme_test.py
+!kapi_test.py
 *deneme*.py
 sam3_karsilastir.py
 comfy_*.py
@@ -39,9 +44,11 @@ _canli/*
 _canli/yildirim_v2/*/
 _canli/yildirim_v2/SAM3_KALDIGI_YER.json
 _canli/yildirim_v2/gecici_pano
+_canli/yildirim_v2/kapi_rapor.json
 
 # büyük / türetilmiş ara çıktılar
 mapillary_nesneler.geojson
 isletmeler.geojson
 isletme_envanteri.*
 tabela_envanteri.*
+kapi_rapor.json
