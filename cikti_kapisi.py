@@ -9,6 +9,8 @@
 #      açıklamasız düşerse kapanır. Açıklama = o zamandan beri eklenen sil / birleştirme / dükkân-dışı tür
 #      kararları (karar_deposu.sayac). Eşik: max(3, min(20, %3)) kayıt. Bilinçli büyük değişiklik:
 #      --kapi-gec="neden" (yalnız 3. adımı geçer; neden geçmişe yazılır).
+#      3b (2026-11-25): yan dükkân kaybı / kesik komşu ad adayı (envanter_kontrol D14/D15, yan_dukkan.py) son
+#      yayımlanan çalıştırmada yoksa YENİ sayılır ve kapı kapanır (aynı --kapi-gec ile geçilir).
 #   python envanter_cikti.py --kuru      kapıyı çalıştır, hiçbir şey yazma (0: açık, 2: kapalı)
 import datetime
 import json
@@ -61,7 +63,28 @@ def sayi_denetle(simdi, onceki):
     # türler arası kayma: tür değişikliği bir türü düşürür (açıklama: aynı açıklama sayısı)
     for t in sorted(set(onceki.get("tur", {})) | set(simdi["tur"])):
         bak(f"tür {t}", onceki.get("tur", {}).get(t, 0), simdi["tur"].get(t, 0), ac)
+    # 2026-11-25 (Opus) yan dükkân kaybı (D14/D15): son yayımlanan çalıştırmada OLMAYAN aday grubu = yeni kayıp
+    # şüphesi -> kapı kapanır (eski birikim geçer; Mapillary'ye bakıp karar_deposu ile düzelt ya da --kapi-gec).
+    if "yan_dukkan" in simdi:
+        if "yan_dukkan" not in onceki:
+            bilgi.append(f"yan dükkân adayı {len(simdi['yan_dukkan'])}: tabanda alan yok, bu çalıştırma taban olur")
+        else:
+            eski = {k for g in onceki["yan_dukkan"] for k in g["anahtar"]}
+            yeni = [g for g in simdi["yan_dukkan"] if not set(g["anahtar"]) & eski]
+            if yeni:
+                engel.append(f"yeni yan dükkân kaybı/kesik ad adayı {len(yeni)} (dukkan_supheli.json kayip_aday/"
+                             f"kesik_komsu): " + "; ".join(g["ad"] for g in yeni[:10]))
+            elif len(simdi["yan_dukkan"]) != len(onceki["yan_dukkan"]):
+                bilgi.append(f"yan dükkân adayı: {len(onceki['yan_dukkan'])} -> {len(simdi['yan_dukkan'])}")
     return engel, bilgi
+
+
+def yan_ozet(kayip, kesik):
+    """D14/D15 sonucunu geçmişe yazılacak biçime indir: [{ad, anahtar:[...]}] (grup = tüm üye okuma anahtarları)."""
+    if kayip is None:
+        return None
+    return ([{"ad": a["ad"], "anahtar": sorted([a["anahtar"]] + a.get("ayni_ad_anahtar", []))} for a in kayip]
+            + [{"ad": f"{k['ad']} <- {k['tam_okuma']}", "anahtar": ["kesik:" + k["anahtar"]]} for k in kesik or []])
 
 
 def denetle(dukkan, kova, hat_dukkan=None, sayi=True):
@@ -79,6 +102,9 @@ def denetle(dukkan, kova, hat_dukkan=None, sayi=True):
     if genel == "FAIL":
         rapor["engel"].append("envanter_kontrol FAIL (denetim.json)")
     simdi = ozet(dukkan, kova)
+    yo = yan_ozet(ek.SON_YAN.get("kayip"), ek.SON_YAN.get("kesik"))
+    if yo is not None:
+        simdi["yan_dukkan"] = yo
     rapor["simdi"] = simdi
     print("\n=== ÇIKTI KAPISI 3/3: sayı koruma (calisma_gecmisi.json) ===")
     g = _gecmis()

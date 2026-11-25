@@ -37,6 +37,7 @@ python envanter.py --adim=denetim  # yalnız denetim + çıktı (PostGIS'i kendi
 |---|---|---|
 | `marka_logo` | Castrol, Shell, Continental gibi tabeladaki marka logosu bayinin yerine dükkân olur | `ad_duzeltme_testi.json` testleri 1, 12–14 |
 | `ortak_kirpinti` | aynı kırpıntıdaki iki dükkândan birinin kararı ötekini ezer (#104/#132) | `karar_deposu.Toplu.kayitlardan` + testler 16–17 |
+| `yan_dukkan_kaybi` | yan yana dükkânlardan birinin okuması "yanındakinin yanlış okuması / çöp kovası yazısı" sanılıp ya da toplu `goz_kontrol` ile silinir, gerçek dükkân düşer; kalan ad kesik kalır (BENAKS yanı: YUSUFOĞULLARI, YENER, SİMİTÇİ, 'AYLA DÖNER') | `yan_dukkan.py` → `envanter_kontrol` D14 (kayıp adayı) / D15 (kesik komşu ad), kuyruk `dukkan_supheli.json` `kayip_aday` / `kesik_komsu`; kapı son yayımlanan çalıştırmada olmayan YENİ adayda kapanır; `kapi_test` sentetik vaka + testler 41–43 |
 | `tasarruf_banka` | tasarruf finansman şirketi banka sayılır (ya da tersi) | testler 15, 18–19 |
 | `sigorta_banka_degil` | sigorta acentesi banka_finans sayılır | `isletme_hat.BANKA_DEGIL` + test 20 |
 | mükerrer/birleştirme | aynı dükkân iki kez sayılır | `__birlestir__` + `envanter_kontrol` D2 |

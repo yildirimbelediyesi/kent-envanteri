@@ -14,7 +14,7 @@ import sys
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CEKIRDEK = ["isletme_hat", "isletme_hakem", "dukkan_oku", "dukkan_teyit", "envanter_kontrol", "envanter_cikti",
             "postgis_aktar", "karar_deposu", "cikti_kapisi", "ilce_ayar", "kontrol_sayfa", "envanter", "net_kirp",
-            "pano_bakis", "ad_duzeltme_test", "kapi_test"]
+            "pano_bakis", "ad_duzeltme_test", "kapi_test", "yan_dukkan"]
 YEREL = {os.path.splitext(os.path.basename(f))[0] for f in glob.glob(os.path.join(KOK, "*.py"))}
 
 

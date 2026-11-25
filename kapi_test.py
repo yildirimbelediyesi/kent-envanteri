@@ -137,6 +137,55 @@ def sayi_sinama():
     s = copy.deepcopy(on)
     s["dukkan"], s["tur"]["yeme_icme"] = 1300, 159
     bak("küçük (eşik altı) değişim geçti", not kapi.sayi_denetle(s, on)[0])
+    # 2026-11-25 yan dükkân kaybı (D14/D15): yalnız YENİ aday grubu kapıyı kapatır
+    on2 = dict(copy.deepcopy(on), yan_dukkan=[{"ad": "ESKİ", "anahtar": ["kirp/a.jpg|ESKİ", "kirp/b.jpg|ESKİ"]}])
+    s = dict(copy.deepcopy(on), yan_dukkan=[{"ad": "ESKİ", "anahtar": ["kirp/b.jpg|ESKİ"]}])
+    bak("aynı yan dükkân birikimi geçti", not kapi.sayi_denetle(s, on2)[0], str(kapi.sayi_denetle(s, on2)[0]))
+    s["yan_dukkan"].append({"ad": "YENER", "anahtar": ["kirp/400.jpg|YENER", "kirp/405.jpg|YENER"]})
+    bak("yeni yan dükkân kaybı adayı engellendi", any("YENER" in x for x in kapi.sayi_denetle(s, on2)[0]))
+    bak("tabanda yan_dukkan alanı yoksa engel yok", not kapi.sayi_denetle(s, on)[0])
+
+
+def yan_dukkan_sinama():
+    """BENAKS yanı vakası (2026-11-25, kullanıcı Mapillary fotoğrafı) sentetik fikstürle: düzeltme ÖNCESİ kararlarla
+    YUSUFOĞLU (neden komşu adı anıyor), YENER (iki görüş, toplu silme, yan dükkân envanterde), SİMİTÇİ (kova iddiası,
+    yakında kova yok) kayıp adayı; 'AYLA DÖNER' kesik komşu. Düzeltilmiş envanterde aday yok; tek kırpıntılı logo
+    silmesi (gürültü) listelenmez."""
+    import yan_dukkan as yd
+    print("— yan dükkân kaybı denetimi (sentetik)")
+    la, lo = 40.18239, 29.09592
+    m = 1 / 111000.0                                    # ~1 m enlem
+    yer = {"Y1": {"lat": la, "lon": lo, "kirpintilar": []}, "Y2": {"lat": la + 4 * m, "lon": lo, "kirpintilar": []},
+           "Y3": {"lat": la - 12 * m, "lon": lo, "kirpintilar": []}, "Y4": {"lat": la + 300 * m, "lon": lo, "kirpintilar": []},
+           "Y5": {"lat": la + 2 * m, "lon": lo, "kirpintilar": []}}
+
+    def ok(y, *adlar):
+        return {"yer": y, "dukkanlar": [{"ad": a, "metin": a, "kesik": False} for a in adlar]}
+    okuma = {"kirp/400.jpg": ok("Y1", "YAYLA DÖNER", "YUSUFOĞLU DÖNER SALONU", "YENER"),
+             "kirp/405.jpg": ok("Y2", "YUSUFOĞULLARI", "YENER"),
+             "kirp/3037.jpg": ok("Y5", "YAYLA DÖNER"),
+             "kirp/379.jpg": ok("Y3", "SİMİTÇİ"),
+             "kirp/9000.jpg": ok("Y4", "MÜLLÜ AKÜ")}
+    K = {"kirp/400.jpg|YENER": {"sil": True, "neden": "goz_kontrol"},
+         "kirp/405.jpg|YENER": {"sil": True, "neden": "goz_kontrol"},
+         "kirp/405.jpg|YUSUFOĞULLARI": {"sil": True, "neden": "goz_kontrol"}}
+    T = {"kirp/400.jpg|YUSUFOĞLU DÖNER SALONU": {"tur": "silindi_goz", "neden": "YAYLA DÖNER tabelasının yanlış okunması (1 m)"},
+         "kirp/379.jpg|SİMİTÇİ": {"tur": "silindi_goz", "neden": "çöp kovası üzerindeki yazı, dükkân değil"},
+         "kirp/9000.jpg|MÜLLÜ AKÜ": {"tur": "silindi_goz", "neden": "MUTLU AKÜ logosu, ayrı dükkân değil"}}
+    kova = [(la - 36 * m, lo)]                          # SİMİTÇİ'ye 24 m
+    once = [{"ad": "AYLA DÖNER", "lat": la, "lon": lo, "kirp": "kirp/400.jpg"}]
+    kay, kes = yd.adaylar(once, okuma=okuma, yer=yer, K=K, T=T, elenen=set(), teyit=[], kova=kova)
+    adlar = {yd._n(a["ad"]) for a in kay}
+    bak("YUSUFOĞLU (neden komşu adı anıyor) aday", any("yusufoglu" in a for a in adlar), str(kay))
+    bak("YENER (iki görüş + toplu silme) aday", "yener" in adlar, str(kay))
+    bak("SİMİTÇİ (kova iddiası doğrulanamıyor) aday", "simitci" in adlar, str(kay))
+    bak("AYLA DÖNER kesik komşu", any(k["ad"] == "AYLA DÖNER" and k["tam_okuma"] == "YAYLA DÖNER" for k in kes), str(kes))
+    bak("tek kırpıntılı logo silmesi listelenmedi", "mullu aku" not in adlar, str(kay))
+    sonra = [{"ad": a, "lat": la, "lon": lo, "kirp": "kirp/400.jpg"} for a in
+             ("YAYLA DÖNER ASIM USTA", "YUSUFOĞULLARI DÖNER SALONU", "YENER")] + \
+            [{"ad": "SİMİTÇİ", "lat": la - 12 * m, "lon": lo, "kirp": "kirp/379.jpg"}]
+    kay2, kes2 = yd.adaylar(sonra, okuma=okuma, yer=yer, K=K, T=T, elenen=set(), teyit=[], kova=kova)
+    bak("düzeltilmiş envanterde aday yok", not kay2 and not kes2, f"{kay2} {kes2}")
 
 
 def uctan_uca_sinama():
@@ -149,6 +198,10 @@ def uctan_uca_sinama():
     yazildi = []
     asil = (pa.envanter_yukle, ec.yaz, ec.kayitlar, kapi.kaydet, d._yaz_json, sys.argv)
     gercek_kayitlar = ec.kayitlar
+    # envanter_kontrol bozuk senaryolarda dukkan_supheli.json kuyruklarını (tur_supheli/kayip_aday/kesik_komsu)
+    # sahte kayıtlarla yeniden yazar: sınama sonunda eski haline döndür
+    sy = os.path.join(d.KLASOR, "dukkan_supheli.json")
+    sy_yedek = open(sy, "rb").read() if os.path.exists(sy) else None
     try:
         pa.envanter_yukle = lambda *a, **k: yazildi.append("postgis")
         ec.yaz = lambda *a, **k: yazildi.append("excel")
@@ -195,11 +248,15 @@ def uctan_uca_sinama():
             str(yazildi))
     finally:
         pa.envanter_yukle, ec.yaz, ec.kayitlar, kapi.kaydet, d._yaz_json, sys.argv = asil
+        if sy_yedek is not None:
+            with open(sy, "wb") as f:
+                f.write(sy_yedek)
 
 
 if __name__ == "__main__":
     karar_deposu_sinama()
     sayi_sinama()
+    yan_dukkan_sinama()
     uctan_uca_sinama()
     print(f"KAPI SINAMASI: {sum(SONUC)}/{len(SONUC)} geçti")
     sys.exit(0 if all(SONUC) else 1)

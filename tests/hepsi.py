@@ -17,7 +17,7 @@ LISTE = [("içe aktarma", os.path.join(TESTLER, "import_test.py")),
 
 # kapi_test.py kapıyı sınarken canlı klasördeki bu iki rapor dosyasını (sahte senaryo sayılarıyla) yeniden yazar;
 # testten sonra eski haline döndürülür, böylece "test koşmak" canlı durumu değiştirmez.
-RAPORLAR = ("kapi_rapor.json", "denetim.json")
+RAPORLAR = ("kapi_rapor.json", "denetim.json", "dukkan_supheli.json")
 
 
 def main():

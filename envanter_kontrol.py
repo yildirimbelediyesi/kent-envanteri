@@ -17,6 +17,7 @@ sys.path.insert(0, _KOKIN)
 import dukkan_oku as d  # noqa: E402
 
 TELEFON = re.compile(r"(\+?90|0)?\s?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}")
+SON_YAN = {"kayip": None, "kesik": None}   # son main() D14/D15 sonucu (cikti_kapisi yeni-aday kapısı okur)
 
 
 def main():
@@ -92,9 +93,24 @@ def main():
         # D11: riskli tür (banka/tasarruf/akaryakıt) gözle verilmiş ama ad/kanıt okumasında kesin kural kanıtı yok.
         # Kayıt değiştirilmez/silinmez; dukkan_supheli.json 'tur_supheli' kuyruğuna yazılır (Mapillary'ye bakılmalı).
         import envanter_cikti as ec
-        ec.kayitlar()
+        son_dk = ec.kayitlar()[0]
         q = ec.SON["tur_supheli"]
         s["tur_supheli"] = q
+        # 2026-11-25 (Opus) D14/D15 yan yana dükkân kaybı (yan_dukkan.py; sınıf yan_dukkan_kaybi): aynı/komşu
+        # kırpıntıdaki ikinci dükkânın okuması "yanındakinin yanlış okuması" sanılıp silinince gerçek dükkân düşer
+        # (BENAKS yanı YUSUFOĞULLARI / YENER / SİMİTÇİ). Karar vermez; kuyruk dukkan_supheli.json 'kayip_aday' ve
+        # 'kesik_komsu'. Kapı (cikti_kapisi) son yayımlanan çalıştırmada OLMAYAN yeni adayda kapanır.
+        import yan_dukkan as yd
+        kay, kes = yd.adaylar(son_dk)
+        s["kayip_aday"], s["kesik_komsu"] = kay, kes
+        SON_YAN.update(kayip=kay, kesik=kes)
+        kayit("D14 yan dükkân kaybı", "WARN" if kay else "PASS",
+              f"yan dükkân işaretli, envanterde karşılığı olmayan güvenli okuma grubu {len(kay)} "
+              f"(puan>={yd.ESIK}) — dukkan_supheli.json kayip_aday, Mapillary'ye bakılmalı",
+              [f"{a['ad']} [{a['puan']}] {', '.join(a['isaret'])} ({a['anahtar']})" for a in kay])
+        kayit("D15 kesik komşu ad", "WARN" if kes else "PASS",
+              f"yakındaki uzun okumanın kelime ortasından parçası olan envanter adı {len(kes)} — "
+              f"dukkan_supheli.json kesik_komsu", [f"{k['ad']} <- {k['tam_okuma']} ({k['anahtar']})" for k in kes])
         if os.path.exists(sy):
             d._yaz_json(sy, s)
         kayit("D11 riskli tür kanıtı", "WARN" if q else "PASS",
