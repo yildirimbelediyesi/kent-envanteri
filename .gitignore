@@ -28,6 +28,7 @@ _yol_kareler_v5/
 *_test.py
 !ad_duzeltme_test.py
 !kapi_test.py
+!tests/*.py
 *deneme*.py
 sam3_karsilastir.py
 comfy_*.py

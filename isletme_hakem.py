@@ -31,8 +31,17 @@ ADET = {"kural": 40, "ai": 40, "yeniden": 20}
 TOHUM = 7
 
 TURLER = [(k, v) for k, v in h.TURLER.items() if k != "bilinmiyor"]
-TUSLAR = "1234567890qwertauıopğüsfghjl"               # y = metin "yanlış" tuşu, türe verilmez
-assert len(TUSLAR) >= len(TURLER), "her türe bir tuş gerekir"
+# d/k/y = metin dogru/kismen/yanlış tuşları, türe verilmez (sayfadaki keydown işleyicisi onları ayırır).
+# 2026-11-25: tür sayısı (39) eski 28 tuşu aştı -> tuş listesi genişletildi; denetim içe aktarmada değil main'de.
+TUSLAR = "1234567890qwertauıopğüsfghjlşizxcvbnmöç"
+
+
+def tus_kontrol():
+    """Her türe bir tuş yoksa hakem sayfasını başlatma (içe aktarma çökmesin diye main'de çağrılır)."""
+    if len(TUSLAR) < len(TURLER):
+        raise SystemExit(f"her türe bir tuş gerekir: {len(TURLER)} tür, {len(TUSLAR)} tuş (TUSLAR'a ekle)")
+    if len(set(TUSLAR)) != len(TUSLAR) or set(TUSLAR) & set("dky."):
+        raise SystemExit("TUSLAR yinelenen veya ayrılmış (d k y .) tuş içeriyor")
 
 app = FastAPI()
 
@@ -179,6 +188,7 @@ def rapor():
 
 
 if __name__ == "__main__":
+    tus_kontrol()
     if len(sys.argv) > 1 and sys.argv[1] == "rapor":
         rapor()
     else:
