@@ -1,0 +1,194 @@
+[
+ {
+  "ad": "d",
+  "lat": 40.182603,
+  "lon": 29.0956851,
+  "tur": "convenience"
+ },
+ {
+  "ad": "Kafkas",
+  "lat": 40.1914452,
+  "lon": 29.0846884,
+  "tur": "bakery"
+ },
+ {
+  "ad": "Bulut Market",
+  "lat": 40.1765373,
+  "lon": 29.0631153,
+  "tur": "convenience"
+ },
+ {
+  "ad": "BP",
+  "lat": 40.1913314,
+  "lon": 29.082204,
+  "tur": "fuel"
+ },
+ {
+  "ad": "BP",
+  "lat": 40.1919237,
+  "lon": 29.0878412,
+  "tur": "fuel"
+ },
+ {
+  "ad": "",
+  "lat": 40.1921979,
+  "lon": 29.143517,
+  "tur": "fuel"
+ },
+ {
+  "ad": "Bay İbrahim Döner",
+  "lat": 40.1824577,
+  "lon": 29.0894184,
+  "tur": "fast_food"
+ },
+ {
+  "ad": "Gamze Toys",
+  "lat": 40.192955,
+  "lon": 29.0844631,
+  "tur": "toys"
+ },
+ {
+  "ad": "Şenay Eczanesi",
+  "lat": 40.1972512,
+  "lon": 29.1616305,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Erikli Eczanesi",
+  "lat": 40.1884994,
+  "lon": 29.1408139,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Ertan Koç Eczanesi",
+  "lat": 40.1876522,
+  "lon": 29.1397226,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Yeni Arabayatağı Eczanesi",
+  "lat": 40.1926727,
+  "lon": 29.122187,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Mesken Varol Eczanesi",
+  "lat": 40.1796319,
+  "lon": 29.1102382,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Değirmenlikızık Eczanesi",
+  "lat": 40.1786809,
+  "lon": 29.1093938,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Ebrunur Eczanesi",
+  "lat": 40.1786264,
+  "lon": 29.1095178,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Demirkol Eczanesi",
+  "lat": 40.173866,
+  "lon": 29.099256,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Gençer Eczanesi",
+  "lat": 40.1740118,
+  "lon": 29.0992504,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Zümrütevler Eczanesi",
+  "lat": 40.1729952,
+  "lon": 29.0923042,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Kardelen Eczanesi",
+  "lat": 40.1731439,
+  "lon": 29.0920378,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Yayla Eczanesi",
+  "lat": 40.1820908,
+  "lon": 29.0971665,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Filiz Eczanesi",
+  "lat": 40.1826687,
+  "lon": 29.0901798,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "11 Eylül Eczanesi",
+  "lat": 40.1824331,
+  "lon": 29.0893096,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Tuna Sağlık Eczanesi",
+  "lat": 40.182819,
+  "lon": 29.0911936,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Doğu Eczanesi",
+  "lat": 40.1828714,
+  "lon": 29.0939976,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Kübra Şifa Eczanesi",
+  "lat": 40.1829446,
+  "lon": 29.0917251,
+  "tur": "pharmacy"
+ },
+ {
+  "ad": "Güleren Tekstil",
+  "lat": 40.1924726,
+  "lon": 29.088445,
+  "tur": "household_linen"
+ },
+ {
+  "ad": "Miss Bella",
+  "lat": 40.1925111,
+  "lon": 29.0889662,
+  "tur": "household_linen"
+ },
+ {
+  "ad": "Oruc Tekstil",
+  "lat": 40.1928319,
+  "lon": 29.0885934,
+  "tur": "household_linen"
+ },
+ {
+  "ad": "Koray Tekstil",
+  "lat": 40.1928006,
+  "lon": 29.0888451,
+  "tur": "household_linen"
+ },
+ {
+  "ad": "",
+  "lat": 40.1925098,
+  "lon": 29.0882149,
+  "tur": "metal_construction"
+ },
+ {
+  "ad": "",
+  "lat": 40.19251,
+  "lon": 29.0881348,
+  "tur": "metal_construction"
+ },
+ {
+  "ad": "Larisa Tekstil",
+  "lat": 40.1923814,
+  "lon": 29.0880053,
+  "tur": "household_linen"
+ }
+]

@@ -42,6 +42,13 @@ ONBELLEK = os.path.join(_KOKIN, "_mly_onbellek") if VARSAYILAN \
 KLASOR = os.path.join(_KOKIN, "_canli", "yildirim_v2" if VARSAYILAN else f"{ascii_ad(IL)}_{SLUG}")
 if MAHALLE:
     KLASOR = os.path.join(_KOKIN, "_canli", f"{ascii_ad(IL)}_{SLUG}_{ascii_ad(MAHALLE)}")
+# 2026-11-25: uçtan uca test için klasör geçersiz kılma (tests/uctan_uca_test.py geçici bir klasörde çalışır).
+# Ortam değişkeni tanımlı değilse hiçbir şey değişmez. Yama (monkeypatch) yerine içe aktarma anında okunur,
+# çünkü YER_YOL gibi türetilmiş yollar KLASOR'dan hemen sonra hesaplanır.
+if os.environ.get("ENVANTER_ONBELLEK"):
+    ONBELLEK = os.environ["ENVANTER_ONBELLEK"]
+if os.environ.get("ENVANTER_KLASOR"):
+    KLASOR = os.environ["ENVANTER_KLASOR"]
 BELEDIYE = f"{ILCE} Belediyesi"
 SECICI = (f'area["name"="{IL}"]["admin_level"="4"]->.il;'
           f'rel(area.il)["name"="{ILCE}"]["admin_level"="6"]->.ilce;'

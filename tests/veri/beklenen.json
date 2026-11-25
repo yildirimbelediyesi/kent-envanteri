@@ -1,0 +1,2618 @@
+{
+ "dukkan_sayisi": 322,
+ "kova_sayisi": 8,
+ "dukkanlar": [
+  [
+   "A101",
+   "claude_gozle",
+   "yuksek",
+   29.0938,
+   40.17359,
+   1
+  ],
+  [
+   "A101",
+   "claude_gozle",
+   "yuksek",
+   29.10863,
+   40.17938,
+   6
+  ],
+  [
+   "ADEMCOĞLU KUYUMCULUK",
+   "claude_gozle",
+   "yuksek",
+   29.0927,
+   40.18283,
+   1
+  ],
+  [
+   "AGA DURUM",
+   "claude_gozle",
+   "yuksek",
+   29.141,
+   40.18802,
+   3
+  ],
+  [
+   "AK UŞMANLIĞI",
+   "claude_gozle",
+   "yuksek",
+   29.10972,
+   40.17972,
+   1
+  ],
+  [
+   "AKYÜZ PREMIUM",
+   "claude_gozle",
+   "yuksek",
+   29.1096,
+   40.17938,
+   7
+  ],
+  [
+   "ALHAR PATİNO CAFE",
+   "claude_gozle",
+   "yuksek",
+   29.11076,
+   40.17975,
+   1
+  ],
+  [
+   "ALICE AYAKKABI & ÇANTA",
+   "claude_gozle",
+   "yuksek",
+   29.10468,
+   40.18034,
+   6
+  ],
+  [
+   "ALPARKORE ÖĞRETİM KURSLARI",
+   "claude_gozle",
+   "yuksek",
+   29.10853,
+   40.17937,
+   1
+  ],
+  [
+   "ALPER OUTLET",
+   "claude_gozle",
+   "yuksek",
+   29.0964,
+   40.18225,
+   2
+  ],
+  [
+   "ALTUS Fantiğm Fakir",
+   "claude_gozle",
+   "yuksek",
+   29.09662,
+   40.18224,
+   2
+  ],
+  [
+   "ANKARA PAZARI",
+   "claude_gozle",
+   "yuksek",
+   29.09656,
+   40.18229,
+   5
+  ],
+  [
+   "ANTEPLİ",
+   "claude_gozle",
+   "yuksek",
+   29.08975,
+   40.18263,
+   1
+  ],
+  [
+   "AR CONCEPT",
+   "claude_gozle",
+   "yuksek",
+   29.10921,
+   40.17945,
+   1
+  ],
+  [
+   "ARABA YATAĞI LOKANTASI",
+   "claude_gozle",
+   "yuksek",
+   29.12296,
+   40.19179,
+   3
+  ],
+  [
+   "ARABATAŞA LOJİSTİK",
+   "claude_gozle",
+   "yuksek",
+   29.12291,
+   40.19179,
+   1
+  ],
+  [
+   "ARTUKLAR KUYUMCULUK",
+   "claude_gozle",
+   "yuksek",
+   29.11053,
+   40.17971,
+   3
+  ],
+  [
+   "ASİL KIZMAZ OTO",
+   "claude_gozle",
+   "yuksek",
+   29.16329,
+   40.19635,
+   3
+  ],
+  [
+   "ATSIZ RENT A CAR",
+   "claude_gozle",
+   "yuksek",
+   29.16437,
+   40.19654,
+   3
+  ],
+  [
+   "AVM",
+   "mapillary_coklu",
+   "dusuk",
+   29.14055,
+   40.18903,
+   1
+  ],
+  [
+   "AVRM ÇAMAŞIR DÜNYASI",
+   "claude_gozle",
+   "yuksek",
+   29.09389,
+   40.18295,
+   5
+  ],
+  [
+   "AXA SIGORTA",
+   "claude_gozle",
+   "yuksek",
+   29.09049,
+   40.18275,
+   3
+  ],
+  [
+   "AY PERDE",
+   "claude_gozle",
+   "yuksek",
+   29.09371,
+   40.17392,
+   1
+  ],
+  [
+   "AYAKKABI & ÇANTA",
+   "claude_gozle",
+   "yuksek",
+   29.14047,
+   40.18877,
+   1
+  ],
+  [
+   "AYDIN OPTİK",
+   "claude_gozle",
+   "yuksek",
+   29.09415,
+   40.17387,
+   1
+  ],
+  [
+   "AYHAN",
+   "claude_gozle",
+   "yuksek",
+   29.09575,
+   40.18253,
+   1
+  ],
+  [
+   "AYLA DÖNER",
+   "claude_gozle",
+   "yuksek",
+   29.09593,
+   40.1824,
+   4
+  ],
+  [
+   "AZAR PERDE",
+   "claude_gozle",
+   "yuksek",
+   29.08353,
+   40.19185,
+   2
+  ],
+  [
+   "Aile Sağlığı Merkezi",
+   "claude_gozle",
+   "yuksek",
+   29.09059,
+   40.1825,
+   1
+  ],
+  [
+   "AÇIYIM ÇANTIK LAHMACUN",
+   "claude_gozle",
+   "yuksek",
+   29.09702,
+   40.18234,
+   1
+  ],
+  [
+   "AŞKIN KASAP & ET",
+   "claude_gozle",
+   "yuksek",
+   29.09564,
+   40.18254,
+   1
+  ],
+  [
+   "BAHLAVALI",
+   "claude_gozle",
+   "yuksek",
+   29.09425,
+   40.18289,
+   1
+  ],
+  [
+   "BALIKESİR ET KASAP",
+   "claude_gozle",
+   "yuksek",
+   29.09735,
+   40.17428,
+   1
+  ],
+  [
+   "BAY-BAYAN KUAFÖR",
+   "claude_gozle",
+   "yuksek",
+   29.0836,
+   40.19197,
+   5
+  ],
+  [
+   "BEAR BLU KIDS",
+   "claude_gozle",
+   "yuksek",
+   29.1051,
+   40.18026,
+   1
+  ],
+  [
+   "BEBETTO",
+   "claude_gozle",
+   "yuksek",
+   29.14052,
+   40.18886,
+   1
+  ],
+  [
+   "BEKO",
+   "claude_gozle",
+   "yuksek",
+   29.09691,
+   40.18244,
+   1
+  ],
+  [
+   "BENAKS",
+   "claude_gozle",
+   "yuksek",
+   29.09604,
+   40.18244,
+   1
+  ],
+  [
+   "BEYDAĞI",
+   "claude_gozle",
+   "yuksek",
+   29.14078,
+   40.18805,
+   2
+  ],
+  [
+   "BEYZA BUTİK",
+   "claude_gozle",
+   "yuksek",
+   29.10841,
+   40.17963,
+   4
+  ],
+  [
+   "BU PART DOLAP - KAPI",
+   "claude_gozle",
+   "yuksek",
+   29.09606,
+   40.18262,
+   1
+  ],
+  [
+   "BULUT TEKSTİL",
+   "claude_gozle",
+   "yuksek",
+   29.09393,
+   40.18313,
+   5
+  ],
+  [
+   "BURHAN ILGIN KUYUMCULUK",
+   "claude_gozle",
+   "yuksek",
+   29.10865,
+   40.17955,
+   7
+  ],
+  [
+   "BURSA CARASKAL",
+   "claude_gozle",
+   "yuksek",
+   29.08455,
+   40.19184,
+   1
+  ],
+  [
+   "BURSA SİMİTÇİSİ",
+   "claude_gozle",
+   "yuksek",
+   29.11012,
+   40.17966,
+   3
+  ],
+  [
+   "BURSANET PLUS",
+   "claude_gozle",
+   "yuksek",
+   29.09643,
+   40.18251,
+   1
+  ],
+  [
+   "BÜLENT",
+   "claude_gozle",
+   "yuksek",
+   29.10483,
+   40.18014,
+   2
+  ],
+  [
+   "BİM",
+   "claude_gozle",
+   "yuksek",
+   29.10488,
+   40.18029,
+   1
+  ],
+  [
+   "BİM GROSS",
+   "claude_gozle",
+   "yuksek",
+   29.14018,
+   40.18884,
+   1
+  ],
+  [
+   "BİR-X KIRTASİYE",
+   "claude_gozle",
+   "yuksek",
+   29.108,
+   40.17965,
+   2
+  ],
+  [
+   "BİZİM SEPET",
+   "claude_gozle",
+   "yuksek",
+   29.10529,
+   40.18017,
+   1
+  ],
+  [
+   "CADDE AY OCAĞI",
+   "claude_gozle",
+   "yuksek",
+   29.10561,
+   40.17994,
+   1
+  ],
+  [
+   "CADDE Canta Butik",
+   "claude_gozle",
+   "yuksek",
+   29.10549,
+   40.17993,
+   2
+  ],
+  [
+   "CANTAV OTO LASTİK",
+   "claude_gozle",
+   "yuksek",
+   29.16389,
+   40.19645,
+   5
+  ],
+  [
+   "CAPA TAHİN UNLU MAMULLER",
+   "claude_gozle",
+   "yuksek",
+   29.0901,
+   40.18249,
+   1
+  ],
+  [
+   "CAPRICE DÜĞÜN",
+   "supheli",
+   "dusuk",
+   29.14076,
+   40.18798,
+   2
+  ],
+  [
+   "CEYDA ÇİÇEKÇİLİK",
+   "claude_gozle",
+   "yuksek",
+   29.09635,
+   40.18248,
+   2
+  ],
+  [
+   "CLASS MEN ERKEK GİYİM",
+   "claude_gozle",
+   "yuksek",
+   29.10979,
+   40.17968,
+   5
+  ],
+  [
+   "COPA",
+   "claude_gozle",
+   "yuksek",
+   29.0901,
+   40.18249,
+   1
+  ],
+  [
+   "DEĞİRMENÖNÜ LASTİK PERFORMANS",
+   "claude_gozle",
+   "yuksek",
+   29.16156,
+   40.19607,
+   8
+  ],
+  [
+   "DILAN GiYiM",
+   "claude_gozle",
+   "yuksek",
+   29.09334,
+   40.17356,
+   2
+  ],
+  [
+   "DORU CHINESE CUISINE",
+   "claude_gozle",
+   "yuksek",
+   29.11003,
+   40.17975,
+   1
+  ],
+  [
+   "DOSTLAR CAFE",
+   "claude_gozle",
+   "yuksek",
+   29.0961,
+   40.18259,
+   1
+  ],
+  [
+   "DR. ARVA GÜZELLİK",
+   "claude_gozle",
+   "yuksek",
+   29.09339,
+   40.17357,
+   4
+  ],
+  [
+   "DUMAN GARAGE",
+   "claude_gozle",
+   "yuksek",
+   29.0926,
+   40.17321,
+   2
+  ],
+  [
+   "DURU GÜZELLİK SALONU",
+   "claude_gozle",
+   "yuksek",
+   29.10983,
+   40.17967,
+   5
+  ],
+  [
+   "Durak Fırın Pasta Börek",
+   "claude_gozle",
+   "yuksek",
+   29.14219,
+   40.19208,
+   3
+  ],
+  [
+   "DİŞ HEKİMİ",
+   "claude_gozle",
+   "yuksek",
+   29.0939,
+   40.1832,
+   4
+  ],
+  [
+   "DİŞ HEKİMİ",
+   "claude_gozle",
+   "yuksek",
+   29.09586,
+   40.18249,
+   1
+  ],
+  [
+   "ECZANE",
+   "claude_gozle",
+   "yuksek",
+   29.09115,
+   40.18272,
+   1
+  ],
+  [
+   "ECZANE DOĞU",
+   "claude_gozle",
+   "yuksek",
+   29.09405,
+   40.1829,
+   2
+  ],
+  [
+   "ECZANE GÖKÇAYIR",
+   "claude_gozle",
+   "yuksek",
+   29.11022,
+   40.17971,
+   4
+  ],
+  [
+   "EDE'NİN YERİ",
+   "claude_gozle",
+   "yuksek",
+   29.09325,
+   40.18294,
+   2
+  ],
+  [
+   "EGE HALI MOBİLYA",
+   "claude_gozle",
+   "yuksek",
+   29.0967,
+   40.18222,
+   6
+  ],
+  [
+   "EKER ELEKTRİK",
+   "claude_gozle",
+   "yuksek",
+   29.10553,
+   40.17994,
+   1
+  ],
+  [
+   "EL VETERİNER MUAYENEHANESİ",
+   "claude_gozle",
+   "yuksek",
+   29.10545,
+   40.18024,
+   1
+  ],
+  [
+   "ELİT S DÖNER",
+   "claude_gozle",
+   "yuksek",
+   29.09632,
+   40.18227,
+   3
+  ],
+  [
+   "EMR ÖZTÜRK OTO YIKAMA",
+   "claude_gozle",
+   "yuksek",
+   29.12411,
+   40.19183,
+   1
+  ],
+  [
+   "EMSAN",
+   "claude_gozle",
+   "yuksek",
+   29.09395,
+   40.18292,
+   1
+  ],
+  [
+   "EMİN PERDE VE DİKİM EVİ",
+   "claude_gozle",
+   "yuksek",
+   29.08969,
+   40.18247,
+   1
+  ],
+  [
+   "EMİNE ÇİÇEKÇİLİK",
+   "claude_gozle",
+   "yuksek",
+   29.14083,
+   40.18821,
+   1
+  ],
+  [
+   "ER TEKSTİL",
+   "claude_gozle",
+   "yuksek",
+   29.16416,
+   40.19606,
+   1
+  ],
+  [
+   "ER-TES",
+   "claude_gozle",
+   "yuksek",
+   29.06305,
+   40.17638,
+   1
+  ],
+  [
+   "ERIKLI ÇİÇEKÇİ",
+   "claude_gozle",
+   "yuksek",
+   29.14085,
+   40.18819,
+   2
+  ],
+  [
+   "ERKROM METAL",
+   "claude_gozle",
+   "yuksek",
+   29.16167,
+   40.19608,
+   3
+  ],
+  [
+   "ERİKLİ KIRAATHANESİ",
+   "claude_gozle",
+   "yuksek",
+   29.14062,
+   40.1888,
+   2
+  ],
+  [
+   "ERİKLİ İLETİŞİM",
+   "claude_gozle",
+   "yuksek",
+   29.14085,
+   40.18828,
+   5
+  ],
+  [
+   "ES-PEN",
+   "claude_gozle",
+   "yuksek",
+   29.12404,
+   40.19177,
+   5
+  ],
+  [
+   "ESEN EMLAK",
+   "claude_gozle",
+   "yuksek",
+   29.14263,
+   40.19269,
+   1
+  ],
+  [
+   "ESKİ EMLAK",
+   "claude_gozle",
+   "yuksek",
+   29.10953,
+   40.17959,
+   4
+  ],
+  [
+   "EV DÜNYASI",
+   "claude_gozle",
+   "yuksek",
+   29.09622,
+   40.18266,
+   2
+  ],
+  [
+   "EVİMSİN MOBİLYA",
+   "claude_gozle",
+   "yuksek",
+   29.16467,
+   40.19656,
+   2
+  ],
+  [
+   "Ekomini",
+   "claude_gozle",
+   "yuksek",
+   29.0926,
+   40.17321,
+   2
+  ],
+  [
+   "ErenÇelik Otomotiv",
+   "claude_gozle",
+   "yuksek",
+   29.16899,
+   40.19685,
+   1
+  ],
+  [
+   "Esma Tuhafıye",
+   "claude_gozle",
+   "yuksek",
+   29.0942,
+   40.18312,
+   2
+  ],
+  [
+   "Eymen Büfe",
+   "claude_gozle",
+   "yuksek",
+   29.09099,
+   40.18286,
+   2
+  ],
+  [
+   "FATIH TİCARET",
+   "claude_gozle",
+   "yuksek",
+   29.16393,
+   40.19644,
+   3
+  ],
+  [
+   "FILIBE AYAK KABI - ÇANTA",
+   "claude_gozle",
+   "yuksek",
+   29.11064,
+   40.17951,
+   2
+  ],
+  [
+   "FIRAT DÖNER",
+   "claude_gozle",
+   "yuksek",
+   29.11029,
+   40.17943,
+   2
+  ],
+  [
+   "FIRINCI",
+   "claude_gozle",
+   "yuksek",
+   29.10443,
+   40.18045,
+   3
+  ],
+  [
+   "FOTO ERIKLİ",
+   "claude_gozle",
+   "yuksek",
+   29.14075,
+   40.18839,
+   1
+  ],
+  [
+   "FOTO MİR",
+   "claude_gozle",
+   "yuksek",
+   29.10962,
+   40.1794,
+   1
+  ],
+  [
+   "FUZUL EV",
+   "claude_gozle",
+   "yuksek",
+   29.08963,
+   40.192,
+   1
+  ],
+  [
+   "Foto Yalçın",
+   "claude_gozle",
+   "yuksek",
+   29.09008,
+   40.18243,
+   1
+  ],
+  [
+   "FİNAL KURS",
+   "claude_gozle",
+   "yuksek",
+   29.12321,
+   40.1916,
+   5
+  ],
+  [
+   "FİSKOTEKNİK",
+   "claude_gozle",
+   "yuksek",
+   29.14286,
+   40.19218,
+   1
+  ],
+  [
+   "GALERİ ÇOCUK",
+   "claude_gozle",
+   "yuksek",
+   29.14047,
+   40.18889,
+   4
+  ],
+  [
+   "GAME ART",
+   "claude_gozle",
+   "yuksek",
+   29.09644,
+   40.1823,
+   4
+  ],
+  [
+   "GAZİANTEP BAKLAVACISI",
+   "claude_gozle",
+   "yuksek",
+   29.09335,
+   40.18289,
+   1
+  ],
+  [
+   "GEZER TİCARET",
+   "claude_gozle",
+   "yuksek",
+   29.09047,
+   40.18269,
+   1
+  ],
+  [
+   "Garanti BBVA",
+   "claude_gozle",
+   "yuksek",
+   29.08351,
+   40.19185,
+   4
+  ],
+  [
+   "Garanti BBVA",
+   "claude_gozle",
+   "yuksek",
+   29.08966,
+   40.18275,
+   2
+  ],
+  [
+   "Generali Sigortas",
+   "claude_gozle",
+   "yuksek",
+   29.0904,
+   40.1827,
+   2
+  ],
+  [
+   "Gustane",
+   "claude_gozle",
+   "yuksek",
+   29.10852,
+   40.17937,
+   3
+  ],
+  [
+   "GÜMÖR AKSESUAR",
+   "claude_gozle",
+   "yuksek",
+   29.16974,
+   40.19687,
+   2
+  ],
+  [
+   "GÜMÜŞ EVİ",
+   "claude_gozle",
+   "yuksek",
+   29.09099,
+   40.18256,
+   1
+  ],
+  [
+   "GÜNDOĞDU",
+   "claude_gozle",
+   "yuksek",
+   29.14355,
+   40.19235,
+   1
+  ],
+  [
+   "GÜNDOĞDU FABRİKA SATIŞ",
+   "claude_gozle",
+   "yuksek",
+   29.14291,
+   40.19267,
+   6
+  ],
+  [
+   "GÜNLÜK",
+   "claude_gozle",
+   "yuksek",
+   29.09673,
+   40.17414,
+   4
+  ],
+  [
+   "GÜVEN ORMAN ÜRÜNLERİ",
+   "claude_gozle",
+   "yuksek",
+   29.1428,
+   40.19222,
+   4
+  ],
+  [
+   "GÜZ İLETİŞİM",
+   "claude_gozle",
+   "yuksek",
+   29.09292,
+   40.18311,
+   1
+  ],
+  [
+   "Gül Güzelik Salonu",
+   "claude_gozle",
+   "yuksek",
+   29.10973,
+   40.17959,
+   2
+  ],
+  [
+   "Güçlü Optik",
+   "claude_gozle",
+   "yuksek",
+   29.1408,
+   40.1885,
+   2
+  ],
+  [
+   "HACI NADİR EFENDİ",
+   "claude_gozle",
+   "yuksek",
+   29.09119,
+   40.18263,
+   2
+  ],
+  [
+   "HAKAS DONDURMA",
+   "claude_gozle",
+   "yuksek",
+   29.09386,
+   40.17403,
+   2
+  ],
+  [
+   "HALK ET PAZARI",
+   "claude_gozle",
+   "yuksek",
+   29.10459,
+   40.18042,
+   5
+  ],
+  [
+   "HALKBANK",
+   "claude_gozle",
+   "yuksek",
+   29.10518,
+   40.18001,
+   6
+  ],
+  [
+   "HAS FIRIN",
+   "claude_gozle",
+   "yuksek",
+   29.10804,
+   40.17935,
+   1
+  ],
+  [
+   "HAS-AD TOBACCO",
+   "claude_gozle",
+   "yuksek",
+   29.10887,
+   40.1796,
+   3
+  ],
+  [
+   "HASEKI",
+   "claude_gozle",
+   "yuksek",
+   29.10937,
+   40.17959,
+   1
+  ],
+  [
+   "HASEKİ",
+   "claude_gozle",
+   "yuksek",
+   29.1101,
+   40.17958,
+   4
+  ],
+  [
+   "HELVACI",
+   "claude_gozle",
+   "yuksek",
+   29.14057,
+   40.18845,
+   1
+  ],
+  [
+   "HER PAZAR",
+   "claude_gozle",
+   "yuksek",
+   29.09649,
+   40.18255,
+   1
+  ],
+  [
+   "HIZIR GİYİM",
+   "claude_gozle",
+   "yuksek",
+   29.10525,
+   40.1802,
+   1
+  ],
+  [
+   "HIZIR ÇEYİZ",
+   "claude_gozle",
+   "yuksek",
+   29.10531,
+   40.18034,
+   2
+  ],
+  [
+   "HONSLEEP",
+   "claude_gozle",
+   "yuksek",
+   29.09772,
+   40.17414,
+   1
+  ],
+  [
+   "HSBC",
+   "claude_gozle",
+   "yuksek",
+   29.10518,
+   40.18011,
+   1
+  ],
+  [
+   "HİLTER",
+   "claude_gozle",
+   "yuksek",
+   29.09387,
+   40.17375,
+   2
+  ],
+  [
+   "HİSTORİA",
+   "claude_gozle",
+   "yuksek",
+   29.10889,
+   40.17945,
+   1
+  ],
+  [
+   "KANGALAN OTO LASTİK",
+   "claude_gozle",
+   "yuksek",
+   29.14288,
+   40.19213,
+   1
+  ],
+  [
+   "KAPRİS ERİKLİ",
+   "claude_gozle",
+   "yuksek",
+   29.14053,
+   40.18843,
+   1
+  ],
+  [
+   "KARS SÜT ÜRÜNLERİ",
+   "claude_gozle",
+   "yuksek",
+   29.09799,
+   40.17393,
+   1
+  ],
+  [
+   "KAYA YAPI MARKET",
+   "claude_gozle",
+   "yuksek",
+   29.09358,
+   40.17357,
+   7
+  ],
+  [
+   "KAYRA BİLGİSAYAR",
+   "claude_gozle",
+   "yuksek",
+   29.09358,
+   40.17354,
+   4
+  ],
+  [
+   "KEŞİR OTOMOTİV",
+   "claude_gozle",
+   "yuksek",
+   29.16416,
+   40.19599,
+   1
+  ],
+  [
+   "KIVANÇ MOBİLYA",
+   "claude_gozle",
+   "yuksek",
+   29.16431,
+   40.19655,
+   3
+  ],
+  [
+   "KLİMA ELEKTRİK",
+   "claude_gozle",
+   "yuksek",
+   29.12378,
+   40.19187,
+   3
+  ],
+  [
+   "KOCADÜZLER GİYİM",
+   "claude_gozle",
+   "yuksek",
+   29.1044,
+   40.18035,
+   1
+  ],
+  [
+   "KOLTUK KANEPE DÜNYASI",
+   "claude_gozle",
+   "yuksek",
+   29.12404,
+   40.1918,
+   1
+  ],
+  [
+   "KOZA HALI",
+   "claude_gozle",
+   "yuksek",
+   29.09621,
+   40.18244,
+   3
+  ],
+  [
+   "KUAFÖR ERCAN",
+   "claude_gozle",
+   "yuksek",
+   29.10452,
+   40.18033,
+   10
+  ],
+  [
+   "KUAFÖR GÜLCAN",
+   "claude_gozle",
+   "yuksek",
+   29.09353,
+   40.17361,
+   6
+  ],
+  [
+   "KUVEYT TÜRK",
+   "claude_gozle",
+   "yuksek",
+   29.09038,
+   40.19185,
+   1
+  ],
+  [
+   "Kaya Bi'çerez",
+   "claude_gozle",
+   "yuksek",
+   29.10548,
+   40.17993,
+   2
+  ],
+  [
+   "Koçak Optik",
+   "claude_gozle",
+   "yuksek",
+   29.10885,
+   40.17952,
+   3
+  ],
+  [
+   "KÖFEM KEBAP",
+   "claude_gozle",
+   "yuksek",
+   29.08455,
+   40.19184,
+   1
+  ],
+  [
+   "KÖŞEM KIRAATHANESİ",
+   "claude_gozle",
+   "yuksek",
+   29.08436,
+   40.19186,
+   1
+  ],
+  [
+   "LASTİK petlas",
+   "claude_gozle",
+   "yuksek",
+   29.14286,
+   40.19218,
+   1
+  ],
+  [
+   "LASTİKEVİ",
+   "claude_gozle",
+   "yuksek",
+   29.16387,
+   40.19646,
+   4
+  ],
+  [
+   "LC WAIKIKI",
+   "claude_gozle",
+   "yuksek",
+   29.09363,
+   40.18316,
+   8
+  ],
+  [
+   "Lider AVM",
+   "claude_gozle",
+   "yuksek",
+   29.09575,
+   40.18267,
+   1
+  ],
+  [
+   "MADYES BİLİŞİM",
+   "claude_gozle",
+   "yuksek",
+   29.0839,
+   40.19193,
+   7
+  ],
+  [
+   "MAKBUL",
+   "claude_gozle",
+   "yuksek",
+   29.09057,
+   40.1828,
+   1
+  ],
+  [
+   "MAKBUL",
+   "claude_gozle",
+   "yuksek",
+   29.10857,
+   40.17951,
+   2
+  ],
+  [
+   "MAKSEM TEMENYERİ TAKSİ",
+   "claude_gozle",
+   "yuksek",
+   29.06377,
+   40.17641,
+   2
+  ],
+  [
+   "MARAS DONDURMA",
+   "claude_gozle",
+   "yuksek",
+   29.09059,
+   40.18275,
+   1
+  ],
+  [
+   "MARKET",
+   "claude_gozle",
+   "yuksek",
+   29.14038,
+   40.18871,
+   2
+  ],
+  [
+   "MARTI BÖREK",
+   "claude_gozle",
+   "yuksek",
+   29.14085,
+   40.18813,
+   1
+  ],
+  [
+   "MAVİŞ DÖNER",
+   "claude_gozle",
+   "yuksek",
+   29.10973,
+   40.17959,
+   3
+  ],
+  [
+   "MAYDONOZ DÖNER",
+   "claude_gozle",
+   "yuksek",
+   29.09621,
+   40.18231,
+   4
+  ],
+  [
+   "MAYTONAZ DÖNER",
+   "claude_gozle",
+   "yuksek",
+   29.09623,
+   40.18239,
+   1
+  ],
+  [
+   "MAZ DÖSEME KILIFI",
+   "claude_gozle",
+   "yuksek",
+   29.16333,
+   40.19637,
+   1
+  ],
+  [
+   "MEHMET USTA'NIN",
+   "claude_gozle",
+   "yuksek",
+   29.08986,
+   40.18271,
+   3
+  ],
+  [
+   "MELEK BAYAN KUAFÖRÜ",
+   "claude_gozle",
+   "yuksek",
+   29.0935,
+   40.18296,
+   1
+  ],
+  [
+   "MELİKE",
+   "claude_gozle",
+   "yuksek",
+   29.09344,
+   40.18291,
+   1
+  ],
+  [
+   "MERVE TOPTAN & PERAKENDE",
+   "claude_gozle",
+   "yuksek",
+   29.09366,
+   40.18299,
+   2
+  ],
+  [
+   "MESKEN HALK MANAVI",
+   "claude_gozle",
+   "yuksek",
+   29.10804,
+   40.17958,
+   1
+  ],
+  [
+   "MESKEN YAPI MARKET",
+   "supheli",
+   "dusuk",
+   29.10825,
+   40.17938,
+   3
+  ],
+  [
+   "METEOR YALITIM A.Ş.",
+   "claude_gozle",
+   "yuksek",
+   29.1635,
+   40.19638,
+   2
+  ],
+  [
+   "METRO",
+   "claude_gozle",
+   "yuksek",
+   29.10514,
+   40.18024,
+   1
+  ],
+  [
+   "MEY-FÜRUŞ BÜFE",
+   "claude_gozle",
+   "yuksek",
+   29.12296,
+   40.19182,
+   8
+  ],
+  [
+   "MOBİLYA",
+   "claude_gozle",
+   "yuksek",
+   29.1429,
+   40.19264,
+   1
+  ],
+  [
+   "MODA DİNLER",
+   "claude_gozle",
+   "yuksek",
+   29.10561,
+   40.18009,
+   8
+  ],
+  [
+   "MODA GİYİM",
+   "claude_gozle",
+   "yuksek",
+   29.09747,
+   40.17407,
+   2
+  ],
+  [
+   "MODAAREN",
+   "claude_gozle",
+   "yuksek",
+   29.09654,
+   40.17421,
+   1
+  ],
+  [
+   "MY TAKI ŞİK",
+   "claude_gozle",
+   "yuksek",
+   29.10465,
+   40.18012,
+   3
+  ],
+  [
+   "MY VISCOO",
+   "claude_gozle",
+   "yuksek",
+   29.09307,
+   40.18295,
+   1
+  ],
+  [
+   "MÜXART DOLUN FATURA ÖDEME MERKEZİ",
+   "claude_gozle",
+   "yuksek",
+   29.09614,
+   40.18242,
+   1
+  ],
+  [
+   "MİR 500",
+   "claude_gozle",
+   "yuksek",
+   29.14099,
+   40.18803,
+   1
+  ],
+  [
+   "MİSTERYA",
+   "claude_gozle",
+   "yuksek",
+   29.10889,
+   40.17945,
+   1
+  ],
+  [
+   "N.K KIDS",
+   "claude_gozle",
+   "yuksek",
+   29.14047,
+   40.1889,
+   1
+  ],
+  [
+   "NEHİR",
+   "claude_gozle",
+   "yuksek",
+   29.12267,
+   40.19179,
+   3
+  ],
+  [
+   "NEXEN TİRE",
+   "claude_gozle",
+   "yuksek",
+   29.12356,
+   40.19186,
+   1
+  ],
+  [
+   "NST02 TOBACCO",
+   "claude_gozle",
+   "yuksek",
+   29.0934,
+   40.18296,
+   1
+  ],
+  [
+   "NURYAPI & MOBİLYA",
+   "claude_gozle",
+   "yuksek",
+   29.09317,
+   40.17342,
+   3
+  ],
+  [
+   "Nipperland",
+   "claude_gozle",
+   "yuksek",
+   29.14048,
+   40.189,
+   2
+  ],
+  [
+   "O BENİM GİYİM",
+   "claude_gozle",
+   "yuksek",
+   29.09693,
+   40.18242,
+   3
+  ],
+  [
+   "ONUR MARKET",
+   "claude_gozle",
+   "yuksek",
+   29.09666,
+   40.18243,
+   2
+  ],
+  [
+   "ONUR PİRİNC",
+   "claude_gozle",
+   "yuksek",
+   29.09368,
+   40.17368,
+   1
+  ],
+  [
+   "OTTOMAN HOME",
+   "claude_gozle",
+   "yuksek",
+   29.10802,
+   40.1794,
+   1
+  ],
+  [
+   "OTURMA GRUBU YATAK ODASI MASA TAKIMLARI",
+   "claude_gozle",
+   "yuksek",
+   29.09659,
+   40.18227,
+   7
+  ],
+  [
+   "PASTA EKLEH",
+   "claude_gozle",
+   "yuksek",
+   29.10845,
+   40.17935,
+   1
+  ],
+  [
+   "PHILIPS PROFILO",
+   "claude_gozle",
+   "yuksek",
+   29.09659,
+   40.18226,
+   4
+  ],
+  [
+   "PIRILTI AVM",
+   "claude_gozle",
+   "yuksek",
+   29.09318,
+   40.18297,
+   2
+  ],
+  [
+   "POLİS KOMİSYONU",
+   "claude_gozle",
+   "yuksek",
+   29.09059,
+   40.1825,
+   1
+  ],
+  [
+   "POLİSAN BAŞOĞLU YAPI MARKET",
+   "claude_gozle",
+   "yuksek",
+   29.09315,
+   40.17367,
+   2
+  ],
+  [
+   "POİSSON",
+   "claude_gozle",
+   "yuksek",
+   29.10824,
+   40.1793,
+   2
+  ],
+  [
+   "PROFILO",
+   "claude_gozle",
+   "yuksek",
+   29.11045,
+   40.17972,
+   5
+  ],
+  [
+   "PT LASTİK",
+   "claude_gozle",
+   "yuksek",
+   29.1429,
+   40.19217,
+   1
+  ],
+  [
+   "Petrol Ofisi",
+   "claude_gozle",
+   "yuksek",
+   29.14342,
+   40.19233,
+   4
+  ],
+  [
+   "PİDE & CAFE",
+   "claude_gozle",
+   "yuksek",
+   29.1044,
+   40.18039,
+   1
+  ],
+  [
+   "QNB",
+   "claude_gozle",
+   "yuksek",
+   29.08971,
+   40.18257,
+   1
+  ],
+  [
+   "QNB FİNANS",
+   "claude_gozle",
+   "yuksek",
+   29.08957,
+   40.192,
+   1
+  ],
+  [
+   "REGAL PROFILO",
+   "claude_gozle",
+   "yuksek",
+   29.09573,
+   40.18273,
+   11
+  ],
+  [
+   "REİS PİLİÇ",
+   "claude_gozle",
+   "yuksek",
+   29.09033,
+   40.18275,
+   3
+  ],
+  [
+   "SAMSUNG ARMICA",
+   "claude_gozle",
+   "yuksek",
+   29.09659,
+   40.18226,
+   4
+  ],
+  [
+   "SAYEGH",
+   "claude_gozle",
+   "yuksek",
+   29.09376,
+   40.1831,
+   1
+  ],
+  [
+   "SEC MARKET",
+   "claude_gozle",
+   "yuksek",
+   29.09293,
+   40.18289,
+   2
+  ],
+  [
+   "SELAMI AĞA SÜT ÜRÜNLERİ",
+   "claude_gozle",
+   "yuksek",
+   29.0942,
+   40.18277,
+   1
+  ],
+  [
+   "SELEZ GENÇ ODASI",
+   "claude_gozle",
+   "yuksek",
+   29.10436,
+   40.1805,
+   3
+  ],
+  [
+   "SEZER MOBİLYA",
+   "claude_gozle",
+   "yuksek",
+   29.09662,
+   40.17418,
+   3
+  ],
+  [
+   "Sefir-i Nur",
+   "claude_gozle",
+   "yuksek",
+   29.14291,
+   40.19269,
+   1
+  ],
+  [
+   "Seyhan ekspres",
+   "claude_gozle",
+   "yuksek",
+   29.09088,
+   40.18277,
+   3
+  ],
+  [
+   "Sugar Market",
+   "claude_gozle",
+   "yuksek",
+   29.09714,
+   40.17424,
+   1
+  ],
+  [
+   "SİMİTÇİ",
+   "claude_gozle",
+   "yuksek",
+   29.09566,
+   40.1824,
+   1
+  ],
+  [
+   "SİZİN ET",
+   "claude_gozle",
+   "yuksek",
+   29.09346,
+   40.18303,
+   1
+  ],
+  [
+   "TAKILIK ACCESSORIES",
+   "claude_gozle",
+   "yuksek",
+   29.10463,
+   40.18027,
+   2
+  ],
+  [
+   "TANER ET",
+   "claude_gozle",
+   "yuksek",
+   29.14049,
+   40.18833,
+   1
+  ],
+  [
+   "TATLIMAR",
+   "claude_gozle",
+   "yuksek",
+   29.1088,
+   40.17959,
+   2
+  ],
+  [
+   "TAŞLI ET",
+   "claude_gozle",
+   "yuksek",
+   29.14038,
+   40.18847,
+   1
+  ],
+  [
+   "TEKSİNN",
+   "claude_gozle",
+   "yuksek",
+   29.10867,
+   40.17931,
+   9
+  ],
+  [
+   "TEKİN AYAKKABI",
+   "claude_gozle",
+   "yuksek",
+   29.0932,
+   40.17353,
+   1
+  ],
+  [
+   "TOBACCO",
+   "claude_gozle",
+   "yuksek",
+   29.08968,
+   40.18274,
+   1
+  ],
+  [
+   "TURKCELL",
+   "claude_gozle",
+   "yuksek",
+   29.09359,
+   40.17385,
+   1
+  ],
+  [
+   "TURKCELL",
+   "claude_gozle",
+   "yuksek",
+   29.09643,
+   40.18252,
+   2
+  ],
+  [
+   "TURKCELL",
+   "supheli",
+   "dusuk",
+   29.14055,
+   40.18899,
+   2
+  ],
+  [
+   "Turkcell",
+   "claude_gozle",
+   "yuksek",
+   29.10972,
+   40.17964,
+   5
+  ],
+  [
+   "TÜREL",
+   "claude_gozle",
+   "yuksek",
+   29.09414,
+   40.18303,
+   5
+  ],
+  [
+   "TÜRK",
+   "supheli",
+   "dusuk",
+   29.08959,
+   40.1919,
+   1
+  ],
+  [
+   "TÜRK GYM FITNESS",
+   "claude_gozle",
+   "yuksek",
+   29.09692,
+   40.17412,
+   3
+  ],
+  [
+   "TÜRKİYE FİNANS",
+   "claude_gozle",
+   "yuksek",
+   29.08889,
+   40.19193,
+   4
+  ],
+  [
+   "TÜRKİYE TARIM KREDİ KOOPERATİF MARKET",
+   "claude_gozle",
+   "yuksek",
+   29.10897,
+   40.17932,
+   6
+  ],
+  [
+   "Tülart Tekstil Dış Ticaret Ltd. Şti.",
+   "claude_gozle",
+   "yuksek",
+   29.16188,
+   40.19612,
+   1
+  ],
+  [
+   "Türk Telekom",
+   "claude_gozle",
+   "yuksek",
+   29.09301,
+   40.18286,
+   2
+  ],
+  [
+   "TİLART TEKSTİL",
+   "claude_gozle",
+   "yuksek",
+   29.16188,
+   40.19612,
+   1
+  ],
+  [
+   "UDAY ERKEK KUAFÖRÜ",
+   "claude_gozle",
+   "yuksek",
+   29.09416,
+   40.18287,
+   4
+  ],
+  [
+   "ULUDAG ESNAF VE SANATKARLAR KOOPERATİFİ",
+   "claude_gozle",
+   "yuksek",
+   29.1234,
+   40.19178,
+   2
+  ],
+  [
+   "UMUT TEL ÖRGÜ ve ÇİT",
+   "claude_gozle",
+   "yuksek",
+   29.08424,
+   40.19187,
+   10
+  ],
+  [
+   "UMUT ÇAY EVİ",
+   "claude_gozle",
+   "yuksek",
+   29.091,
+   40.18259,
+   3
+  ],
+  [
+   "UMUTOĞLU",
+   "claude_gozle",
+   "yuksek",
+   29.09614,
+   40.18242,
+   1
+  ],
+  [
+   "Uludağ Ciğercisi",
+   "claude_gozle",
+   "yuksek",
+   29.10892,
+   40.17957,
+   2
+  ],
+  [
+   "UĞUR KOMBİ KLİMA",
+   "claude_gozle",
+   "yuksek",
+   29.09003,
+   40.18237,
+   1
+  ],
+  [
+   "VENÜS",
+   "claude_gozle",
+   "yuksek",
+   29.09061,
+   40.18278,
+   2
+  ],
+  [
+   "VESTEL EKSPRES",
+   "claude_gozle",
+   "yuksek",
+   29.09319,
+   40.18317,
+   6
+  ],
+  [
+   "VETEL VETERİNER",
+   "claude_gozle",
+   "yuksek",
+   29.10547,
+   40.18018,
+   5
+  ],
+  [
+   "VODAFONE",
+   "claude_gozle",
+   "yuksek",
+   29.09401,
+   40.18304,
+   2
+  ],
+  [
+   "X Kalite X Ucuzluk",
+   "claude_gozle",
+   "yuksek",
+   29.10797,
+   40.17957,
+   1
+  ],
+  [
+   "YESİLYAYLA BÜFE",
+   "claude_gozle",
+   "yuksek",
+   29.10434,
+   40.1802,
+   2
+  ],
+  [
+   "YETERLER",
+   "claude_gozle",
+   "yuksek",
+   29.10826,
+   40.17955,
+   7
+  ],
+  [
+   "YETKİ SERVİS",
+   "claude_gozle",
+   "yuksek",
+   29.12278,
+   40.19177,
+   1
+  ],
+  [
+   "YEŞİLYAYLA",
+   "claude_gozle",
+   "yuksek",
+   29.09648,
+   40.18248,
+   2
+  ],
+  [
+   "YGM",
+   "claude_gozle",
+   "yuksek",
+   29.09343,
+   40.18319,
+   1
+  ],
+  [
+   "YILDIRIM AKÜ MERKEZİ",
+   "claude_gozle",
+   "yuksek",
+   29.16443,
+   40.1965,
+   5
+  ],
+  [
+   "YURTİÇİ KARGO",
+   "claude_gozle",
+   "yuksek",
+   29.12274,
+   40.19183,
+   1
+  ],
+  [
+   "YUSUFOĞLU DÖNER SALONU",
+   "claude_gozle",
+   "yuksek",
+   29.09592,
+   40.18239,
+   1
+  ],
+  [
+   "YUSUFÇUK BABY & KIDS WEAR",
+   "claude_gozle",
+   "yuksek",
+   29.09558,
+   40.18251,
+   5
+  ],
+  [
+   "YÖN AVM",
+   "claude_gozle",
+   "yuksek",
+   29.09279,
+   40.18299,
+   1
+  ],
+  [
+   "ZEYNEP KUYUMCULUK",
+   "claude_gozle",
+   "yuksek",
+   29.09325,
+   40.17369,
+   1
+  ],
+  [
+   "ZUBABAK",
+   "claude_gozle",
+   "yuksek",
+   29.09391,
+   40.18309,
+   1
+  ],
+  [
+   "Ziraat Bankası",
+   "claude_gozle",
+   "yuksek",
+   29.105,
+   40.18007,
+   8
+  ],
+  [
+   "Ziraat Bankası",
+   "supheli",
+   "dusuk",
+   29.1408,
+   40.18793,
+   1
+  ],
+  [
+   "ZÜMRÜT",
+   "claude_gozle",
+   "yuksek",
+   29.14072,
+   40.18854,
+   1
+  ],
+  [
+   "ZİRAAT KATILIM",
+   "claude_gozle",
+   "yuksek",
+   29.08975,
+   40.19201,
+   1
+  ],
+  [
+   "albayrak Mühendislik",
+   "claude_gozle",
+   "yuksek",
+   29.12307,
+   40.19183,
+   2
+  ],
+  [
+   "alkar patisserie - cafe",
+   "claude_gozle",
+   "yuksek",
+   29.11076,
+   40.17975,
+   1
+  ],
+  [
+   "altinkureegitim.com.tr",
+   "claude_gozle",
+   "yuksek",
+   29.10899,
+   40.1793,
+   5
+  ],
+  [
+   "bambi YATAK",
+   "claude_gozle",
+   "yuksek",
+   29.10538,
+   40.18024,
+   4
+  ],
+  [
+   "besas",
+   "mapillary_coklu",
+   "dusuk",
+   29.10423,
+   40.1802,
+   2
+  ],
+  [
+   "dambi",
+   "claude_gozle",
+   "yuksek",
+   29.10542,
+   40.18033,
+   1
+  ],
+  [
+   "evim",
+   "claude_gozle",
+   "yuksek",
+   29.09276,
+   40.17323,
+   2
+  ],
+  [
+   "forsleep",
+   "claude_gozle",
+   "yuksek",
+   29.09783,
+   40.17418,
+   3
+  ],
+  [
+   "jantmagazasi",
+   "claude_gozle",
+   "yuksek",
+   29.16138,
+   40.19602,
+   3
+  ],
+  [
+   "nuart",
+   "claude_gozle",
+   "yuksek",
+   29.16177,
+   40.19622,
+   1
+  ],
+  [
+   "trik",
+   "claude_gozle",
+   "yuksek",
+   29.09038,
+   40.19185,
+   1
+  ],
+  [
+   "vodafone",
+   "claude_gozle",
+   "yuksek",
+   29.10453,
+   40.18016,
+   5
+  ],
+  [
+   "zu bebek",
+   "claude_gozle",
+   "yuksek",
+   29.09384,
+   40.18318,
+   2
+  ],
+  [
+   "ÇAĞLA OPTİK",
+   "claude_gozle",
+   "yuksek",
+   29.14079,
+   40.18853,
+   3
+  ],
+  [
+   "ÇAĞLAYAN KIRAATHANESİ",
+   "claude_gozle",
+   "yuksek",
+   29.09741,
+   40.17406,
+   2
+  ],
+  [
+   "ÇEYZA AVM",
+   "mapillary_coklu",
+   "yuksek",
+   29.09692,
+   40.18218,
+   2
+  ],
+  [
+   "ÇINAR HOTEL",
+   "claude_gozle",
+   "yuksek",
+   29.09577,
+   40.18248,
+   1
+  ],
+  [
+   "ÇORBACI",
+   "claude_gozle",
+   "yuksek",
+   29.14245,
+   40.19213,
+   6
+  ],
+  [
+   "ÇORBACI YILMAZ",
+   "claude_gozle",
+   "yuksek",
+   29.09022,
+   40.18276,
+   1
+  ],
+  [
+   "Çelik Mobilya Aksesuarları",
+   "claude_gozle",
+   "yuksek",
+   29.12303,
+   40.19181,
+   4
+  ],
+  [
+   "Çiçek Market",
+   "claude_gozle",
+   "yuksek",
+   29.09389,
+   40.17399,
+   3
+  ],
+  [
+   "Çiçekçi",
+   "claude_gozle",
+   "yuksek",
+   29.1096,
+   40.17967,
+   3
+  ],
+  [
+   "ÇİÇEK EVİ",
+   "claude_gozle",
+   "yuksek",
+   29.10879,
+   40.17955,
+   4
+  ],
+  [
+   "ÇİĞKÖFTE",
+   "claude_gozle",
+   "yuksek",
+   29.0897,
+   40.1825,
+   1
+  ],
+  [
+   "ÖNDER ÇEYİZ EV TEKSTİLİ",
+   "claude_gozle",
+   "yuksek",
+   29.09119,
+   40.18284,
+   1
+  ],
+  [
+   "ÖZ NUHOĞLU",
+   "claude_gozle",
+   "yuksek",
+   29.10516,
+   40.18022,
+   2
+  ],
+  [
+   "ÖZDİLEK",
+   "claude_gozle",
+   "yuksek",
+   29.09626,
+   40.18259,
+   1
+  ],
+  [
+   "ÖZEL ALTIN KÜRE KURSLARI",
+   "claude_gozle",
+   "yuksek",
+   29.10872,
+   40.17936,
+   9
+  ],
+  [
+   "ÖZEN GROSS",
+   "claude_gozle",
+   "yuksek",
+   29.14043,
+   40.1887,
+   9
+  ],
+  [
+   "ÖZKAN",
+   "claude_gozle",
+   "yuksek",
+   29.11042,
+   40.17959,
+   1
+  ],
+  [
+   "ÖZMEN İLETİŞİM",
+   "claude_gozle",
+   "yuksek",
+   29.10966,
+   40.17955,
+   2
+  ],
+  [
+   "Önder KUYUMCULUK",
+   "claude_gozle",
+   "yuksek",
+   29.10984,
+   40.1796,
+   3
+  ],
+  [
+   "Özen",
+   "claude_gozle",
+   "yuksek",
+   29.14096,
+   40.18794,
+   1
+  ],
+  [
+   "İKİZLER",
+   "claude_gozle",
+   "yuksek",
+   29.14049,
+   40.18884,
+   3
+  ],
+  [
+   "İNCİ MIX",
+   "claude_gozle",
+   "yuksek",
+   29.09359,
+   40.18297,
+   1
+  ],
+  [
+   "İNCİ ÇELİK KÜPE",
+   "claude_gozle",
+   "yuksek",
+   29.09354,
+   40.18289,
+   1
+  ],
+  [
+   "İNGİLİZCE DERSHANESİ",
+   "claude_gozle",
+   "yuksek",
+   29.10844,
+   40.17939,
+   1
+  ],
+  [
+   "İPEKLER",
+   "claude_gozle",
+   "yuksek",
+   29.09001,
+   40.18269,
+   3
+  ],
+  [
+   "İSPİR YAPI",
+   "claude_gozle",
+   "yuksek",
+   29.1235,
+   40.1918,
+   4
+  ],
+  [
+   "İSTİKLAL HALI UYKU DÜNYASI",
+   "claude_gozle",
+   "yuksek",
+   29.10913,
+   40.17956,
+   1
+  ],
+  [
+   "İSTİKRAR",
+   "claude_gozle",
+   "yuksek",
+   29.10911,
+   40.17955,
+   3
+  ],
+  [
+   "İZCAN ERKEK KUAFÖRÜ",
+   "claude_gozle",
+   "yuksek",
+   29.10558,
+   40.17994,
+   3
+  ],
+  [
+   "ŞAHGÜL MEFRUŞAT",
+   "claude_gozle",
+   "yuksek",
+   29.09415,
+   40.18322,
+   1
+  ],
+  [
+   "ŞAKAR DÜRÜM",
+   "claude_gozle",
+   "yuksek",
+   29.11067,
+   40.17969,
+   9
+  ],
+  [
+   "ŞAŞKIN ET MANGAL",
+   "claude_gozle",
+   "yuksek",
+   29.09566,
+   40.18247,
+   3
+  ],
+  [
+   "ŞOK",
+   "claude_gozle",
+   "yuksek",
+   29.09672,
+   40.18221,
+   3
+  ],
+  [
+   "ŞOK",
+   "claude_gozle",
+   "yuksek",
+   29.09709,
+   40.17404,
+   1
+  ],
+  [
+   "ŞOK",
+   "claude_gozle",
+   "yuksek",
+   29.10941,
+   40.17935,
+   4
+  ],
+  [
+   "Şakar Di",
+   "claude_gozle",
+   "yuksek",
+   29.11076,
+   40.17975,
+   1
+  ]
+ ],
+ "denetim_genel": "WARN",
+ "kapi": "ACIK",
+ "tur_sayilari": {
+  "mobilya_ev": 25,
+  "belirsiz": 13,
+  "diger_dukkan": 19,
+  "hirdavat_yapi": 11,
+  "giyim": 24,
+  "kuafor_guzellik": 9,
+  "kuyumcu": 7,
+  "ayakkabi_canta": 6,
+  "telefon_elektronik": 20,
+  "market": 21,
+  "yeme_icme": 18,
+  "saglik": 5,
+  "manav": 6,
+  "spor_fitness": 1,
+  "kasap": 8,
+  "kahvehane": 6,
+  "ofis_hizmet": 11,
+  "firin_pastane": 14,
+  "banka_finans": 12,
+  "evcil_hayvan": 3,
+  "egitim_kurs": 3,
+  "oto_servis": 15,
+  "cicek_bahce": 4,
+  "eczane": 3,
+  "emlak": 2,
+  "kirtasiye_kitap": 1,
+  "toptan_gross": 1,
+  "kamu": 2,
+  "otel_konaklama": 1,
+  "tasarruf_finansman": 1,
+  "sanayi_imalat": 2,
+  "akaryakit": 1
+ }
+}
