@@ -9,7 +9,7 @@ import json
 import os
 import re
 
-__all__ = ['_norm', 'GENEL', 'SEKTOR', 'ILAN', 'KONUT', 'URUN_REKLAM', 'MARKA_LOGO', 'MENU', 'FIYAT', 'TRAFIK', 'TRAFIK_TEK', '_dukkan_degil', '_marka', '_ayni_kesin', '_ayri_etiket', '_ayri_mi', '_ayni']
+__all__ = ['_GOZ_DIZIN', 'goz_bul', '_norm', 'GENEL', 'SEKTOR', 'ILAN', 'KONUT', 'URUN_REKLAM', 'MARKA_LOGO', 'MENU', 'FIYAT', 'TRAFIK', 'TRAFIK_TEK', '_dukkan_degil', '_marka', '_ayni_kesin', '_ayri_etiket', '_ayri_mi', '_ayni']
 
 
 def _norm(s):
@@ -129,3 +129,28 @@ def _ayni(a, b):
     k, u = sorted((a, b), key=len)
     ozel = [t for t in k.split() if len(t) >= 3 and t not in SEKTOR and t not in GENEL]
     return len(k) >= 5 and bool(ozel) and (u.endswith(k) or u.startswith(k) or (" " + k + " ") in (" " + u + " "))
+
+
+_GOZ_DIZIN = {}
+
+
+def goz_bul(goz, kanit, ad):
+    """claude_tur.json kaydını bul. Anahtar kanit[0]|ORİJİNAL ad'dır; birleşme sonrası kanit[0] kayabilir ->
+    kanıt kırpıntılarının herhangi birinde, okunan ad ya da düzeltilmiş ad bu adla aynı olan kayıt da kabul edilir."""
+    r = goz.get(kanit[0] + "|" + ad)
+    if r is not None:
+        return r
+    if id(goz) not in _GOZ_DIZIN:
+        dz = {}
+        for k, v in goz.items():
+            if "|" in k and isinstance(v, dict):
+                kp, a0 = k.split("|", 1)
+                dz.setdefault(kp, []).append((" ".join(_norm(a0)), " ".join(_norm(v.get("ad") or "")), v))
+        _GOZ_DIZIN[id(goz)] = (goz, dz)
+    dz = _GOZ_DIZIN[id(goz)][1]
+    a = " ".join(_norm(ad))
+    for k in kanit:
+        for a0, a1, v in dz.get(k, []):
+            if a and (a0 == a or a1 == a):
+                return v
+    return None
