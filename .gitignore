@@ -53,3 +53,8 @@ isletmeler.geojson
 isletme_envanteri.*
 tabela_envanteri.*
 kapi_rapor.json
+
+# ham veri git'te tutulmaz (2026-11-25): diskte kalır, depo şişmesin. Test verisi tests/veri/ altında ayrı.
+_canli/yildirim_v2/kirp/
+mapillary_envanter.sqlite
+mapillary_envanter.xlsx
