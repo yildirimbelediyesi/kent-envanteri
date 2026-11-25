@@ -1,0 +1,8 @@
+# Satır sonları: depoda LF, çalışma kopyasında da LF (Windows'ta CRLF uyarıları biter)
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.xlsx binary
+*.gpkg binary
+*.sqlite binary
+*.pbf binary
