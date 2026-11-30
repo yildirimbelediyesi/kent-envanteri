@@ -1,0 +1,89 @@
+# Dizin haritası
+
+Bu dosya yalnız belgedir; hiçbir kod okumaz. Bütün betikler kökten çalışır (`python <ad>.py`, CWD = depo kökü),
+birbirini düz `import <ad>` ile içe aktarır ve yolları `os.path.dirname(__file__)` ile kökten kurar. Bu yüzden
+kök `.py` dosyaları yerinden oynatılmaz; taşınırsa içe aktaranlar ve elle çalıştırma komutları kırılır
+(2026-11-30 incelemesi: aşağıdaki "eski görünen" dosyaların hepsi hâlâ içe aktarılıyor).
+
+Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (ast ile çıkarıldı) ve dosya başı açıklamaları.
+
+## Kök `.py` dosyaları
+
+### Hat adımları (`python envanter.py` sırasıyla çağırır)
+| Dosya | Adım | Rol |
+|---|---|---|
+| `envanter.py` | — | Tek komut: adımları sırayla, kaldığı yerden çalıştırır (`--adim=`, `--ilce=`) |
+| `canli_ilce.py` | tarama (C:\yv) | İlçedeki Mapillary 360° karelerinde SAM 3 tespiti → `nesneler.geojson` |
+| `dukkan_oku.py` | dukkan (`yerler`, `oku`, `tekil`) | Tabela tespitlerinden dükkân yerleri → yerel Qwen3-VL ile ad okuma |
+| `yer_ek.py` | dukkan | Okunmamış tabela kümelerini ayrı yer olarak ekler |
+| `kirp_kaynak.py` | dukkan (`genis`, C:\yv) | Kırpıntının kaynak karesi + geniş kırpıntı |
+| `dukkan_model.py` | teyit (`puanla`, C:\yv) | Ad sınıflandırıcısı: kontrol sırası + şüpheli |
+| `dukkan_teyit.py` | teyit | Dükkânın gerçekten orada olduğunun teyidi |
+| `dukkan_tur.py` | teyit | Kuralın bulamadığı dükkân türü (yerel model) |
+| `tur_cephe.py` | teyit | Tür için cephe sorusu (ek kaynak) |
+| `siniflandirici.py` | kova (`puanla`, C:\yv) | DINOv2 sınıflandırıcı puanı (dükkân + kova) |
+| `kova_yerel.py` | kova | Kova doğrulama (yerel, ilçe sınırı içi) |
+| `kova_son.py` | kova | Kova son listesi (içinde `kova_test.birlesik` kullanır) |
+| `envanter_kontrol.py` | denetim | Öz denetim → `denetim.json` |
+| `envanter_cikti.py` | denetim | Çıktı kapısı + Excel/GPKG/PostGIS/geojson (`--kuru`: yalnız kapı) |
+
+### Hattın içe aktardığı modüller
+| Dosya | Rol |
+|---|---|
+| `ilce_ayar.py` | İlçe seçimi; çalışma klasörü (`_canli/yildirim_v2`) ve önbellek yolu buradan |
+| `cikti_kapisi.py` | Çıktı kapısı (regresyon testi + denetim FAIL + sayı koruma) |
+| `karar_deposu.py` | `claude_*.json` / `kova_karar.json` için tek güvenli yazıcı (elle de çalışır) |
+| `postgis_aktar.py` | PostGIS yazımı (`envanter_cikti` ve `kapi_test` içe aktarır) |
+| `ad_duzeltme_test.py` | Ad düzeltme regresyonu; kapı içinde ve `tests\hepsi.py`'de koşar |
+| `yan_dukkan.py` | Yan yana dükkân kaybı denetimi |
+| `dukkan_ad.py`, `dukkan_tekil.py`, `okuma_v2.py` | `dukkan_oku`'dan ayrılmış ad kuralları / tekilleştirme / okuma v2 |
+| `isletme_hat.py`, `isletme_kural.py` | Tür kuralları ve işletme listesi (birçok adım içe aktarır) |
+| `kapsama.py` | Sokak kapsaması (`envanter_cikti` ve `web_app` içe aktarır) |
+| `pano_bakis.py` | 360° kareden perspektif görüntü |
+| `canli_hat.py`, `yol_durumu.py` | Eski "canlı hat" ve yol durumu; `canli_ilce` hâlâ içe aktarır (Graph API, ışın takibi) |
+| `mapillary_envanter.py` | Eski Mapillary nesne envanteri; `ilce_ayar.me()`, `kapsama`, `gopro_oncelik` içe aktarır |
+| `app.py`, `sokak.py` | Eski FastAPI denetim arka ucu; `app` LLM istemcisi olarak `isletme_hat`, `kova_turu`, `tabela_metin` tarafından, `sokak` `kova_turu`, `kova_coklu`, `cm_bakis` tarafından içe aktarılır. Web uygulaması **değildir** (o `web_app.py`) |
+| `kova_turu.py`, `kova_dogrula.py`, `cm_bakis.py`, `tabela_metin.py` | Eski kova türü / doğrulama / CycloMedia bakış / tabela OCR; başka modüller içe aktarır |
+| `kova_test.py` | Git dışı (`*_test.py` kuralı) ama `kova_son.py` içe aktarır |
+
+### Web
+| Dosya | Rol |
+|---|---|
+| `web_app.py` | Web uygulaması (`python web_app.py`, port 8000) + `web/` (statik dosyalar, `web/vendor/` yerel kütüphaneler). `_canli/` altında `nesneler.geojson` olan her klasörü "çalışma" olarak listeler |
+
+### Elle çalıştırılan araçlar ve eski/deneme betikleri (hiçbir modül içe aktarmaz)
+`kontrol_sayfa` (gözle kontrol; `kacan_denetim` içe aktarır), `kapi_test` (kapı sınaması, `tests\hepsi.py`),
+`altin_set` (altın set etiketleme, port 8004), `kacan_denetim`, `gopro_oncelik`, `dukkan_kontrol`,
+`tabela_sunucu_oku` + `tabela_sunucu_model`, `tabela_cikti`, `tabela_eslestir` + `tabela_beyan`, `tabela_boyut`,
+`isletme_hakem`, `tabela_hakem` (+ git dışı `tabela_okuma_test`), `net_kirp`, `sam3_ayar` + `yolo_uzlasma`,
+`canli_zenginlestir` (eski `_canli/<ad>` çalışmaları için adres/link), `colmap_tabela` (COLMAP denemesi),
+`kova_coklu`, `kova_sam3`, `kova_egitim`, `elle_etiket`, git dışı `okuma_v2_test`.
+Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği için kökte bırakıldı.
+
+## Klasörler
+| Klasör | Git | Amaç |
+|---|---|---|
+| `_canli/yildirim_v2/` | çıktı dosyaları izlenir, alt klasörler değil | **Güncel çalışma**: kararlar, geojson, xlsx/gpkg |
+| `_canli/yildirim/`, `_canli/eflak/`, `_canli/eflak_tam/` | dışı | Eski canlı hat çalışmaları; web "çalışma" listesinde görünür, `arac\` betikleri ve `colmap_tabela` okur |
+| `_canli/mly_kareler/` | dışı | `canli_hat.py` panorama önbelleği (`net_kirp` çevrimdışı test de kullanır) |
+| `_canli/adres.json` | dışı | `canli_zenginlestir.py` adres önbelleği |
+| `_mly_onbellek/` | yalnız `osm_mahalleler.json` | Mapillary karo / OSM / sınır önbelleği (`ilce_ayar.ONBELLEK`) |
+| `_arsiv/` | dışı | Arşiv ve yedekler (`postgis_aktar` yol hasarı yedeğini buradan anar) |
+| `_egitim/` | dışı | Eğitim/deneme çıktıları, günlükler, eski yedek betikler |
+| `_modeller/`, `weights/`, `runs/`, `*.pt` | dışı | Model ağırlıkları (SAM 3, sınıflandırıcılar, YOLO) |
+| `_kova_kareler*/`, `_tabela_kareler*/` | dışı | Kova/tabela kare önbellekleri (`kova_turu`, `kova_coklu`, `kova_sam3`, `tabela_metin`, `isletme_hat`) |
+| `_veri/` | dışı | `isletme_hat` yolu olarak anılır (şu an boş) |
+| `_web_onbellek/` | dışı | Web önizleme (WebP) önbelleği; silinebilir |
+| `arac/` | izlenir | Kullanılmayan eski hat/eğitim araçları; `python arac\x.py` kökten |
+| `deneme/` | dışı | Tek seferlik denemeler; `python deneme\x.py` kökten |
+| `tests/` | izlenir | `python tests\hepsi.py` (içe aktarma, ad regresyonu, kapı, uçtan uca); fikstür `tests/veri/` |
+| `web/` | izlenir | Web uygulamasının statik dosyaları |
+| `docs/` | izlenir | Belgeler |
+
+`_` önekli klasörlerin çoğu git dışı yerel veri/önbellek demektir, ama kural tutarlı değildir (`_canli/yildirim_v2`
+izlenir; `weights/`, `runs/`, `deneme/` öneksiz ama git dışı). Adlar kodda sabit yazıldığı için değiştirilmedi.
+
+## Kökteki veri dosyaları
+`mapillary_envanter.sqlite` (`canli_hat`, `isletme_hat`, `canli_zenginlestir` okur), `isletme_envanteri.*`,
+`tabela_envanteri.*`, `mapillary_*.{xlsx,geojson}`, `isletmeler.geojson` (eski türetilmiş çıktılar, git dışı),
+`akaryakit_markalari.json`, `banka_markalari.json`, `urun_marka.json` (kural sözlükleri), `requirements*.txt`, `pg.cmd`.

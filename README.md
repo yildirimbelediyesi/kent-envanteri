@@ -166,6 +166,8 @@ Uç noktalar: `/api/noktalar/{ad}[?bbox=b,g,k,d]` (harita, sıkıştırılmış 
 için duruyor. Yalnız 127.0.0.1/localhost Host başlığı kabul edilir; başka ad için `WEB_IZINLI_HOST=ad1,ad2`.
 
 ## Dosya haritası
+Her kök `.py` dosyasının rolü (hat adımı / içe aktarılan modül / web / elle araç) ve her klasörün amacı + git
+durumu: [`docs/DIZIN.md`](docs/DIZIN.md). Kök dosyalar yerinden oynatılmaz: düz `import` ve kökten yol varsayımı var.
 - **Hat (kök):** `envanter.py` adımları (`canli_ilce`, `dukkan_oku`, `yer_ek`, `kirp_kaynak`, `dukkan_model`,
   `dukkan_teyit`, `dukkan_tur`, `tur_cephe`, `siniflandirici`, `kova_yerel`, `kova_son`, `envanter_kontrol`,
   `envanter_cikti`, `cikti_kapisi`, `postgis_aktar`) ve içe aktardıkları (`isletme_hat`, `isletme_kural`,
