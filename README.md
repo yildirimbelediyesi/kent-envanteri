@@ -155,6 +155,8 @@ python web_app.py        # http://127.0.0.1:8000  (Pillow varsa fotoğraflar Web
 ```
 PostGIS kapalıysa harita `nesneler_zengin.geojson` kayıtlı kopyasından açılır ve sarı "Eski veri" bandı çıkar;
 bu kopya PostGIS'ten her okumada (veri değiştiyse) ve `envanter_cikti.py` her çalıştığında yenilenir.
+Kopya üretilen dosyadır, git'te izlenmez: temiz klonda PostGIS kapalı ve kopya yoksa uç 503 + "envanter_cikti.py
+çalıştırın" ipucu döner (ham `nesneler.geojson` envanter yerine gösterilmez).
 Harita kütüphaneleri `web/vendor/`'dan yerel gelir (lisanslar yanında); internet yoksa uygulama ve işaretler
 çalışır, yalnız harita zemini (OpenFreeMap karoları) boş/gri kalır.
 Kapsama `kapsama.json`'dan gelir; tarama/OSM önbelleği değişince kendiliğinden yeniden hesaplanır.

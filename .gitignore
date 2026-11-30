@@ -47,6 +47,8 @@ _canli/yildirim_v2/*/
 _canli/yildirim_v2/SAM3_KALDIGI_YER.json
 _canli/yildirim_v2/gecici_pano
 _canli/yildirim_v2/kapi_rapor.json
+# web_app.py PostGIS'ten her okuyuşta yeniden yazar (dosya yedeği), envanter_cikti.py de üretir: izlenmez (2026-11-30)
+_canli/yildirim_v2/nesneler_zengin.geojson
 
 # büyük / türetilmiş ara çıktılar
 mapillary_nesneler.geojson

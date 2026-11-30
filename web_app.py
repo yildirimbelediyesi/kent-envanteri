@@ -279,8 +279,11 @@ def _calisma_klasoru(ad):
 
 
 def _calisma_dosyasi(ad):
+    """Dosya kopyası. PostGIS çalışmasında (PG_CALISMA) yalnız nesneler_zengin.geojson (envanter_cikti / web yedeği)
+    geçerlidir: ham nesneler.geojson SAM 3 tespitleridir (binlerce ham kayıt), envanter yerine gösterilmez.
+    nesneler_zengin.geojson git'te izlenmez (2026-11-30, üretilen dosya); temiz klonda yoksa uç 503 + ipucu döner."""
     k = _calisma_klasoru(ad)
-    for ad_ in ("nesneler_zengin.geojson", "nesneler.geojson"):
+    for ad_ in ("nesneler_zengin.geojson",) if ad == PG_CALISMA else ("nesneler_zengin.geojson", "nesneler.geojson"):
         yol = os.path.join(k, ad_)
         if os.path.isfile(yol):
             return yol
@@ -335,7 +338,8 @@ def _envanter(ad):
                 raise
             yol = _calisma_dosyasi(ad)
             if not yol:
-                raise HTTPException(503, PG_KAPALI + " Kayıtlı kopya da yok (envanter_cikti.py çıktısı).")
+                raise HTTPException(503, PG_KAPALI + " Kayıtlı kopya (nesneler_zengin.geojson) da yok: PostGIS'i açın"
+                                         " ya da 'python envanter_cikti.py' ile üretin.")
             kayit, meta, mt = _dosyadan(ad, yol)
             return kayit, {"kaynak": "dosya", "eski": True, "neden": "Veritabanı kapalı",
                            "tarih": meta.get("veri_tarihi") or meta.get("uretim") or _iso(mt),

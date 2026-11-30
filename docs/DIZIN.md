@@ -63,7 +63,7 @@ Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği
 ## Klasörler
 | Klasör | Git | Amaç |
 |---|---|---|
-| `_canli/yildirim_v2/` | çıktı dosyaları izlenir, alt klasörler değil | **Güncel çalışma**: kararlar, geojson, xlsx/gpkg |
+| `_canli/yildirim_v2/` | çıktı dosyaları izlenir, alt klasörler değil; `nesneler_zengin.geojson` (web/çıktı yedeği, üretilen) izlenmez | **Güncel çalışma**: kararlar, geojson, xlsx/gpkg |
 | `_canli/yildirim/`, `_canli/eflak/`, `_canli/eflak_tam/` | dışı | Eski canlı hat çalışmaları; web "çalışma" listesinde görünür, `arac\` betikleri ve `colmap_tabela` okur |
 | `_canli/mly_kareler/` | dışı | `canli_hat.py` panorama önbelleği (`net_kirp` çevrimdışı test de kullanır) |
 | `_canli/adres.json` | dışı | `canli_zenginlestir.py` adres önbelleği |
