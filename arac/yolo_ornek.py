@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+import os as _os, sys as _sys  # arac/ altına taşındı (2026-11-30): proje kökü yola eklenir, yollar kökten
+_ARAC_KOK = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+_sys.path.insert(0, _ARAC_KOK)
 #
 # YOLO sonuçlarını Yıldırım doğrulama görüntülerinde göster + SAM 3 ile hız kıyası (C:\yv, GPU)
 # ------------------------------------------------------------------------------------------
@@ -17,7 +20,7 @@ import time
 
 from PIL import Image, ImageDraw
 
-KOK = os.path.dirname(os.path.abspath(__file__))
+KOK = _ARAC_KOK
 VAL = r"C:\yolveri\birlesik\val"
 SINIFLAR = ["kova", "tabela"]
 CIKTI = os.path.join(KOK, "_egitim", "yolo_ornek")

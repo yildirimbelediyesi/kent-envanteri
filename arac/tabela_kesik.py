@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+import os as _os, sys as _sys  # arac/ altına taşındı (2026-11-30): proje kökü yola eklenir, yollar kökten
+_ARAC_KOK = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+_sys.path.insert(0, _ARAC_KOK)
 #
 # KESİK okunan tabelaları bul (kullanıcı 2026-11-11: "bazı tabelaları tam almıyor, eksik okuyor").
 # ------------------------------------------------------------------------------------------------
@@ -18,7 +21,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-_KOKIN = os.path.dirname(os.path.abspath(__file__))
+_KOKIN = _ARAC_KOK
 TM_YOL = os.path.join(_KOKIN, "_mly_onbellek", "tabela_metin.json")
 CIKTI = os.path.join(_KOKIN, "_mly_onbellek", "tabela_kesik.json")
 KENAR = 0.025          # kırpıntı genişliğinin %2.5'i: yazı kutusu bu kadar kenara yakınsa "değiyor"

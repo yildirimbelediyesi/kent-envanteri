@@ -34,6 +34,8 @@ sam3_karsilastir.py
 comfy_*.py
 ocr_*.py
 tabela_model_karsilastir.py
+# kökten taşınan tek seferlik denemeler (2026-11-30), git dışı
+deneme/
 
 # önbellek: yalnız mahalle sınırı kalsın
 _mly_onbellek/*
@@ -58,4 +60,5 @@ kapi_rapor.json
 _canli/yildirim_v2/kirp/
 mapillary_envanter.sqlite
 mapillary_envanter.xlsx
+mahalle_ozet.csv
 _web_onbellek/

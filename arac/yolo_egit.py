@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+import os as _os, sys as _sys  # arac/ altına taşındı (2026-11-30): proje kökü yola eklenir, yollar kökten
+_ARAC_KOK = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+_sys.path.insert(0, _ARAC_KOK)
 #
 # KOVA + TABELA dedektörü (YOLO) — veri birleştirme ve eğitim (C:\yv, GPU)
 # ----------------------------------------------------------------------
@@ -31,7 +34,7 @@ KOK = r"C:\yolveri"
 CANLI = os.path.join(KOK, "canli")
 DIS = os.path.join(KOK, "dis")
 BIRLESIK = os.path.join(KOK, "birlesik")
-SECIM_YOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_canli", "yildirim", "kare_secimi.json")
+SECIM_YOL = os.path.join(_ARAC_KOK, "_canli", "yildirim", "kare_secimi.json")
 VAL_ORAN = 0.2
 SINIFLAR = ["kova", "tabela"]
 
@@ -135,7 +138,7 @@ def veri():
     # 2026-11-11 uzlaşma (yolo_uzlasma.py): hakem kararları + eski YOLO tahmini. kova_ai'de olmayan (ilçe
     # taraması) görüntülerde SAM kova etiketi YALNIZ eski YOLO da orada kova bulduysa kalır (hakem: SAM-yalnız
     # kovaların ~%70'i yanlış).
-    kok = os.path.dirname(os.path.abspath(__file__))
+    kok = _ARAC_KOK
     hakem = json.load(open(os.path.join(kok, "_egitim", "hakem_karar.json"), encoding="utf-8"))         if os.path.exists(os.path.join(kok, "_egitim", "hakem_karar.json")) else {}
     tahmin_yol = os.path.join(CANLI, "yolo_ilk_tahmin.json")
     tahmin = json.load(open(tahmin_yol)) if os.path.exists(tahmin_yol) else {}
@@ -236,7 +239,7 @@ def egit():
     model.train(data=os.path.join(BIRLESIK, "veri.yaml"), epochs=int(a.get("--epochs", 80)), imgsz=640, batch=16,
                 device=0, workers=4, patience=20, seed=0, project=os.path.join(KOK, "kosular"), name=ad,
                 exist_ok=True, plots=False, verbose=False)
-    hedef = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_modeller", "kova_tabela_yolo")
+    hedef = os.path.join(_ARAC_KOK, "_modeller", "kova_tabela_yolo")
     os.makedirs(hedef, exist_ok=True)
     shutil.copy2(os.path.join(KOK, "kosular", ad, "weights", "best.pt"), os.path.join(hedef, ad + ".pt"))
     m = YOLO(os.path.join(hedef, ad + ".pt")).val(data=os.path.join(BIRLESIK, "veri.yaml"), device=0, plots=False,
@@ -257,7 +260,7 @@ def devam():
 
 def sonuc_yaz(ad):
     from ultralytics import YOLO
-    hedef = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_modeller", "kova_tabela_yolo")
+    hedef = os.path.join(_ARAC_KOK, "_modeller", "kova_tabela_yolo")
     os.makedirs(hedef, exist_ok=True)
     shutil.copy2(os.path.join(KOK, "kosular", ad, "weights", "best.pt"), os.path.join(hedef, ad + ".pt"))
     m = YOLO(os.path.join(hedef, ad + ".pt")).val(data=os.path.join(BIRLESIK, "veri.yaml"), device=0, plots=False,

@@ -6,3 +6,5 @@
 *.gpkg binary
 *.sqlite binary
 *.pbf binary
+# yerel kütüphaneler: bayt bayt korunmalı (index.html SRI özetleri)
+web/vendor/** -text

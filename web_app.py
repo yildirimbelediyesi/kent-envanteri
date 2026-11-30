@@ -63,9 +63,11 @@ PG_BAGLANTI = dict(host=os.getenv("PGHOST", "127.0.0.1"), port=int(os.getenv("PG
                    user=os.getenv("PGUSER", "envanter"), dbname=os.getenv("PGDATABASE", "yildirim"))
 PG_KAPALI = "Veritabanı kapalı: proje klasöründe 'pg baslat' komutunu çalıştırın."
 
-CSP = ("default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; "
-       "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
-       "img-src 'self' data: blob: https://tiles.openfreemap.org https://tile.openstreetmap.org https://cdnjs.cloudflare.com; "
+# 2026-11-30: harita kütüphaneleri web/vendor/'dan (aynı köken) -> script/style için dış alan yok.
+# Dışarıya yalnız harita zemini: OpenFreeMap (stil/karo/sprite/glyph) ve yedek OSM karoları.
+CSP = ("default-src 'self'; script-src 'self'; "
+       "style-src 'self' 'unsafe-inline'; "
+       "img-src 'self' data: blob: https://tiles.openfreemap.org https://tile.openstreetmap.org; "
        "connect-src 'self' https://tiles.openfreemap.org; worker-src blob:; child-src blob:; font-src 'self' data:; "
        "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 GUVENLIK_BASLIK = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -388,6 +390,21 @@ def statik(request: Request, dosya: str, v: str = ""):
     # sürüm anahtarlı istek (index.html ?v=<içerik özeti>) değişmez -> 1 yıl; anahtarsız -> her seferinde doğrula
     cc = "public, max-age=31536000, immutable" if v else "no-cache"
     return _dosya(request, os.path.join(WEB_KLASOR, dosya), STATIK[dosya], cc)
+
+
+# Yerel harita kütüphaneleri (web/vendor/<paket>-<sürüm>/...): yalnız açılışta listelenen dosyalar sunulur
+# (yol geçişi yok). Sürüm klasör adında olduğundan içerik değişmez -> 1 yıl immutable.
+VENDOR_KLASOR = os.path.join(WEB_KLASOR, "vendor")
+_VENDOR_TUR = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png"}
+VENDOR = {os.path.relpath(os.path.join(k, a), VENDOR_KLASOR).replace(os.sep, "/"): _VENDOR_TUR[os.path.splitext(a)[1]]
+          for k, _, dosyalar in os.walk(VENDOR_KLASOR) for a in dosyalar if os.path.splitext(a)[1] in _VENDOR_TUR}
+
+
+@app.get("/vendor/{yol:path}")
+def vendor(request: Request, yol: str):
+    if yol not in VENDOR:
+        raise HTTPException(404)
+    return _dosya(request, os.path.join(VENDOR_KLASOR, *yol.split("/")), VENDOR[yol], "public, max-age=31536000, immutable")
 
 
 # ─── özet + kapsama ──────────────────────────────────────────────────────────

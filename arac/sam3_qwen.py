@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+import os as _os, sys as _sys  # arac/ altına taşındı (2026-11-30): proje kökü yola eklenir, yollar kökten
+_ARAC_KOK = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+_sys.path.insert(0, _ARAC_KOK)
 #
 # 2. AŞAMA (SAM 3 + Qwen düzeni, 2026-11-12): canli_ilce.py --ad=yildirim_v2 dizi çıktılarındaki KOVA
 # adaylarını Qwen3-VL (kova_dogrula.PROMPT_V3) ile doğrula. Tarama sürerken de çalışır: bitmiş dizileri alır,
@@ -16,7 +19,7 @@ import sys
 import time
 
 os.environ["LLM_SAGLAYICI"] = "ollama"
-_KOKIN = os.path.dirname(os.path.abspath(__file__))
+_KOKIN = _ARAC_KOK
 sys.path.insert(0, _KOKIN)
 KLASOR = os.path.join(_KOKIN, "_canli", "yildirim_v2")
 CIKTI = os.path.join(KLASOR, "kova_qwen.json")

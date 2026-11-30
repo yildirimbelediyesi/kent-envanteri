@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+import os as _os, sys as _sys  # arac/ altına taşındı (2026-11-30): proje kökü yola eklenir, yollar kökten
+_ARAC_KOK = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+_sys.path.insert(0, _ARAC_KOK)
 #
 # YOLO hakem sorularına Qwen3-VL İKİNCİ GÖRÜŞÜ (kullanıcı 2026-11-11: "yalnız benim cevabıma bağlı kalma,
 # sen de kontrol et, yanlış düşünüyorsam 'tekrar bak' de"). Sonuç: _egitim/yolo_hakem_turN/ai_gorus.json
@@ -17,7 +20,7 @@ import time
 
 import requests
 
-_KOKIN = os.path.dirname(os.path.abspath(__file__))
+_KOKIN = _ARAC_KOK
 _ARG = dict(x.split("=", 1) for x in sys.argv[1:] if x.startswith("--") and "=" in x)
 TUR = int(_ARG.get("--tur", 4))
 LIMIT = int(_ARG.get("--limit", 0)) or None

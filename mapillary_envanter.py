@@ -27,7 +27,8 @@
 #   mapillary_envanter.sqlite   -> nesneler + mahalle_ozet tabloları
 #   mapillary_envanter.xlsx     -> "Mahalle Özeti" + "Nesneler" (tıklanır linkler)
 #   mapillary_nesneler.geojson  -> harita/QGIS için
-#   mahalle_ozet.csv            -> Excel için mahalle tablosu
+#   mahalle_ozet.csv            -> Excel için mahalle tablosu (türev; git dışı, .gitignore.
+#                                  Güncel kapsama: kapsama.py -> _canli/yildirim_v2/kapsama.json)
 #
 # Kullanım:  python mapillary_envanter.py            (önbellek varsa kullanır)
 #            python mapillary_envanter.py --yenile   (Mapillary/OSM'yi yeniden indirir)

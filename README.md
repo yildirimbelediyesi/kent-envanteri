@@ -155,6 +155,8 @@ python web_app.py        # http://127.0.0.1:8000  (Pillow varsa fotoğraflar Web
 ```
 PostGIS kapalıysa harita `nesneler_zengin.geojson` kayıtlı kopyasından açılır ve sarı "Eski veri" bandı çıkar;
 bu kopya PostGIS'ten her okumada (veri değiştiyse) ve `envanter_cikti.py` her çalıştığında yenilenir.
+Harita kütüphaneleri `web/vendor/`'dan yerel gelir (lisanslar yanında); internet yoksa uygulama ve işaretler
+çalışır, yalnız harita zemini (OpenFreeMap karoları) boş/gri kalır.
 Kapsama `kapsama.json`'dan gelir; tarama/OSM önbelleği değişince kendiliğinden yeniden hesaplanır.
 
 Uç noktalar: `/api/noktalar/{ad}[?bbox=b,g,k,d]` (harita, sıkıştırılmış satırlar), `/api/kayit/{ad}/{id}`
@@ -162,3 +164,18 @@ Uç noktalar: `/api/noktalar/{ad}[?bbox=b,g,k,d]` (harita, sıkıştırılmış 
 `/api/mahalleler`, `/api/isletmeler.csv`, `/canli_kare/{ad}/{dosya}?w=240|400|800` (WebP önizleme,
 `_web_onbellek/onizleme/` silinebilir). Eski `/api/canli/{ad}` (tam GeoJSON) ve `/api/isletmeler` geriye uyum
 için duruyor. Yalnız 127.0.0.1/localhost Host başlığı kabul edilir; başka ad için `WEB_IZINLI_HOST=ad1,ad2`.
+
+## Dosya haritası
+- **Hat (kök):** `envanter.py` adımları (`canli_ilce`, `dukkan_oku`, `yer_ek`, `kirp_kaynak`, `dukkan_model`,
+  `dukkan_teyit`, `dukkan_tur`, `tur_cephe`, `siniflandirici`, `kova_yerel`, `kova_son`, `envanter_kontrol`,
+  `envanter_cikti`, `cikti_kapisi`, `postgis_aktar`) ve içe aktardıkları (`isletme_hat`, `isletme_kural`,
+  `karar_deposu`, `ilce_ayar`, `sokak`, `kova_turu`, `app` …); web: `web_app.py` + `web/` (harita kütüphaneleri
+  `web/vendor/` altında yerel). Testler: `python tests\hepsi.py`.
+- **Kökte kalan elle çalıştırılan araçlar:** `kontrol_sayfa`, `altin_set`, `kacan_denetim`, `gopro_oncelik`,
+  `tabela_sunucu_oku`, `tabela_cikti` / `tabela_eslestir` (beyan kıyası), `dukkan_kontrol`, `sam3_ayar`, `yolo_uzlasma` vb.
+- **`arac/`** (git'te; kullanılmayan eski hat/eğitim araçları, 2026-11-30 taşındı): YOLO eğitim/hakem hattı
+  (`yolo_egit`, `yolo_hakem`, `yolo_hakem_ai`, `yolo_ornek`, `yolo_kova_temizle`, `sam3_etiketle`, `dis_veri_incele`),
+  `kova_hakem` (v1 hakemi), `sam3_qwen` (yerini `kova_yerel` aldı), `tabela_kesik` (yerini `isletme_hat.kesik_supheli`
+  aldı). Kökten çalıştırılır: `python arac\yolo_egit.py …` (dosya başı kökü `sys.path`'e ekler, yollar kökten).
+- **`deneme/`** (git dışı): tek seferlik ölçüm/deneme betikleri; aynı biçimde kökten `python deneme\x.py`.
+- `mahalle_ozet.csv` artık izlenmez (`mapillary_envanter.py` türevi); güncel kapsama `kapsama.py` → `kapsama.json`.

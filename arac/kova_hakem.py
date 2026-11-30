@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+import os as _os, sys as _sys  # arac/ altına taşındı (2026-11-30): proje kökü yola eklenir, yollar kökten
+_ARAC_KOK = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+_sys.path.insert(0, _ARAC_KOK)
 #
 # Kova HAKEM sayfası — "kova mı, hangi biçim?" (ilçe taraması nesneleri; YOLO eğitimi + sınavı)
 # -------------------------------------------------------------------------------------------
@@ -20,7 +23,7 @@ import random
 from fastapi import Body, FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
 
-_KOKIN = os.path.dirname(os.path.abspath(__file__))
+_KOKIN = _ARAC_KOK
 TARAMA = os.path.join(_KOKIN, "_canli", "yildirim")
 KLASOR = os.path.join(_KOKIN, "_egitim", "kova_hakem")
 SECIM_YOL = os.path.join(KLASOR, "secim.json")

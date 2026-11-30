@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+import os as _os, sys as _sys  # arac/ altına taşındı (2026-11-30): proje kökü yola eklenir, yollar kökten
+_ARAC_KOK = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+_sys.path.insert(0, _ARAC_KOK)
 #
 # Dış veri setlerinin EKSİK sınıflarını SAM 3 ile etiketle (C:\yv, GPU)
 # --------------------------------------------------------------------
@@ -16,7 +19,7 @@ import time
 from ultralytics.models.sam import SAM3SemanticPredictor
 
 KOK = r"C:\yolveri\dis"
-MODEL_YOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_modeller", "sam3", "sam3.pt")
+MODEL_YOL = os.path.join(_ARAC_KOK, "_modeller", "sam3", "sam3.pt")
 ISTEM = {
     "kova": ["trash can", "dumpster", "wheelie bin", "litter bin attached to a pole",
              "metal litter bin mounted on a pole", "wooden slatted litter bin", "recycling bin",

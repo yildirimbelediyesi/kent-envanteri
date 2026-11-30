@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+import os as _os, sys as _sys  # arac/ altına taşındı (2026-11-30): proje kökü yola eklenir, yollar kökten
+_ARAC_KOK = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+_sys.path.insert(0, _ARAC_KOK)
 #
 # Dış veri setlerini GÖZLE inceleme — her setten rastgele görüntüler, YOLO kutuları çizili
 # --------------------------------------------------------------------------------------
@@ -17,7 +20,7 @@ from collections import Counter
 from PIL import Image, ImageDraw
 
 KOK = r"C:\yolveri\dis"
-CIKTI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_egitim", "dis_veri")
+CIKTI = os.path.join(_ARAC_KOK, "_egitim", "dis_veri")
 ADET, S = 12, 260
 RENK = [(255, 40, 40), (40, 160, 255), (40, 200, 80), (255, 160, 0), (200, 0, 200), (0, 200, 200), (120, 120, 0)]
 

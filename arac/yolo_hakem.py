@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+import os as _os, sys as _sys  # arac/ altına taşındı (2026-11-30): proje kökü yola eklenir, yollar kökten
+_ARAC_KOK = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+_sys.path.insert(0, _ARAC_KOK)
 #
 # YOLO HAKEM sayfası — "işaretli kutudaki nesne ne?" (YOLO 'ilk' ile SAM 3 etiketinin anlaşmadığı kutular)
 # -----------------------------------------------------------------------------------------------------
@@ -26,7 +29,7 @@ from PIL import Image, ImageDraw
 # Tur 2 (--tur=2, port 8007): aynı soru, EĞİTİM setinin Yıldırım görüntülerinde -> eğitim etiketleri
 # düzeltilir (tur 1 doğrulama setini düzeltir). Kontrol grubu yok; kova ve tabela anlaşmazlıkları örneklem.
 
-_KOKIN = os.path.dirname(os.path.abspath(__file__))
+_KOKIN = _ARAC_KOK
 _ARG = dict(x.split("=", 1) for x in sys.argv[1:] if x.startswith("--") and "=" in x)
 TUR = int(_ARG.get("--tur", 1))
 KLASOR = os.path.join(_KOKIN, "_egitim", "yolo_hakem" if TUR == 1 else f"yolo_hakem_tur{TUR}")

@@ -247,7 +247,7 @@ def main():
     if not kapi.denetle(dukkan, kova)[0]:        # 2026-11-25: kapı kapalıysa PostGIS'e yazma (önceki veri korunur)
         sys.exit(2)
     envanter_yukle(dukkan, kova)
-    # 2026-11-25: yol hasarı projeden kaldırıldı (yedek: _yedek_yol_hasari/); geri açmak için True yap
+    # 2026-11-25: yol hasarı projeden kaldırıldı (yedek: _arsiv/yol_hasari_20261125/); geri açmak için True yap
     if YOL_AKTIF:
         yol_yukle()
     ozet()
