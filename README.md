@@ -163,7 +163,7 @@ Kapsama `kapsama.json`'dan gelir; tarama/OSM önbelleği değişince kendiliğin
 
 Uç noktalar: `/api/noktalar/{ad}[?bbox=b,g,k,d]` (harita, sıkıştırılmış satırlar), `/api/kayit/{ad}/{id}`
 (popup: fotoğraf, Mapillary, Google Haritalar bağlantısı), `/api/ozet`, `/api/yol`, `/api/yol_hasar`,
-`/api/mahalleler`, `/api/isletmeler.csv`, `/canli_kare/{ad}/{dosya}?w=240|400|800` (WebP önizleme,
+`/api/mahalleler`, `/api/isletmeler.csv` (2026-11-30'dan beri Excel-TR: UTF-8 BOM + `;` ayırıcı; eski virgüllü biçim `?ayirici=virgul`), `/canli_kare/{ad}/{dosya}?w=240|400|800` (WebP önizleme,
 `_web_onbellek/onizleme/` silinebilir). Eski `/api/canli/{ad}` (tam GeoJSON) ve `/api/isletmeler` geriye uyum
 için duruyor. Yalnız 127.0.0.1/localhost Host başlığı kabul edilir; başka ad için `WEB_IZINLI_HOST=ad1,ad2`.
 
