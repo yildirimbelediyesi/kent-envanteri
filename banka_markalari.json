@@ -179,7 +179,10 @@
     "fatura odeme merkezi",
     "fatura odeme noktasi",
     "fatura odeme",
-    "western union"
+    "western union",
+    "para transfer noktasi",
+    "para transfer",
+    "ptn"
   ],
   "atm_sozcukleri": [
     "atm",

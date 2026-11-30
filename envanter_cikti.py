@@ -3,7 +3,7 @@
 # ENVANTER ÇIKTISI (2026-11-13) — doğrulanmış dükkân + kova listelerinden:
 #   <ilçe klasörü>/nesneler_zengin.geojson  : web haritası (/api/canli/<klasör>) — sinif "kova" | "tabela"(dükkân)
 #   <ilçe klasörü>/<klasör>_envanter.xlsx   : Dükkânlar · Kovalar · Mahalle özeti · Denetim
-# Dükkân türü: isletme_hat.kural_karar (kurallar; çevrimdışı). Eşleşmeyen -> "belirsiz".
+# Dükkân türü: isletme_kural.tur_karar (öncelik tablosu + gerekçe; çevrimdışı). Eşleşmeyen/çelişen -> "belirsiz".
 # Kişisel veri yok: yalnız dükkân adı, tür, konum, mahalle, teyit ve bağlantılar.
 #   python envanter_cikti.py [--ilce=... --il=...]   hat kayıtları -> PostGIS -> çıktılar (önce: pg baslat)
 #   python envanter_cikti.py --sadece-cikti          yalnız PostGIS'ten çıktı (QGIS düzeltmeleri yansır)
@@ -103,6 +103,18 @@ def kanit_kirp_oku():
 SON = {"atm": [], "tur_supheli": []}   # son kayitlar() çağrısının yan ürünleri (kayitlar() dosya YAZMAZ)
 
 
+def _otuzb(kayit):
+    """Kayıt qwen3-vl:30b ile mi yazıldı? (model alanı olmayan eski kayıtlar 8B'dir -> eski kural geçerli)."""
+    return bool(kayit) and str(kayit.get("model", "")).startswith(d.TUR_MODEL_30B)
+
+
+def _model_tur(kayit):
+    """Model kaydının türü (bilinmiyor/boş ya da güven<0.6 ise None)."""
+    if not kayit or kayit.get("tur") in (None, "", "bilinmiyor") or kayit.get("guven", 0) < 0.6:
+        return None
+    return kayit["tur"]
+
+
 def kayitlar():
     """Hat çıktılarından dükkân + kova kayıtları (tür kararı burada). -> (dukkan, kova, atilan). Yan etkisizdir:
     ATM noktaları SON['atm'] (main kapıdan sonra yazar), riskli tür şüphelileri SON['tur_supheli']."""
@@ -116,8 +128,9 @@ def kayitlar():
     # tur DUKKAN_DEGIL'de (reklam_panosu, belediye_kurulus, ilan_afis...) ise kayıt atılır (haritada da yok).
     goz = d._oku_json(os.path.join(d.KLASOR, "claude_tur.json"))
     kanit = kanit_kirp_oku()
-    dukkan, atilan, atm_nokta, tur_supheli = [], Counter(), [], []
+    dukkan, atilan, atm_nokta, tur_supheli, tur_celiski = [], Counter(), [], [], []
     SON["atm"], SON["tur_supheli"] = atm_nokta, tur_supheli     # yan ürünler: kapıdan sonra yazılır / D11 okur
+    SON["tur_celiski"] = tur_celiski                            # kural(kesin) ≠ göz: yalnız bellekte, kural bakımı için
     for f in dk:
         p = f["properties"]
         lon, lat = f["geometry"]["coordinates"]
@@ -125,30 +138,50 @@ def kayitlar():
         a = " ".join(d._norm(p["ad"]))
         metin = " ".join(x["metin"] for k in p["kanit"] for x in okuma.get(k, {}).get("dukkanlar", [])
                          if d._ayni(a, " ".join(d._norm(x["ad"] or x["metin"]))))
-        tur, _ = h.kural_karar(metin or p["ad"], p["ad"])
+        # 2026-11-27 (Opus) tür kararı v2: öncelik tablosu + gerekçe (isletme_kural.tur_karar). Kural "belirsiz"
+        # (çelişki) dediyse model yanıtı YALNIZ tabela kanıtındaki türlerden biriyse kabul edilir; değilse belirsiz kalır.
+        kk_ = h.tur_karar(metin or p["ad"], p["ad"])
+        tur = kk_["tur"] if kk_["durum"] == "kesin" else None
         tur_kaynak = KAYNAK_KURAL if tur else KAYNAK_YOK
+        gerekce = kk_["gerekce"]
         if not tur:
             # 2026-11-24: EK KAYNAK (kullanıcı: "yeni yöntemi eskinin yerine koymayın"): kural karar vermediyse önce
             # cephe sorusu (tur_cephe.py: görüntü + kanıt-önce), o dosyada kayıt yoksa eski dukkan_tur.json.
             anahtar = p["kanit"][0] + "|" + p["ad"]
             cp = cephe.get(anahtar)
-            if cp and cp.get("tur") not in (None, "", "bilinmiyor"):
+            ai = ai_tur.get(anahtar) or {}
+            if _otuzb(cp) or _otuzb(ai):
+                # 2026-11-27 (Opus) 30B kuralı: iki istem (cephe + metin/görüntü) ikisi de 30B, ikisi de güven>=0.6 ve
+                # AYNI tür -> kabul; aksi belirsiz (8B'ye düşülmez). Geliştirme yarısında 13 kararın 11'i doğru;
+                # tek istem/8B birleşimleri daha çok YANLIŞ karar veriyordu (yanlış > belirsiz ilkesi).
+                t1, t2 = _model_tur(cp), _model_tur(ai)
+                tur = t1 if _otuzb(cp) and _otuzb(ai) and t1 and t1 == t2 else None
+                if not tur and (t1 or t2):
+                    gerekce += f" | 30B istemler uyuşmadı (cephe {t1 or '-'}, metin {t2 or '-'})"
+            elif cp and cp.get("tur") not in (None, "", "bilinmiyor"):
                 tur = cp["tur"]
             else:
-                ai = ai_tur.get(anahtar) or {}
                 tur = ai.get("tur") if ai.get("tur") not in (None, "bilinmiyor") and ai.get("guven", 0) >= 0.6 else None
             # 2026-11-13 gözle kontrol: Qwen'in "marka_reklam" dediklerinin yarısı gerçek mağaza (Vestel, Mavi,
             # Bosch servis) -> Qwen tek başına dükkânı listeden ATAMAZ; yalnız kurallar atar. Böyleleri "belirsiz".
             if tur in h.DUKKAN_DEGIL or tur in h.RISKLI_TURLER:   # akaryakıt/banka/ATM yalnız kural_karar'dan (Opus 2026-11-24): görüntü ana katmana atayamaz
                 tur = None
+            if tur and kk_["durum"] == "belirsiz" and tur not in set(kk_["adaylar"]) | {x["tur"] for x in kk_["kanit"]}:
+                gerekce += f" | model '{tur}' aday dışı, reddedildi"
+                tur = None
             if tur:
                 tur_kaynak = KAYNAK_GORUNTU
+                gerekce += f" | model: {tur}"
         # 2026-11-24 (Opus): birleşme sonrası kanit[0] kayabilir -> goz_bul diğer kanıt kırpıntılarına da bakar
         g = d.goz_bul(goz, p["kanit"], p["ad"]) or {}
         kk = d.goz_bul(kanit, p["kanit"], p["ad"]) or {}           # anahtar = kirp|ORİJİNAL ad (claude_tur gibi)
         if g.get("tur"):
+            if kk_["durum"] == "kesin" and g["tur"] != kk_["tur"] and g["tur"] not in h.DUKKAN_DEGIL | {"atm"}:     # göz önceliklidir; çelişki kayda geçer (kural bakımı)
+                tur_celiski.append({"ad": p["ad"], "kural": kk_["tur"], "goz": g["tur"], "gerekce": kk_["gerekce"],
+                                    "kirp": p["kanit"][0]})
             tur = g["tur"]
             tur_kaynak = KAYNAK_GOZ
+            gerekce += f" | göz: {tur}"
         if g.get("ad"):
             p["ad"] = g["ad"]
         # 2026-11-25 (Opus) hata sınıfı 3: test edilmiş "banka değil" kuralı göz kararını da geçer (sigorta -> ofis)
@@ -165,7 +198,7 @@ def kayitlar():
             atilan[tur] += 1
             continue
         dukkan.append({"ad": p["ad"], "tur": tur or "belirsiz", "tur_ad": h.TURLER.get(tur, "Belirsiz"),
-                       "tur_kaynak": tur_kaynak,
+                       "tur_kaynak": tur_kaynak, "tur_gerekce": gerekce,   # gerekçe yalnız bellekte (Excel/PostGIS sütunu değil)
                        "mahalle": d.ilce_ayar.mahalle(lon, lat) or "", "lat": round(lat, 6), "lon": round(lon, 6),
                        "teyit": p["teyit"], "harita_adi": ", ".join(p.get("teyit_ad") or []),
                        "kesik_ad": bool(p.get("kesik")), "foto_sayisi": p.get("mapillary_foto_sayisi"),
@@ -209,8 +242,23 @@ def yaz(dukkan, kova, atilan=None):
                                 "tam_adres": f"{r['mahalle']}, {d.ilce_ayar.ILCE}", "gozlem": r["gozlem"],
                                 "kirp": r["kirp"], "google_url": r["google_maps"], "mapillary_url": r["mapillary"]}}
                 for r in kova]
-    if "--dosya" in sys.argv:            # 2026-11-23: web haritası envanteri doğrudan PostGIS'ten okur
-        d._yaz_json(os.path.join(d.KLASOR, "nesneler_zengin.geojson"), {"type": "FeatureCollection", "features": ozellik})
+    # 2026-11-30: web haritası PostGIS'ten okur; bu dosya veritabanı kapalıyken gösterilen YEDEK kopyadır ("eski veri"
+    # bandıyla). Her çıktıda (atomik) yazılır ki yedek son kapıdan geçmiş hâli göstersin. tur/mahalle: web süzgeci için.
+    for f, r in zip(ozellik, dukkan + kova):
+        f["properties"]["mahalle"] = r["mahalle"]
+        if f["properties"]["sinif"] == "tabela":
+            f["properties"]["tur"] = r["tur"]
+    import datetime as _dt
+    d._yaz_json(os.path.join(d.KLASOR, "nesneler_zengin.geojson"), {
+        "type": "FeatureCollection",
+        "meta": {"kaynak": "envanter_cikti", "uretim": _dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+                 "veri_tarihi": _dt.datetime.now().astimezone().isoformat(timespec="seconds")},
+        "features": ozellik})
+    try:                                 # sokak kapsaması (taranan güzergâh) — web /api/ozet de imza tutmazsa hesaplar
+        import kapsama
+        kapsama.guncel(d.KLASOR, d.ilce_ayar.ONBELLEK)
+    except Exception as e:               # kapsama çıktıyı durdurmaz
+        print("uyarı: kapsama hesaplanamadı:", e)
 
     # Excel
     wb = Workbook()

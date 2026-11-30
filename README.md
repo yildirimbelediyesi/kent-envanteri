@@ -110,9 +110,55 @@ sayılarıyla eklenir. `--kapi-gec` test ve FAIL kapılarını geçmez: onlar d�
    kararlarıdır. Silinmez; Mapillary fotoğrafına bakılıp `karar_deposu.py yaz --dosya=claude_tur.json` ile
    karara bağlanır.
 
+### Tür kararı sistemi v2 (2026-11-27)
+`isletme_kural.tur_karar(metin, ad)` her dükkân için `{tur, durum: kesin|belirsiz|yok, kural, adaylar, kanit, gerekce}`
+döndürür. Bir kararın nedenini görmek için `python isletme_kural.py "AD" ["TABELA METNİ"]` çalıştırın.
+
+Öncelik tablosu (ilk tutan kazanır):
+1. B1 belediye, B2 akaryakıt, B3 banka (kesin marka), B4 pano numarası.
+2. O1 öncelikli türler (O1e: emlakçı tabelasındaki "kiralık" emlak sayılır), O2 tasarruf finansman.
+3. Sözcük katmanları: L1 adda güçlü sözcük > L2 adda zayıf > L3 metinde güçlü > L4 metinde zayıf.
+   - Aynı katmanda iki tür varsa yalnız alt katmanlardan biri tek türü destekliyorsa o seçilir; yoksa **belirsiz** (X).
+   - Metin katmanı yalnız tek dükkân türü gösteriyorsa karar verir; tabela metni komşu dükkânları da içerebilir.
+4. C bağlam (kamu, marka_reklam), X belirsiz, Y kanıt yok.
+
+Eşleşme kuralları:
+- En uzun eşleşme kısayı yutar: "yapı market" > "market".
+- ≤5 harfli sözcüklere yalnız Türkçe ekler ve firma ekleri (-san, -mar) eklenebilir; böylece CANTAV, BALON ve
+  OTOMATİK yakalanmaz.
+- Soyadı devamı (-oğlu, -soy, -kol) hiçbir sözcükte eşleşmez: DEMİRKOL, BERBEROĞLU.
+- `YALNIZ_AD` (avm) yalnız adda sayılır. `TUR_ESLEME`: zuccaciye → mobilya_ev. `SINIR_VAKALARI`: "kahve" →
+  belirsiz.
+
+Zincir (`envanter_cikti.kayitlar`): kural kesin → kural kararı. Belirsiz ya da yok ise cephe/yerel model sorulur;
+belirsizde modelin yanıtı **yalnız tabela kanıtındaki türlerden biriyse** kabul edilir. Göz kararı her şeyi geçer.
+Kural(kesin) ile göz farklıysa `SON["tur_celiski"]` listesine düşer; bunlar kural bakımının girdisidir. Kayıttaki
+`tur_gerekce` yalnız bellekte durur, Excel'e ve PostGIS'e yazılmaz.
+
+**Kural ekleme ölçütü.** Bir kural ancak şu iki yoldan biriyle eklenir:
+- kullanıcı kararıyla, ya da
+- ≥3 bağımsız örnekle (göz kararı ya da altın set geliştirme yarısı).
+
+Her iki yolda da şunlar zorunludur:
+1. Nüfus farkı gözden geçirilir; eski ve yeni karar 1538 kayıtta karşılaştırılır.
+2. Geliştirme yarısında gerileme olmaz.
+3. `ad_duzeltme_testi.json` → `kural_testleri` içine gerekçeli bir test eklenir. Alanlar: `metin`, `durum`,
+   `yasak_tur`.
+
+**Altın setin test yarısı kural ayarında hiç kullanılmaz.** Tek kayıtlık bir örnek için kural eklenmez; o kayıt
+göz kararıyla (`karar_deposu.py`) düzeltilir.
+
 ## Çalıştırma
 ```
 pip install fastapi uvicorn
-python web_app.py        # http://127.0.0.1:8000  ("Canlı çekim" kutusunu işaretleyin)
+python web_app.py        # http://127.0.0.1:8000  (Pillow varsa fotoğraflar WebP küçük resim olarak gelir)
 ```
-PostGIS yoksa harita `nesneler_zengin.geojson` dosyasından açılır.
+PostGIS kapalıysa harita `nesneler_zengin.geojson` kayıtlı kopyasından açılır ve sarı "Eski veri" bandı çıkar;
+bu kopya PostGIS'ten her okumada (veri değiştiyse) ve `envanter_cikti.py` her çalıştığında yenilenir.
+Kapsama `kapsama.json`'dan gelir; tarama/OSM önbelleği değişince kendiliğinden yeniden hesaplanır.
+
+Uç noktalar: `/api/noktalar/{ad}[?bbox=b,g,k,d]` (harita, sıkıştırılmış satırlar), `/api/kayit/{ad}/{id}`
+(popup: fotoğraf, Mapillary, Google Haritalar bağlantısı), `/api/ozet`, `/api/yol`, `/api/yol_hasar`,
+`/api/mahalleler`, `/api/isletmeler.csv`, `/canli_kare/{ad}/{dosya}?w=240|400|800` (WebP önizleme,
+`_web_onbellek/onizleme/` silinebilir). Eski `/api/canli/{ad}` (tam GeoJSON) ve `/api/isletmeler` geriye uyum
+için duruyor. Yalnız 127.0.0.1/localhost Host başlığı kabul edilir; başka ad için `WEB_IZINLI_HOST=ad1,ad2`.

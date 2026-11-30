@@ -52,12 +52,14 @@ def olc(dukkan=None):
         print(f"  [{'GEÇTİ' if not hata else 'KALDI'}] {t['no']}. ({t.get('sinif', '-')}) {t['qwen']} -> {t['dogru']}"
               + ("" if not hata else "  :: " + "; ".join(hata)))
     # 2026-11-25 (Opus): kural birim testleri (banka_markalari.json / isletme_hat; dosyaya bağlı değil).
-    # {"ad", "tur", "guven"} -> banka_karar(ad); {"kural": true, "ad", "tur"?, "yasak_tur"?} -> kural_karar(ad, ad)
+    # {"ad", "tur", "guven"} -> banka_karar(ad); {"kural": true, "ad", "metin"?, "tur"?, "durum"?, "yasak_tur"?} -> kural_karar(metin|ad, ad)
     import isletme_hat as h
     K = d._oku_json(os.path.join(d.KLASOR, "ad_duzeltme_testi.json")).get("kural_testleri", [])
     for i, k in enumerate(K, 1):
-        if k.get("kural"):
-            tur, guven = h.kural_karar(k["ad"], k["ad"])[0], None
+        karar = None
+        if k.get("kural"):   # 2026-11-27 (Opus, tür v2): isteğe bağlı "metin" (tabela metni) ve "durum" (kesin/belirsiz/yok)
+            karar = h.tur_karar(k.get("metin") or k["ad"], k["ad"])
+            tur, guven = h.kural_karar(k.get("metin") or k["ad"], k["ad"])[0], None
         else:
             tur, _alt, guven = h.banka_karar(k["ad"])
         hata = []
@@ -65,6 +67,8 @@ def olc(dukkan=None):
             hata.append(f"tür {tur} (beklenen {k['tur']})")
         if k.get("guven") and guven != k["guven"]:
             hata.append(f"güven {guven} (beklenen {k['guven']})")
+        if karar and k.get("durum") and karar["durum"] != k["durum"]:
+            hata.append(f"durum {karar['durum']} (beklenen {k['durum']}; {karar['gerekce']})")
         if tur in k.get("yasak_tur", []):
             hata.append(f"yasak tür {tur}")
         gecen += not hata

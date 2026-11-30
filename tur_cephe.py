@@ -4,7 +4,9 @@
 # VEREMEDİĞİ dükkânlar için (dukkan_tur.adaylar) geniş görüntüye (tabela + vitrin/kapı) "kanıt-önce" soru sorulur.
 # Çıktı etiketi envanter_cikti.py'de: "görüntü tahmini (düşük güven)". Tahmin yoksa "bilinmiyor".
 # Çıktı: <ilçe klasörü>/dukkan_tur_cephe.json {kirp|ad: {tur, kanit, guven, model, surum}}  (kaldığı yerden sürer)
-#   python tur_cephe.py [--host=http://127.0.0.1:11434] [--model=qwen3-vl:8b-instruct] [--en-cok=N]
+#   python tur_cephe.py [--host=<adres>] [--sunucu-onay] [--model=qwen3-vl:30b] [--en-cok=N]
+# 2026-11-27 (Opus): varsayılan qwen3-vl:30b (düşünen; d.tur_secenek: num_ctx 8192, num_predict 1800). Başka modelle
+# yazılmış kayıt yalnız --yeniden ile yeniden sorulur. 30B kayıtlarında envanter_cikti iki istemin (bu + dukkan_tur) UYUŞMASINI ister.
 # Ortak sunucu (desktop-gsmrabl) için: ≤2 eşzamanlı, tek model; bu betik TEK istek gönderir (sıralı).
 
 import base64
@@ -26,8 +28,8 @@ def _arg(ad, varsayilan):
     return next((a.split("=", 1)[1] for a in sys.argv if a.startswith(f"--{ad}=")), varsayilan)
 
 
-HOST = _arg("host", os.getenv("TUR_CEPHE_HOST", "http://127.0.0.1:11434"))
-MODEL = _arg("model", os.getenv("TUR_CEPHE_MODEL", "qwen3-vl:8b-instruct"))
+HOST = _arg("host", os.getenv("TUR_CEPHE_HOST", d.TUR_SUNUCU))
+MODEL = _arg("model", os.getenv("TUR_CEPHE_MODEL", d.TUR_MODEL_30B))
 CIKTI = os.path.join(d.KLASOR, "dukkan_tur_cephe.json")
 
 PROMPT = """Bu görüntüde bir sokaktaki dükkân cephesi (tabela + altındaki vitrin/kapı/kaldırım) var. Dükkânın TÜRÜNÜ görüntüdeki
@@ -56,8 +58,9 @@ def sor(kirp, ad, liste, host=None, model=None):
     b = io.BytesIO()
     im.save(b, "JPEG", quality=90)
     ad_satiri = f"Tabeladan okunan ad (yalnız ek bilgi, türü adla UYDURMA): {ad}\n" if ad else ""
-    govde = {"model": model or MODEL, "stream": False, "format": "json", "think": False,
-             "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 400, "repeat_penalty": 1.15},
+    model = model or MODEL
+    govde = {"model": model, "stream": False, "format": "json", "think": False,
+             "options": d.tur_secenek(model, 400, repeat_penalty=1.15),
              "messages": [{"role": "user", "content": PROMPT.format(liste=liste, ad_satiri=ad_satiri),
                            "images": [base64.b64encode(b.getvalue()).decode()]}]}
     r = requests.post((host or HOST) + "/api/chat", json=govde, timeout=300)
@@ -84,8 +87,10 @@ def main():
     liste = liste_metni()
     sonuc = d._oku_json(CIKTI)
     en_cok = int(_arg("en-cok", 0)) or None
-    isler = [x for x in dukkan_tur.adaylar() if x[0] not in sonuc or sonuc[x[0]].get("surum") != SURUM]
+    isler = [x for x in dukkan_tur.adaylar() if x[0] not in sonuc or sonuc[x[0]].get("surum") != SURUM
+             or ("--yeniden" in sys.argv and sonuc[x[0]].get("model") != MODEL)]
     isler = isler[:en_cok]
+    d.tur_sunucu_kontrol(HOST, MODEL, len(isler))
     print(f"{len(isler)} dükkânın türü cepheden sorulacak ({MODEL} @ {HOST}, sıralı tek istek)", flush=True)
     t0, hata = time.time(), 0
     for n, (anahtar, kirp, ad, _metin) in enumerate(isler, 1):

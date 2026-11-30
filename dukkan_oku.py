@@ -47,6 +47,51 @@ if SUNUCU:
     OLLAMA = os.getenv("OLLAMA_SUNUCU", "https://desktop-gsmrabl.taild17752.ts.net:11434")
     if not any(a.startswith("--model=") for a in sys.argv):
         MODEL = "envanter-tabela"
+# 2026-11-27 (Opus): TÜR katmanı modeli (dukkan_tur.py + tur_cephe.py). Tabela OKUMA modeli (MODEL) değişmez.
+# qwen3-vl:30b "düşünen" modeldir: think:false yok sayılır, düşünme jetonları num_predict bütçesinden yenir. 4096/120-400
+# ile içerik BOŞ döner (hepsi "bilinmiyor"). Çalışan ayar: num_ctx 8192 + num_predict 1800 (~9.5 sn/istek, 8B'nin ~3 katı).
+TUR_MODEL_30B = "qwen3-vl:30b"
+# 2026-11-27: TÜR katmanı varsayılan olarak ORTAK SUNUCUDA koşar (yerelde 30B yok). Ortak sunucuyu korumak için:
+# sıralı TEK istek, tek model; 30'dan çok istek ve sunucuda başka model yüklüyse yalnız kullanıcı onayıyla
+# (--sunucu-onay veya TUR_SUNUCU_ONAY=1). Sunucu erişilmezse sessizce yerele düşülmez; açık hata verilir.
+TUR_SUNUCU = os.getenv("TUR_SUNUCU", "https://desktop-gsmrabl.taild17752.ts.net:11434")
+TUR_ONAY_ESIK = 30
+
+
+def tur_sunucu_kontrol(host, model, is_sayisi):
+    """Ortak sunucuya tür isteği atmadan önce: erişim, yüklü başka model ve toplu istek onayı. Sorun varsa çıkar (kod 3)."""
+    if not is_sayisi or host.startswith(("http://127.", "http://localhost")):
+        return
+    import requests
+    onay = "--sunucu-onay" in sys.argv or os.getenv("TUR_SUNUCU_ONAY") == "1"
+    try:
+        yuklu = [m.get("name", "") for m in requests.get(host + "/api/ps", timeout=15).json().get("models", [])]
+    except Exception as e:
+        sys.exit(f"TÜR SUNUCUSU ERİŞİLEMİYOR ({host}): {str(e)[:100]} — yerele düşülmedi. Sunucu açılınca aynı komutu yeniden çalıştırın "
+                 "(kaldığı yerden sürer).")
+    baska = [m for m in yuklu if m != model]
+    if baska and not onay:
+        sys.exit(f"ORTAK SUNUCUDA BAŞKA MODEL YÜKLÜ: {baska}. Tek-model kuralı: başkası kullanıyor olabilir; onaylıyorsanız "
+                 "--sunucu-onay (ya da TUR_SUNUCU_ONAY=1) ile yeniden çalıştırın.")
+    if is_sayisi > TUR_ONAY_ESIK and not onay:
+        sys.exit(f"ORTAK SUNUCUYA {is_sayisi} istek gidecek (> {TUR_ONAY_ESIK}); kullanıcı onayı gerekir: --sunucu-onay "
+                 "(ya da TUR_SUNUCU_ONAY=1) ile yeniden çalıştırın. Betikler sıralı tek istek atar.")
+
+
+def dusunen_model(model):
+    """qwen3-vl ailesinde 'instruct' olmayan etiketler düşünen sürümdür (geniş jeton bütçesi ister)."""
+    m = (model or "").lower()
+    return m.startswith("qwen3-vl") and "instruct" not in m
+
+
+def tur_secenek(model, num_predict, **ek):
+    """Ollama options: düşünen modelde num_ctx 8192 / num_predict >= 1800; diğerlerinde eski değerler aynen."""
+    o = {"temperature": 0, "num_ctx": 4096, "num_predict": num_predict, **ek}
+    if dusunen_model(model):
+        o["num_ctx"], o["num_predict"] = 8192, max(num_predict, 1800)
+    return o
+
+
 LIMIT = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--limit=")), None)
 MAHALLE = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mahalle=")), None)   # yalnız bu mahalle
 # OKUMA SÜRÜMÜ (2026-11-13): v2 = okuma_v2.py (kırpıntı + geniş görüntü, nesne + rol). Yıldırım'ın Claude'un

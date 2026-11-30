@@ -4,7 +4,10 @@
 # Qwen3-VL'ye tabela METNİ + kırpıntı GÖRÜNTÜSÜ (vitrin, ürünler) ile isletme_hat.AI_PROMPT sorulur.
 # Kural: tahmin yok — görüntü ve metin türü göstermiyorsa "bilinmiyor".
 # Çıktı: <ilçe klasörü>/dukkan_tur.json {kirp|ad: {tur, guven}}  -> envanter_cikti.py kullanır.
-#   python dukkan_tur.py
+#   python dukkan_tur.py [--host=<adres>] [--sunucu-onay] [--model=qwen3-vl:30b]
+# 2026-11-27 (Opus): varsayılan model qwen3-vl:30b (düşünen; d.tur_secenek jeton bütçesini ayarlar). Kayıtlar "model"
+# alanı taşır; başka modelle yazılmış kayıt yalnız --yeniden ile yeniden sorulur. envanter_cikti 30B kayıtlarında YALNIZ bu istem ile
+# tur_cephe istemi AYNI türü verirse kabul eder (aksi belirsiz). Ortak sunucu: ≤2 eşzamanlı; bu betik sıralı tek istek.
 
 import base64
 import io
@@ -20,6 +23,15 @@ sys.path.insert(0, _KOKIN)
 import dukkan_oku as d  # noqa: E402
 
 CIKTI = os.path.join(d.KLASOR, "dukkan_tur.json")
+ESKI_MODEL = "qwen3-vl:8b-instruct"        # model alanı olmayan eski kayıtlar bu modelle yazıldı
+
+
+def _arg(ad, varsayilan):
+    return next((a.split("=", 1)[1] for a in sys.argv if a.startswith(f"--{ad}=")), varsayilan)
+
+
+MODEL = _arg("model", os.getenv("TUR_MODEL", d.TUR_MODEL_30B))
+HOST = _arg("host", os.getenv("TUR_HOST", d.TUR_SUNUCU))
 EK = ("\nAyrıca tabelanın kırpıntı görüntüsü ekte: vitrindeki ürünlere ve tabeladaki simgelere de bakabilirsin. "
       "Görüntü ve metin türü AÇIKÇA göstermiyorsa bilinmiyor de.\n"
       "Sadece JSON dön: {\"tur\": \"kod\", \"guven\": 0.0-1.0}")
@@ -41,7 +53,7 @@ def adaylar():
     return out
 
 
-def _sor(kirp, ad, metin, istem):
+def _sor(kirp, ad, metin, istem, host=None, model=None):
     import requests
     from PIL import Image
     im = Image.open(os.path.join(d.KLASOR, kirp)).convert("RGB")
@@ -49,11 +61,12 @@ def _sor(kirp, ad, metin, istem):
         im = im.resize((640, round(im.height * 640 / im.width)), Image.LANCZOS)
     b = io.BytesIO()
     im.save(b, "JPEG", quality=90)
-    govde = {"model": d.MODEL, "stream": False, "format": "json", "think": False,
-             "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 120},
+    model = model or MODEL
+    govde = {"model": model, "stream": False, "format": "json", "think": False,
+             "options": d.tur_secenek(model, 120),
              "messages": [{"role": "user", "content": istem.replace("{ad}", ad).replace("{metin}", metin[:300]),
                            "images": [base64.b64encode(b.getvalue()).decode()]}]}
-    r = requests.post(d.OLLAMA + "/api/chat", json=govde, timeout=300)
+    r = requests.post((host or HOST) + "/api/chat", json=govde, timeout=300)
     r.raise_for_status()
     m = r.json()["message"]["content"]
     try:
@@ -68,8 +81,12 @@ def main():
     liste = "\n".join(f"- {k}: {v}" for k, v in h.TURLER.items())
     istem = h.AI_PROMPT.replace("{liste}", liste) + EK
     sonuc = d._oku_json(CIKTI)
-    isler = [x for x in adaylar() if x[0] not in sonuc]
-    print(f"{len(isler)} dükkânın türü sorulacak (yerel {d.MODEL}, görüntü + metin)", flush=True)
+    # --yeniden: başka modelle yazılmış kayıtlar da yeniden sorulur (ör. 8B -> 30B geçişi). Varsayılan: yalnız eksikler.
+    yeniden = "--yeniden" in sys.argv
+    isler = [x for x in adaylar() if x[0] not in sonuc
+             or (yeniden and sonuc[x[0]].get("model", ESKI_MODEL) != MODEL)]
+    d.tur_sunucu_kontrol(HOST, MODEL, len(isler))
+    print(f"{len(isler)} dükkânın türü sorulacak ({MODEL} @ {HOST}, görüntü + metin)", flush=True)
     t0, hata = time.time(), 0
     for n, (anahtar, kirp, ad, metin) in enumerate(isler, 1):
         try:
@@ -79,7 +96,7 @@ def main():
                 guven = max(0.0, min(1.0, float(c.get("guven", 0))))
             except (TypeError, ValueError):
                 guven = 0.0
-            sonuc[anahtar] = {"tur": tur, "guven": guven}
+            sonuc[anahtar] = {"tur": tur, "guven": guven, "model": MODEL}
             hata = 0
         except Exception as e:
             hata += 1

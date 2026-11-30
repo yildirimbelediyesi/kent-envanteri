@@ -122,6 +122,7 @@ def main():
             _calistir(py, "dukkan_teyit.py")
             ollama_ac()
             _calistir(py, "dukkan_tur.py")
+            _calistir(py, "tur_cephe.py")                    # 30B kuralı iki istemin uyuşmasını ister (yoksa hepsi belirsiz)
         elif a == "kova":
             ollama_kapat()
             _calistir(YV_PY, "siniflandirici.py", "puanla")  # DINOv2 sınıflandırıcı puanı (dükkân + kova)
