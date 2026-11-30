@@ -16,7 +16,8 @@ LISTE = [("içe aktarma", os.path.join(TESTLER, "import_test.py")),
          ("kapı birim denetimleri", os.path.join(KOK, "kapi_test.py")),
          ("uçtan uca", os.path.join(TESTLER, "uctan_uca_test.py")),
          ("temiz klon (git izleme)", os.path.join(TESTLER, "temiz_klon_test.py")),
-         ("karakterizasyon", os.path.join(TESTLER, "karakter_test.py"))]
+         ("karakterizasyon", os.path.join(TESTLER, "karakter_test.py")),
+         ("dizin haritası", os.path.join(TESTLER, "dizin_test.py"))]
 
 
 # kapi_test.py kapıyı sınarken canlı klasördeki bu iki rapor dosyasını (sahte senaryo sayılarıyla) yeniden yazar;

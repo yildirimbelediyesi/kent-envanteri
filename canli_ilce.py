@@ -9,13 +9,13 @@
 #                    sınırındaki 360° kareler; aynı sokak birden çok kez çekildiği için her
 #                    SEYRELT_M hücresi + 45°'lik yön dilimi başına tek kare (en yeni)
 #   2) dizi dizi   : kareler dizinin zaman sırasıyla işlenir; panorama indirilir, işlenir,
-#                    SİLİNİR (disk); her dizinin sonucu _canli/yildirim/diziler/<id>.json
+#                    SİLİNİR (disk); her dizinin sonucu _canli/<ad>/diziler (eski yildirim çalışması: _arsiv/canli_eski/yildirim)/<id>.json
 #                    (yarıda kalırsa kaldığı diziden sürer)
 #   3) birleştirme : farklı dizilerin gördüğü aynı nesne mesafeyle birleştirilir
 #   4) kıyas       : mevcut envanterle (taranan güzergaha KORIDOR_M yakın olanlar)
 #
 # Tabela boyutu henüz saha ölçümüyle doğrulanmadı (2026-11-03): çıktıda "dogrulanmadi" işaretli.
-# Çıktı: _canli/yildirim/nesneler.geojson, ozet.json, kirp/  -> canli_zenginlestir.py --ad=yildirim
+# Çıktı: _canli/<ad>/nesneler.geojson, ozet.json, kirp/  -> canli_zenginlestir.py --ad=yildirim
 # Kullanım: C:\yv\Scripts\python.exe canli_ilce.py [--limit-dizi=2]
 
 import json

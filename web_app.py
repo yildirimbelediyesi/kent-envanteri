@@ -659,15 +659,17 @@ def _hucre(v):
 def isletmeler_csv(tur: str = "", mahalle: str = "", q: str = "", ad: str = PG_CALISMA, ayirici: str = ""):
     """Excel-TR uyumlu (2026-11-30): UTF-8 BOM + noktalı virgül ayırıcı (Türkçe Excel'in liste ayırıcısı ';'
     olduğu için virgüllü CSV tek sütuna yığılıyordu). Eski virgüllü biçim gereken istemci: ?ayirici=virgul.
-    Sayılar (lat/lon) noktalı ondalıkla kalır; sütun adları ve sırası değişmedi."""
+    Noktalı virgül biçiminde lat/lon ondalığı virgüllü yazılır (Türkçe Excel sayı olarak açsın); ?ayirici=virgul biçiminde
+    noktalı kalır. Sütun adları ve sırası değişmedi."""
     satir, _ = _isletmeler(ad, tur, mahalle, q)
     tampon = io.StringIO()
     tampon.write("﻿")                             # Excel Türkçe karakterleri doğru açsın (UTF-8 BOM)
     if satir:
-        w = csv.DictWriter(tampon, fieldnames=list(satir[0].keys()), extrasaction="ignore",
-                           delimiter="," if ayirici in ("virgul", ",") else ";")
+        eski = ayirici in ("virgul", ",")
+        w = csv.DictWriter(tampon, fieldnames=list(satir[0].keys()), extrasaction="ignore", delimiter="," if eski else ";")
         w.writeheader()
-        w.writerows({k: _hucre(v) for k, v in s.items()} for s in satir)
+        w.writerows({k: (str(v).replace(".", ",") if (not eski and isinstance(v, float)) else _hucre(v)) for k, v in s.items()}
+                    for s in satir)
     return Response(tampon.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": "attachment; filename=isletmeler.csv", "Cache-Control": "no-store"})
 
