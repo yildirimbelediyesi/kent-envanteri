@@ -31,6 +31,7 @@ import requests
 from PIL import Image
 
 import canli_hat as ch
+import canli_yollari
 import ilce_ayar
 import yol_durumu as yd
 from pano_bakis import bakis
@@ -40,7 +41,7 @@ _KOKIN = os.path.dirname(os.path.abspath(__file__))
 # kare seçimini oradan kopyalar (API yok).
 # İlçe ilce_ayar'dan (--ilce= --il=); --ad= yalnız eski klasör adlarını (yildirim, yildirim_v2) seçmek için.
 AD = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--ad=")), None)     or os.path.basename(ilce_ayar.KLASOR)
-KLASOR = os.path.join(ch.CIKTI, AD)
+KLASOR = canli_yollari.calisma(AD)         # _canli/<AD>; eski "yildirim" 2026-11-30'dan beri _arsiv/canli_eski/yildirim
 DIZI_KLASOR = os.path.join(KLASOR, "diziler")
 KIRP_KLASOR = os.path.join(KLASOR, "kirp")
 GECICI = os.path.join(KLASOR, "gecici_pano")

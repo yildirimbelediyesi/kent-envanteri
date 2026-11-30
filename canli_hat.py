@@ -30,12 +30,13 @@ import numpy as np
 import requests
 from PIL import Image, ImageDraw
 
+import canli_yollari
 import yol_durumu as yd                     # _graph (Mapillary Graph API, .env token)
 from pano_bakis import bakis
 
 _KOKIN = os.path.dirname(os.path.abspath(__file__))
-CIKTI = os.path.join(_KOKIN, "_canli")
-ONBELLEK = os.path.join(CIKTI, "mly_kareler")
+CIKTI = canli_yollari.CANLI                 # _canli (aktif çalışmalar); eski çalışmalar _arsiv/canli_eski
+ONBELLEK = canli_yollari.MLY_KARELER        # _canli/mly_kareler panorama önbelleği: yerinde (taşınmadı)
 DB_YOL = os.path.join(_KOKIN, "mapillary_envanter.sqlite")
 MODEL_YOL = os.path.join(_KOKIN, "_modeller", "sam3", "sam3.pt")
 
@@ -395,7 +396,7 @@ def envanter_kiyas(nesneler, kareler, yerel):
 
 # ─── ana akış ───────────────────────────────────────────────────────────
 def calistir(kareler, ad):
-    klasor = os.path.join(CIKTI, ad)
+    klasor = canli_yollari.calisma(ad)          # _canli/<ad> ya da arşivdeki eski çalışma (_arsiv/canli_eski/<ad>)
     os.makedirs(os.path.join(klasor, "kirp"), exist_ok=True)
     yerel = Yerel(kareler[0]["lon"], kareler[0]["lat"])
     tespit = Sam3Tespit()

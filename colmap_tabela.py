@@ -25,6 +25,7 @@ import pycolmap
 from PIL import Image, ImageDraw
 
 import canli_hat as ch
+import canli_yollari                    # eski çalışmalar (eflak_tam) _arsiv/canli_eski altında
 from pano_bakis import bakis
 
 _KOKIN = os.path.dirname(os.path.abspath(__file__))
@@ -163,7 +164,7 @@ def main():
     ad = a.get("--ad", "eflak_tam")
     cikti = os.path.join(_KOKIN, "_egitim", "colmap_tabela", ad)
     os.makedirs(os.path.join(cikti, "kare"), exist_ok=True)
-    g = json.load(open(os.path.join(ch.CIKTI, ad, "nesneler.geojson"), encoding="utf-8"))
+    g = json.load(open(os.path.join(canli_yollari.calisma(ad), "nesneler.geojson"), encoding="utf-8"))
     tabelalar = [dict(f["properties"], koordinat=f["geometry"]["coordinates"]) for f in g["features"]
                  if f["properties"]["sinif"] == "tabela" and f["properties"].get("alan_m2")
                  and sum(1 for x in f["properties"]["gozlemler"] if x[3]) >= 2]
@@ -181,7 +182,7 @@ def main():
         c["sure_sn"] = round(time.time() - t0, 1)
         sonuc[t["no"]] = {"mevcut": {k: t.get(k) for k in ("en_m", "boy_m", "alan_m2", "olcum_sayisi", "olcum_guven")},
                           "colmap": c, "kirp": t["kirp"]}
-        shutil.copy2(os.path.join(ch.CIKTI, ad, t["kirp"]), os.path.join(cikti, "kare", f"{t['no']}.jpg"))
+        shutil.copy2(os.path.join(canli_yollari.calisma(ad), t["kirp"]), os.path.join(cikti, "kare", f"{t['no']}.jpg"))
         print(t["no"], sonuc[t["no"]]["mevcut"]["alan_m2"], "|", c, flush=True)
     shutil.rmtree(os.path.join(cikti, "_is"), ignore_errors=True)
     with open(os.path.join(cikti, "sonuc.json"), "w", encoding="utf-8") as f:

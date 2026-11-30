@@ -57,19 +57,20 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 | `mapillary_envanter.py` | Eski Mapillary nesne envanteri; `ilce_ayar.me()`, `kapsama`, `gopro_oncelik` içe aktarır |
 | `app.py`, `sokak.py` | Eski FastAPI denetim arka ucu; `app` LLM istemcisi olarak `isletme_hat`, `kova_turu`, `tabela_metin` tarafından, `sokak` `kova_turu`, `kova_coklu`, `cm_bakis` tarafından içe aktarılır. Web uygulaması **değildir** (o `web_app.py`) |
 | `kova_turu.py`, `kova_dogrula.py`, `cm_bakis.py`, `tabela_metin.py` | Eski kova türü / doğrulama / CycloMedia bakış / tabela OCR; başka modüller içe aktarır |
+| `canli_yollari.py` | Canlı çalışma yolları (yalnız stdlib): `calisma(ad)` → `_canli/<ad>` ya da arşivdeki `_arsiv/canli_eski/<ad>`; önbellek yolları `MLY_KARELER`, `ADRES_ONBELLEK`. `canli_hat`, `canli_ilce`, `canli_zenginlestir`, `colmap_tabela`, `arac\kova_hakem`, `arac\yolo_egit`, `arac\yolo_hakem` kullanır |
 | `kova_test.py` | Kova birleştirme yardımcıları; `kova_son.py` içe aktarır (izlenir; genel `*_test.py` ignore kuralı 2026-11-30 kaldırıldı) |
 
 ### Web
 | Dosya | Rol |
 |---|---|
-| `web_app.py` | Web uygulaması (`python web_app.py`, port 8000) + `web/` (statik dosyalar, `web/vendor/` yerel kütüphaneler). `_canli/` altında `nesneler.geojson` olan her klasörü "çalışma" olarak listeler |
+| `web_app.py` | Web uygulaması (`python web_app.py`, port 8000) + `web/` (statik dosyalar, `web/vendor/` yerel kütüphaneler). `_canli/` altında `nesneler.geojson` olan her klasörü "çalışma" olarak listeler (2026-11-30'dan beri yalnız aktif `yildirim_v2`; eskiler arşivde) |
 
 ### Elle çalıştırılan araçlar ve eski/deneme betikleri (hiçbir modül içe aktarmaz)
 `kontrol_sayfa` (gözle kontrol; `kacan_denetim` içe aktarır), `kapi_test` (kapı sınaması, `tests\hepsi.py`),
 `altin_set` (altın set etiketleme, port 8004), `kacan_denetim`, `gopro_oncelik`, `dukkan_kontrol`,
 `tabela_sunucu_oku` + `tabela_sunucu_model`, `tabela_cikti`, `tabela_eslestir` + `tabela_beyan`, `tabela_boyut`,
 `isletme_hakem`, `tabela_hakem` (+ `tabela_okuma_test`), `net_kirp`, `sam3_ayar` + `yolo_uzlasma`,
-`canli_zenginlestir` (eski `_canli/<ad>` çalışmaları için adres/link), `colmap_tabela` (COLMAP denemesi),
+`canli_zenginlestir` (eski çalışmalar için adres/link; `canli_yollari.calisma`), `colmap_tabela` (COLMAP denemesi),
 `kova_coklu`, `kova_sam3`, `kova_egitim`, `elle_etiket`, `okuma_v2_test`.
 Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği için kökte bırakıldı.
 
@@ -77,9 +78,9 @@ Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği
 | Klasör | Git | Amaç |
 |---|---|---|
 | `_canli/yildirim_v2/` | çıktı dosyaları izlenir, alt klasörler değil; `nesneler_zengin.geojson` (web/çıktı yedeği, üretilen) izlenmez | **Güncel çalışma**: kararlar, geojson, xlsx/gpkg |
-| `_canli/yildirim/`, `_canli/eflak/`, `_canli/eflak_tam/` | dışı | Eski canlı hat çalışmaları; web "çalışma" listesinde görünür, `arac\` betikleri ve `colmap_tabela` okur |
-| `_canli/mly_kareler/` | dışı | `canli_hat.py` panorama önbelleği (`net_kirp` çevrimdışı test de kullanır) |
-| `_canli/adres.json` | dışı | `canli_zenginlestir.py` adres önbelleği |
+| `_arsiv/canli_eski/{yildirim,eflak,eflak_tam}/` | dışı | Eski canlı hat çalışmaları (2026-11-30'da `_canli/`'dan taşındı: 19734 + 123 + 566 dosya, 291 + 1,8 + 11 MB; silinmedi). Web listesinde görünmez; `arac\kova_hakem`, `arac\yolo_egit`, `arac\yolo_hakem`, `colmap_tabela`, `canli_zenginlestir --ad=`, `canli_ilce --ad=yildirim` `canli_yollari.calisma()` ile buradan okur |
+| `_canli/mly_kareler/` | dışı | `canli_hat.py` panorama önbelleği (`net_kirp` çevrimdışı test de kullanır). **Yerinde bırakıldı**: taşınırsa ~565 MB yeniden indirilir |
+| `_canli/adres.json` | dışı | `canli_zenginlestir.py` adres önbelleği. **Yerinde bırakıldı** (taşınırsa adresler dakikada 60 sorguyla yeniden çekilir) |
 | `_mly_onbellek/` | yalnız `osm_mahalleler.json` | Mapillary karo / OSM / sınır önbelleği (`ilce_ayar.ONBELLEK`) |
 | `_arsiv/` | dışı | Arşiv ve yedekler (`postgis_aktar` yol hasarı yedeğini buradan anar) |
 | `_egitim/` | dışı | Eğitim/deneme çıktıları, günlükler, eski yedek betikler |

@@ -25,6 +25,8 @@ import sys
 
 from PIL import Image, ImageDraw
 
+import canli_yollari
+
 #
 # Tur 2 (--tur=2, port 8007): aynı soru, EĞİTİM setinin Yıldırım görüntülerinde -> eğitim etiketleri
 # düzeltilir (tur 1 doğrulama setini düzeltir). Kontrol grubu yok; kova ve tabela anlaşmazlıkları örneklem.
@@ -156,7 +158,7 @@ def hazirla():
     secim = []
     dizi_of = {}
     if TUR in (3, 4):                              # foto_id -> dizi (dengeli örnekleme için)
-        with open(os.path.join(_KOKIN, "_canli", "yildirim", "kare_secimi.json"), encoding="utf-8") as fh:
+        with open(os.path.join(canli_yollari.calisma("yildirim"), "kare_secimi.json"), encoding="utf-8") as fh:
             for dizi, v in json.load(fh).items():
                 for k in (v if isinstance(v, list) else v.get("kareler", v)):
                     fid = k if isinstance(k, str) else str(k.get("id") or k.get("foto_id") or "")

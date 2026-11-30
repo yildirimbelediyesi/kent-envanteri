@@ -30,11 +30,13 @@ from collections import Counter
 
 from PIL import Image
 
+import canli_yollari
+
 KOK = r"C:\yolveri"
 CANLI = os.path.join(KOK, "canli")
 DIS = os.path.join(KOK, "dis")
 BIRLESIK = os.path.join(KOK, "birlesik")
-SECIM_YOL = os.path.join(_ARAC_KOK, "_canli", "yildirim", "kare_secimi.json")
+SECIM_YOL = os.path.join(canli_yollari.calisma("yildirim"), "kare_secimi.json")   # _arsiv/canli_eski/yildirim
 VAL_ORAN = 0.2
 SINIFLAR = ["kova", "tabela"]
 

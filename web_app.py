@@ -562,7 +562,8 @@ def kayit(request: Request, ad: str, kid: str):
 
 @app.get("/api/canli")
 def canli_liste():
-    """Canlı hat çalıştırmaları (en yeni önce)."""
+    """Aktif çalışmalar (en yeni önce): _canli/ altında nesneler.geojson olan klasörler. Eski çalışmalar
+    (yildirim, eflak, eflak_tam) 2026-11-30'da _arsiv/canli_eski/'ye taşındı, burada görünmez."""
     if not os.path.isdir(CANLI_KLASOR):
         return []
     adlar = [d for d in os.listdir(CANLI_KLASOR)

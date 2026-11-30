@@ -12,7 +12,7 @@ _sys.path.insert(0, _ARAC_KOK)
 #   yeni    : envanterde olmayan ve AI'nın kova dediği (gerçek mi, yanlış alarm mı?)
 #   kontrol : envanterle eşleşen, AI'nın emin olduğu (AI'nın doğruluğunu ölçmek için)
 #
-# Girdi : _canli/yildirim/nesneler_zengin.geojson, kova_ai.json (canli_zenginlestir.py --sinif=kova)
+# Girdi : _arsiv/canli_eski/yildirim/nesneler_zengin.geojson (eski _canli/yildirim; canli_yollari.calisma), kova_ai.json (canli_zenginlestir.py --sinif=kova)
 # Çıktı : _egitim/kova_hakem/secim.json, cevap.json
 # Çalıştırma: python kova_hakem.py   -> http://127.0.0.1:8005
 
@@ -23,8 +23,10 @@ import random
 from fastapi import Body, FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
 
+import canli_yollari
+
 _KOKIN = _ARAC_KOK
-TARAMA = os.path.join(_KOKIN, "_canli", "yildirim")
+TARAMA = canli_yollari.calisma("yildirim")            # 2026-11-30: _arsiv/canli_eski/yildirim (taşındı)
 KLASOR = os.path.join(_KOKIN, "_egitim", "kova_hakem")
 SECIM_YOL = os.path.join(KLASOR, "secim.json")
 CEVAP_YOL = os.path.join(KLASOR, "cevap.json")

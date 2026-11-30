@@ -24,11 +24,12 @@ import requests
 
 import kova_dogrula
 import kova_turu
+import canli_yollari
 import mapillary_envanter as me
 
 _KOKIN = os.path.dirname(os.path.abspath(__file__))
-CIKTI = os.path.join(_KOKIN, "_canli")
-ADRES_YOL = os.path.join(CIKTI, "adres.json")
+CIKTI = canli_yollari.CANLI
+ADRES_YOL = canli_yollari.ADRES_ONBELLEK             # _canli/adres.json: yerinde (taşınmadı; yeniden sorgu olmasın)
 
 
 def _oku(yol):
@@ -69,7 +70,7 @@ def adres(lon, lat, onbellek):
 
 def main():
     ad = next(a.split("=", 1)[1] for a in sys.argv if a.startswith("--ad="))
-    klasor = os.path.join(CIKTI, ad)
+    klasor = canli_yollari.calisma(ad)                     # eski çalışmalar _arsiv/canli_eski/<ad>
     gj = _oku(os.path.join(klasor, "nesneler.geojson"))
     adres_ob = _oku(ADRES_YOL)
     kova_ai = _oku(os.path.join(klasor, "kova_ai.json"))
