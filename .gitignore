@@ -25,13 +25,9 @@ _tabela_kareler*/
 _yol_kareler_v5/
 
 # deneme / yardımcı betikler
-*_test.py
-!ad_duzeltme_test.py
-!kapi_test.py
-!kova_test.py
-!tabela_okuma_test.py
-!okuma_v2_test.py
-!tests/*.py
+# (2026-11-30) eski genel `*_test.py` kuralı kaldırıldı: kökteki *_test.py dosyaları modüldür (kova_son,
+# kapı ve tests\hepsi.py içe aktarır/çalıştırır) ve izlenir. Tek seferlik test denemeleri deneme/ ve _egitim/
+# altında; o klasörler zaten bütünüyle git dışı. tests\temiz_klon_test.py izlenmeyen yerel içe aktarmayı yakalar.
 *deneme*.py
 sam3_karsilastir.py
 comfy_*.py

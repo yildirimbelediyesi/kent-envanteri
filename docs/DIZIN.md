@@ -44,7 +44,7 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 | `mapillary_envanter.py` | Eski Mapillary nesne envanteri; `ilce_ayar.me()`, `kapsama`, `gopro_oncelik` içe aktarır |
 | `app.py`, `sokak.py` | Eski FastAPI denetim arka ucu; `app` LLM istemcisi olarak `isletme_hat`, `kova_turu`, `tabela_metin` tarafından, `sokak` `kova_turu`, `kova_coklu`, `cm_bakis` tarafından içe aktarılır. Web uygulaması **değildir** (o `web_app.py`) |
 | `kova_turu.py`, `kova_dogrula.py`, `cm_bakis.py`, `tabela_metin.py` | Eski kova türü / doğrulama / CycloMedia bakış / tabela OCR; başka modüller içe aktarır |
-| `kova_test.py` | Git dışı (`*_test.py` kuralı) ama `kova_son.py` içe aktarır |
+| `kova_test.py` | Kova birleştirme yardımcıları; `kova_son.py` içe aktarır (izlenir; genel `*_test.py` ignore kuralı 2026-11-30 kaldırıldı) |
 
 ### Web
 | Dosya | Rol |
@@ -55,9 +55,9 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 `kontrol_sayfa` (gözle kontrol; `kacan_denetim` içe aktarır), `kapi_test` (kapı sınaması, `tests\hepsi.py`),
 `altin_set` (altın set etiketleme, port 8004), `kacan_denetim`, `gopro_oncelik`, `dukkan_kontrol`,
 `tabela_sunucu_oku` + `tabela_sunucu_model`, `tabela_cikti`, `tabela_eslestir` + `tabela_beyan`, `tabela_boyut`,
-`isletme_hakem`, `tabela_hakem` (+ git dışı `tabela_okuma_test`), `net_kirp`, `sam3_ayar` + `yolo_uzlasma`,
+`isletme_hakem`, `tabela_hakem` (+ `tabela_okuma_test`), `net_kirp`, `sam3_ayar` + `yolo_uzlasma`,
 `canli_zenginlestir` (eski `_canli/<ad>` çalışmaları için adres/link), `colmap_tabela` (COLMAP denemesi),
-`kova_coklu`, `kova_sam3`, `kova_egitim`, `elle_etiket`, git dışı `okuma_v2_test`.
+`kova_coklu`, `kova_sam3`, `kova_egitim`, `elle_etiket`, `okuma_v2_test`.
 Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği için kökte bırakıldı.
 
 ## Klasörler
