@@ -5,6 +5,14 @@ birbirini düz `import <ad>` ile içe aktarır ve yolları `os.path.dirname(__fi
 kök `.py` dosyaları yerinden oynatılmaz; taşınırsa içe aktaranlar ve elle çalıştırma komutları kırılır
 (2026-11-30 incelemesi: aşağıdaki "eski görünen" dosyaların hepsi hâlâ içe aktarılıyor).
 
+**Paket yapısı kararı (2026-11-30): taşıma yapılmadı.** Kanıt: 63 kök `.py`'nin 47'si hafıza notlarında
+`python <ad>.py` komutuyla geçiyor; `envanter.py` adımları dosya adıyla (16 `"<ad>.py"` dizesi) alt süreç olarak
+çalıştırıyor; `ilce_ayar.me()` `mapillary_envanter`'in modül globallerini yazıyor; `app` ↔ `sokak` döngüsel olarak
+özel adları (`_yakin_get_h` ...) içe aktarıyor. Yönlendirici (eski yolda `from paket.x import *`) dosyalar kökteki
+dosya sayısını azaltmaz, özel adları ve modül global yazımını taşımaz; yani getirisi yok, kırma riski var.
+İçe aktarma + hafıza `<ad>.py` taramasında hiç anılmayan kök betik yalnız `altin_set` ve `dukkan_kontrol`
+(+ `tests\hepsi.py`'nin yolla çalıştırdığı `kapi_test`, `okuma_v2_test`); bunlar için ayrı paket açmak değmez.
+
 Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (ast ile çıkarıldı) ve dosya başı açıklamaları.
 
 ## Kök `.py` dosyaları
