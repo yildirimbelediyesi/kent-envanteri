@@ -12,6 +12,11 @@ kök `.py` dosyaları yerinden oynatılmaz; taşınırsa içe aktaranlar ve elle
 dosya sayısını azaltmaz, özel adları ve modül global yazımını taşımaz; yani getirisi yok, kırma riski var.
 İçe aktarma + hafıza `<ad>.py` taramasında hiç anılmayan kök betik yalnız `altin_set` ve `dukkan_kontrol`
 (+ `tests\hepsi.py`'nin yolla çalıştırdığı `kapi_test`, `okuma_v2_test`); bunlar için ayrı paket açmak değmez.
+**Büyük dosya bölme kararı (2026-11-30): bölünmedi, yalnız `tests\karakter_test.py` eklendi.** `mapillary_envanter`
+yeniden dışa veren bir cepheye bölünürse `ilce_ayar.me()`'nin `m.ONBELLEK = ...` yazımı alt modüle ulaşmaz (test
+bunu `islev_globali_ayni` ile yakalar); `app`/`sokak` birbirinden işlev içinde özel ad alıyor; `web_app` tek `app`
+nesnesine bağlı rotalar + modül önbellekleri taşıyor ve uçların tamamı PostGIS verisiyle sınanmadan davranış eşitliği
+kanıtlanamaz.
 
 Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (ast ile çıkarıldı) ve dosya başı açıklamaları.
 
@@ -84,7 +89,7 @@ Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği
 | `_web_onbellek/` | dışı | Web önizleme (WebP) önbelleği; silinebilir |
 | `arac/` | izlenir | Kullanılmayan eski hat/eğitim araçları; `python arac\x.py` kökten |
 | `deneme/` | dışı | Tek seferlik denemeler; `python deneme\x.py` kökten |
-| `tests/` | izlenir | `python tests\hepsi.py` (içe aktarma, ad regresyonu, kapı, uçtan uca, temiz klon: içe aktarılan yerel modüller git'te mi); fikstür `tests/veri/` |
+| `tests/` | izlenir | `python tests\hepsi.py` (içe aktarma, ad regresyonu, kapı, uçtan uca, temiz klon: içe aktarılan yerel modüller git'te mi, karakterizasyon: büyük modüllerin dış adları/imzaları/örnek çıktıları, altın `tests/veri/karakter_altin.json`, bilerek yenileme `--yaz`); fikstür `tests/veri/` |
 | `web/` | izlenir | Web uygulamasının statik dosyaları |
 | `docs/` | izlenir | Belgeler |
 

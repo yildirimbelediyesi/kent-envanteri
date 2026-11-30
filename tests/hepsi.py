@@ -2,6 +2,7 @@
 """Tüm testler tek komutla (2026-11-25): python tests/hepsi.py
 1) içe aktarma + sözdizimi  2) ad düzeltme regresyonu (canlı veri)  3) çıktı kapısı birim denetimleri
 4) uçtan uca (fikstür, geçici klasör)  5) temiz klon: içe aktarılan yerel modüller git'te izleniyor mu.
+6) karakterizasyon: >=700 satırlık modüllerin (app, sokak, mapillary_envanter, web_app) dış adları + örnek çıktıları.
 Biri düşerse çıkış 1."""
 import os
 import subprocess
@@ -14,7 +15,8 @@ LISTE = [("içe aktarma", os.path.join(TESTLER, "import_test.py")),
          ("ad düzeltme regresyonu", os.path.join(KOK, "ad_duzeltme_test.py")),
          ("kapı birim denetimleri", os.path.join(KOK, "kapi_test.py")),
          ("uçtan uca", os.path.join(TESTLER, "uctan_uca_test.py")),
-         ("temiz klon (git izleme)", os.path.join(TESTLER, "temiz_klon_test.py"))]
+         ("temiz klon (git izleme)", os.path.join(TESTLER, "temiz_klon_test.py")),
+         ("karakterizasyon", os.path.join(TESTLER, "karakter_test.py"))]
 
 
 # kapi_test.py kapıyı sınarken canlı klasördeki bu iki rapor dosyasını (sahte senaryo sayılarıyla) yeniden yazar;
