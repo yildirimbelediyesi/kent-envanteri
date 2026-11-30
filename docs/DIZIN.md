@@ -76,7 +76,7 @@ Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği
 | `_web_onbellek/` | dışı | Web önizleme (WebP) önbelleği; silinebilir |
 | `arac/` | izlenir | Kullanılmayan eski hat/eğitim araçları; `python arac\x.py` kökten |
 | `deneme/` | dışı | Tek seferlik denemeler; `python deneme\x.py` kökten |
-| `tests/` | izlenir | `python tests\hepsi.py` (içe aktarma, ad regresyonu, kapı, uçtan uca); fikstür `tests/veri/` |
+| `tests/` | izlenir | `python tests\hepsi.py` (içe aktarma, ad regresyonu, kapı, uçtan uca, temiz klon: içe aktarılan yerel modüller git'te mi); fikstür `tests/veri/` |
 | `web/` | izlenir | Web uygulamasının statik dosyaları |
 | `docs/` | izlenir | Belgeler |
 
