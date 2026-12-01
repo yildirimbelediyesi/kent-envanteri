@@ -331,7 +331,11 @@ def main():
     """Varsayılan: kayıtlar -> PostGIS (tek doğru kaynak) -> PostGIS'ten okunup çıktılar yazılır.
     PostGIS kapalıysa (pg baslat yapılmamış) durur; --dosya ile eski yol (PostGIS'siz) kullanılabilir.
     2026-11-25: her yolda önce ÇIKTI KAPISI (cikti_kapisi.py): regresyon testi + envanter_kontrol + sayı koruma.
-    Kapı kapalıysa PostGIS'e de, Excel/GPKG'ye de yazılmaz (çıkış 2). --kuru: yalnız kapı, hiçbir şey yazılmaz."""
+    Kapı kapalıysa PostGIS'e de, Excel/GPKG'ye de yazılmaz (çıkış 2). --kuru: yalnız kapı, hiçbir şey yazılmaz.
+    2026-12-01: OTOMATIK_MOD=1 / --otomatik -> otomatik_mod.py (Claude'suz, insansız; ayrı klasöre yazar). Varsayılan KAPALI."""
+    import otomatik_mod
+    if otomatik_mod.acik():
+        sys.exit(otomatik_mod.alt_surec())
     import cikti_kapisi as kapi
     dukkan, kova, atilan = kayitlar()
     if "--sadece-cikti" in sys.argv:          # QGIS'te PostGIS'e yapılan düzeltmeleri çıktılara yansıt (hat çalışmaz)

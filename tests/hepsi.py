@@ -18,7 +18,8 @@ LISTE = [("içe aktarma", os.path.join(TESTLER, "import_test.py")),
          ("temiz klon (git izleme)", os.path.join(TESTLER, "temiz_klon_test.py")),
          ("karakterizasyon", os.path.join(TESTLER, "karakter_test.py")),
          ("dizin haritası", os.path.join(TESTLER, "dizin_test.py")),
-         ("otomatik süzme", os.path.join(TESTLER, "otomatik_suzme_test.py"))]
+         ("otomatik süzme", os.path.join(TESTLER, "otomatik_suzme_test.py")),
+         ("otomatik mod", os.path.join(TESTLER, "otomatik_mod_test.py"))]
 
 
 # kapi_test.py kapıyı sınarken canlı klasördeki bu iki rapor dosyasını (sahte senaryo sayılarıyla) yeniden yazar;
@@ -28,6 +29,7 @@ RAPORLAR = ("kapi_rapor.json", "denetim.json", "dukkan_supheli.json")
 
 def main():
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    env.pop("OTOMATIK_MOD", None)  # otomatik mod yalnız kendi testinde açılır
     env.pop("OTOMATIK_SUZME", None)  # gölge katman testlerde hep kapalı: hat çıktısı Claude tabanlı haliyle sınanır
     sys.path.insert(0, KOK)
     import ilce_ayar

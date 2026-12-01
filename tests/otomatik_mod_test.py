@@ -1,0 +1,188 @@
+# -*- coding: utf-8 -*-
+"""Otomatik mod testleri (2026-12-01): güven bandı sınırları, mod kapalıyken sıfır fark, otomatik modda kayıt
+silinmemesi, kapı davranışı (bütünlük engeller, yeni veride sayı değişimi yalnız uyarı). Fikstür (tests/veri/mini)
+geçici klasöre kopyalanır; canlı veriye, ağa, Ollama'ya, PostgreSQL'e dokunmaz.
+  python tests/otomatik_mod_test.py      (0 geçti / 1 düştü)"""
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+TESTLER = os.path.dirname(os.path.abspath(__file__))
+KOK = os.path.dirname(TESTLER)
+sys.path.insert(0, KOK)
+sys.path.insert(0, TESTLER)
+import otomatik_mod as om  # noqa: E402
+
+HATA = []
+
+
+def bak(kosul, ad):
+    print(("  GEÇTİ " if kosul else "  KALDI ") + ad)
+    if not kosul:
+        HATA.append(ad)
+
+
+def birim():
+    print("== bant sınırları")
+    bak(om.varlik_bant(0.5, 0.05) == "yuksek" and om.varlik_bant(0.4999, 0.05) == "orta", "model: 0.5 yüksek sınırı")
+    bak(om.varlik_bant(0.05, 0.05) == "dusuk" and om.varlik_bant(0.0501, 0.05) == "orta", "model: ret eşiği düşük sınırı")
+    bak(om.varlik_bant(0.7) == "yuksek" and om.varlik_bant(0.6999) == "orta" and om.varlik_bant(0.3) == "dusuk"
+        and om.varlik_bant(0.3001) == "orta", "basit puan: 0.7 / 0.3 sınırları")
+    bak(om.ad_bant({"sunucu_var": 1, "sunucu_ayni": 0.0}) == "dusuk", "ad: ikinci okuyucu farklı -> düşük")
+    bak(om.ad_bant({"sunucu_var": 1, "sunucu_ayni": 1.0}) == "yuksek", "ad: okuyucular aynı, bayrak yok -> yüksek")
+    bak(om.ad_bant({"sunucu_var": 1, "sunucu_ayni": 1.0}, ["okuma_farki"]) == "orta"
+        and om.ad_bant({"sunucu_var": 1, "sunucu_ayni": 1.0}, kesik=True) == "orta", "ad: aynı + bayrak -> orta")
+    bak(om.ad_bant({}) == "orta" and om.ad_bant({"ayirt_yok": 1.0}) == "dusuk", "ad: ikinci okuma yok -> orta/düşük")
+    import envanter_cikti as ec
+    bak(om.tur_bant(ec.KAYNAK_KURAL) == "yuksek" and om.tur_bant(ec.KAYNAK_GORUNTU) == "orta"
+        and om.tur_bant(ec.KAYNAK_YOK) == "dusuk", "tür: kural / görüntü / belirsiz")
+    p, n = om.basit_puan({})
+    bak(p == 0.5 and n == [], "basit puan: sinyal yoksa 0.5")
+    p, _ = om.basit_puan({"ilan": 1, "ayirt_yok": 1, "kesik_oran": 1, "sunucu_var": 1, "sunucu_bos": 1, "f_okuma_farki": 1})
+    bak(p == 0.0, "basit puan: alt sınır 0'da kırpılır")
+    print("== bayrak varsayılan KAPALI")
+    bak(not om.acik([], {}), "bayrak/env yok -> kapalı")
+    bak(not om.acik(["--otomatik-suzme"], {"OTOMATIK_MOD": "0"}), "--otomatik-suzme ve OTOMATIK_MOD=0 açmaz")
+    bak(om.acik(["--otomatik"], {}) and om.acik([], {"OTOMATIK_MOD": "1"}), "--otomatik / OTOMATIK_MOD=1 açar")
+    print("== kopyalama süzgeci")
+    bak(not any(om.kopyalanir(a) for a in ("claude_karar.json", "claude_tur.json", "kova_karar.json", "kanit_kirp.json",
+                                          "karar_gunluk.jsonl", "claude_yeni.json", "nesneler_zengin.geojson",
+                                          "x.json.yedek_1", "a_envanter.gpkg")), "Claude dosyaları ve çıktılar kopyalanmaz")
+    bak(om.kopyalanir("dukkan_okuma.json") and om.kopyalanir("nesneler.geojson"), "hat girdileri kopyalanır")
+    print("== sayı tahmini")
+    bak(om.sayi_tahmini({"a": 0.9, "b": 0.8, "c": 0.5}, [("a", "b", 0.6), ("b", "c", 0.9)]) == round(2.2 - 0.9 * 0.5, 1),
+        "E = Σp − açgözlü eşleşen çift")
+    print("== kapı: bütünlük engeller")
+    r = [{"kayit_id": f"o{i}", "ad": f"d{i}", "lat": 40.0, "lon": 29.0, "varlik_guven": "yuksek", "varlik_puan": 0.9,
+          "ad_guven": "orta", "tur_guven": "dusuk"} for i in range(4)]
+    icinde = lambda lon, lat: lon < 30  # noqa: E731
+    teyit = [{}] * 4
+    bak(om.butunluk(teyit, r[:3], r[3:], [], icinde) == [], "tam + dışı = teyit -> engel yok")
+    bak(any("korunum" in e for e in om.butunluk(teyit, r[:2], r[3:], [], icinde)), "kayıt kaybı -> engel (korunum)")
+    kotu = [dict(r[0], varlik_guven="kabul")] + r[1:3]
+    bak(any("bandı" in e for e in om.butunluk(teyit, kotu, r[3:], [], icinde)), "geçersiz bant -> engel")
+    sifir = [dict(r[0], varlik_puan=0.0)] + r[1:3]
+    bak(om.butunluk(teyit, sifir, r[3:], [], icinde) == [], "puan 0.0 geçerlidir")
+    dis = [dict(r[0], lon=31.0)] + r[1:3]
+    bak(any("ilçe dışı" in e for e in om.butunluk(teyit, dis, r[3:], [], icinde)), "ilçe dışı nokta -> engel")
+    print("== kapı: sayı (yanlış alarm yok, gerçek alarm kalır)")
+    once = {"tam": 1000, "disi": 10, "kova": 100, "yuksek": 400, "girdi_imza": "A", "zaman": "t0"}
+    dus = dict(once, tam=900)
+    e, u, _ = om.sayi_karsilastir(dict(dus, girdi_imza="A"), once)
+    bak(e and not u, "aynı girdi + büyük düşüş -> ENGEL (gerileme)")
+    e, u, _ = om.sayi_karsilastir(dict(dus, girdi_imza="B"), once)
+    bak(not e and u, "girdi değişti + büyük düşüş -> yalnız UYARI")
+    e, _, b = om.sayi_karsilastir(dict(dus, girdi_imza="A"), once, gec="bilinçli kural değişikliği")
+    bak(not e and any("ELLE GEÇİLDİ" in x for x in b), "--kapi-gec aynı girdideki engeli geçer")
+    e, u, _ = om.sayi_karsilastir(dict(once, tam=1005), once)
+    bak(not e and not u, "eşik altı değişim -> engel/uyarı yok")
+    e, u, _ = om.sayi_karsilastir(dict(once, yuksek=100), once)
+    bak(not e and not u, "yüksek bant sayısı (model/puan) engellemez")
+    e, u, b = om.sayi_karsilastir(once, None)
+    bak(not e and not u, "ilk çalıştırma -> taban")
+
+
+def _sha_klasor(k):
+    out = {}
+    for kok, _, adlar in os.walk(k):
+        for a in adlar:
+            y = os.path.join(kok, a)
+            with open(y, "rb") as f:
+                out[os.path.relpath(y, k)] = hashlib.sha256(f.read()).hexdigest()
+    return out
+
+
+def _calistir(betik, klasor, onb, ek_env=None, arg=()):
+    env = {**os.environ, "ENVANTER_KLASOR": klasor, "ENVANTER_ONBELLEK": onb, "PYTHONIOENCODING": "utf-8",
+           "PGHOST": "127.0.0.1", "PGPORT": "1", "PGCONNECT_TIMEOUT": "1"}
+    for k in ("ENVANTER_IL", "ENVANTER_ILCE", "ENVANTER_MAHALLE", "OTOMATIK_MOD", "OTOMATIK_SUZME", "OTOMATIK_HEDEF",
+              "OTOMATIK_MOD_MODEL"):
+        env.pop(k, None)
+    env.update(ek_env or {})
+    r = subprocess.run([sys.executable, os.path.join(KOK, betik), *arg], cwd=KOK, env=env, capture_output=True,
+                       text=True, encoding="utf-8", errors="replace", timeout=600)
+    return r.returncode, r.stdout + r.stderr
+
+
+def _oku(y):
+    with open(y, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def uctan_uca():
+    import uctan_uca_test as uu
+    with tempfile.TemporaryDirectory(prefix="otomatik_mod_") as tmp:
+        kl, onb = os.path.join(tmp, "mini"), os.path.join(tmp, "onbellek")
+        shutil.copytree(uu.MINI, kl)
+        shutil.copytree(uu.ONB, onb)
+        hedef = kl + om.EK
+        print("== mod KAPALI: Claude'lu hat sıfır fark")
+        for adim in uu.ADIMLAR:
+            kod, cikti = _calistir(adim[0], kl, onb, arg=adim[1:])
+            if kod != 0:
+                print(cikti[-1500:])
+        bak(json.loads(json.dumps(uu.ozet(kl))) == _oku(uu.BEKLENEN), "kapalıyken çıktı beklenen.json ile aynı")
+        bak(not os.path.exists(hedef), "kapalıyken otomatik klasör oluşmadı")
+        once = _sha_klasor(kl)
+        print("== mod AÇIK (envanter_cikti --otomatik, model YOK -> basit puan)")
+        kod, cikti = _calistir("envanter_cikti.py", kl, onb, {"OTOMATIK_MOD_MODEL": os.path.join(tmp, "yok.json")},
+                               arg=["--otomatik"])
+        bak(kod == 0 and "Traceback" not in cikti, f"çıkış 0, Traceback yok (kod {kod})")
+        if kod != 0 or "Traceback" in cikti:
+            print(cikti[-2500:])
+            return
+        bak(_sha_klasor(kl) == once, "kaynak klasör bayt bayt aynı (sha256)")
+        bak(not any(om.kopyalanir(a) is False and (a in om.CLAUDE_DOSYA or a.startswith(om.CLAUDE_ONEK))
+                    for a in os.listdir(hedef)), "hedefte Claude dosyası yok")
+        ok = _oku(os.path.join(hedef, "dukkan_okuma.json"))
+        bak(not any(x.get("claude_ek") for v in ok.values() for x in v.get("dukkanlar", [])), "claude_ek okumaları çıkarıldı")
+        oz = _oku(os.path.join(hedef, "otomatik_ozet.json"))["simdi"]
+        teyit = _oku(os.path.join(hedef, "dukkanlar_teyit.geojson"))["features"]
+        bak(oz["tam"] + oz["disi"] == len(teyit) == oz["tekil"], f"korunum: tam {oz['tam']} + dışı {oz['disi']} = "
+            f"teyit {len(teyit)} = tekil {oz['tekil']}")
+        bak(oz["puan_kaynak"] == {"basit_puan": oz["tam"]}, "model yokken basit puan kullanıldı (kapanmadı)")
+        for a in (f"{os.path.basename(hedef)}_envanter.xlsx", f"{os.path.basename(hedef)}_envanter.gpkg",
+                  "nesneler_zengin.geojson", "otomatik_kayit.json", "calisma_gecmisi.json"):
+            bak(os.path.exists(os.path.join(hedef, a)), f"çıktı var: {a}")
+        import openpyxl
+        wb = openpyxl.load_workbook(os.path.join(hedef, f"{os.path.basename(hedef)}_envanter.xlsx"), read_only=True)
+        bak({"Dükkânlar (tam)", "Yüksek güven", "Dükkân dışı", "Kovalar", "Sayı özeti", "Denetim"} <= set(wb.sheetnames)
+            and "doğruluğu ölçmez" in str(next(wb["Sayı özeti"].iter_rows(values_only=True))[0]),
+            "Excel sayfaları + 'doğruluğu ölçmez' uyarısı")
+        wb.close()
+        print("== mod AÇIK, her kaydı RET'e iten model + OTOMATIK_SUZME=1: yine silme yok")
+        sahte = {"surum": 1, "dukkan_mi": {"secim": ["tam"], "tam": {"ozellik": [], "ort": [], "olcek": [],
+                                                                      "katsayi": [], "sabit": -30.0,
+                                                                      "esik": {"ret": 0.05, "kabul": 0.99}}},
+                 "birlestir": {"ozellik": [], "ort": [], "olcek": [], "katsayi": [], "sabit": 30.0, "esik": 0.99}}
+        my = os.path.join(tmp, "sahte_model.json")
+        with open(my, "w", encoding="utf-8") as f:
+            json.dump(sahte, f)
+        kod, cikti = _calistir("otomatik_mod.py", kl, onb, {"OTOMATIK_MOD_MODEL": my, "OTOMATIK_SUZME": "1"})
+        bak(kod == 0, f"çıkış 0 (kod {kod}; model değişti = girdi imzası değişti, sayı kapısı engellemez)")
+        if kod != 0:
+            print(cikti[-2500:])
+        oz2 = _oku(os.path.join(hedef, "otomatik_ozet.json"))["simdi"]
+        bak(oz2["tam"] == oz["tam"] and oz2["disi"] == oz["disi"], "p≈0 modelde de kayıt sayısı aynı (silme yok)")
+        bak(oz2["bant"]["varlik_guven"] == {"dusuk": oz2["tam"]}, "hepsi düşük bantta işaretli")
+        bak(oz2["olasi_mukerrer_cift"] > 0 and oz2["tam"] == oz["tam"], "olası mükerrer işaretlendi, birleştirilmedi")
+        bak(os.path.isdir(os.path.join(hedef, "_onceki")), "önceki çıktılar _onceki/ altına taşındı (silinmedi)")
+        bak(_sha_klasor(kl) == once, "kaynak klasör hâlâ aynı")
+        print("== aynı girdiyle tekrar: kapı açık, sayı aynı")
+        kod, cikti = _calistir("otomatik_mod.py", kl, onb, {"OTOMATIK_MOD_MODEL": my}, arg=["--kuru"])
+        bak(kod == 0 and "girdi imzası AYNI" in cikti, "aynı imza tanındı, engel yok")
+
+
+def main():
+    birim()
+    uctan_uca()
+    print(f"\n{'HEPSİ GEÇTİ' if not HATA else f'{len(HATA)} KALDI: ' + '; '.join(HATA)}")
+    return 1 if HATA else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
