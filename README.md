@@ -148,6 +148,34 @@ Her iki yolda da şunlar zorunludur:
 **Altın setin test yarısı kural ayarında hiç kullanılmaz.** Tek kayıtlık bir örnek için kural eklenmez; o kayıt
 göz kararıyla (`karar_deposu.py`) düzeltilir.
 
+### Otomatik süzme katmanı (GoPro, 2026-11-30; gölge, varsayılan KAPALI)
+**Amaç.** Yeni GoPro verisinde Claude göz kararından önce sahte okumaları ve mükerrerleri azaltmak. Göz kararını
+kaldırmaz; ona daha kısa bir kuyruk bırakır. Model, Claude'un geçmiş sil/onay kararlarını **damıtan** bir lojistik
+regresyondur, bağımsız bir doğruluk kaynağı değildir. Etiketler Claude'un kararlarıdır, altın set yalnız testte kullanılır.
+- **(A) Mükerrer birleştirme:** ≤60 m komşu kayıt çiftleri. Özellikler: mesafe, ad benzerliği, ortak kanıt.
+  `__ayri__` kararı ve iki farklı Claude onay adı hiç birleşmez.
+- **(B) "Dükkân mı":** kayıt başına puan ve üç bant: `otomatik_kabul` / `supheli` / `otomatik_ret`. Her
+  kararın gerekçesi `oto_neden` alanına yazılır. Claude'un sil/onay kararı olan kayda dokunulmaz.
+  Alt modeller: DINOv2 gömmesi varsa görüntülü model, sunucu okuması yoksa sunucusuz model.
+
+**Ne zaman devreye girer.** Yalnız `OTOMATIK_SUZME=1` ortam değişkeni ya da `--otomatik-suzme` ile açılır ve
+yalnız `_modeller/otomatik_suzme/model.json` varsa çalışır. Kapalıyken `dukkan_tekil.tekil()` çıktısı bit bit
+aynıdır. `tests\hepsi.py` değişkeni temizler. Açıkken ret alan kayıtlar `oto_suzme.json` günlüğüne yazılır.
+
+**Komutlar.**
+```
+python otomatik_suzme_egit.py degerlendir   # iç içe dizi-GroupKFold; rapor _egitim/otomatik_suzme_rapor.md + denetim örneği
+python otomatik_suzme_egit.py egit          # _modeller/otomatik_suzme/model.json (sürüm, veri sha256, tarih, metrikler)
+python tests\otomatik_suzme_test.py
+```
+**Sınırlar.**
+- Ölçümler Yıldırım verisinde, Claude'suz hattın benzetimiyle alınmıştır. Başka ilçede ya da başka kamerada
+  yeniden doğrulanmalıdır.
+- Kayıt düzeyinde ≤%2 gerçek dükkân kaybı hedefi tutulmadı; sayılar ve eşik seçenekleri raporda.
+- (A) güvenli kesinliğe ulaşmadığı için fiilen kapalı (eşik 0,99). Mükerrerlerin çoğu ad varyantı değil,
+  aynı cephedeki başka yazılardır.
+- Altın set seçim yanlıdır: Claude'un daha önce baktığı kayıtlardan seçilmiştir.
+
 ## Çalıştırma
 ```
 pip install fastapi uvicorn

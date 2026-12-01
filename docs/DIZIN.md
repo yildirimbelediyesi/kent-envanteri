@@ -58,6 +58,7 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 | `app.py`, `sokak.py` | Eski FastAPI denetim arka ucu; `app` LLM istemcisi olarak `isletme_hat`, `kova_turu`, `tabela_metin` tarafından, `sokak` `kova_turu`, `kova_coklu`, `cm_bakis` tarafından içe aktarılır. Web uygulaması **değildir** (o `web_app.py`) |
 | `kova_turu.py`, `kova_dogrula.py`, `cm_bakis.py`, `tabela_metin.py` | Eski kova türü / doğrulama / CycloMedia bakış / tabela OCR; başka modüller içe aktarır |
 | `canli_yollari.py` | Canlı çalışma yolları (yalnız stdlib): `calisma(ad)` → `_canli/<ad>` ya da arşivdeki `_arsiv/canli_eski/<ad>`; önbellek yolları `MLY_KARELER`, `ADRES_ONBELLEK`. `canli_hat`, `canli_ilce`, `canli_zenginlestir`, `colmap_tabela`, `arac\kova_hakem`, `arac\yolo_egit`, `arac\yolo_hakem` kullanır |
+| `otomatik_suzme.py` | GoPro sahte/mükerrer süzmenin otomatik katmanı (Claude göz kararını damıtan LR; mükerrer birleştirme + dükkân mı üç bandı). `dukkan_tekil.tekil()` sonunda kancayla çağrılır; **varsayılan KAPALI** (`OTOMATIK_SUZME=1` ya da `--otomatik-suzme` ile açılır), model yoksa yine kapalı. Açıkken `oto_suzme.json` günlüğü yazar. Yalnız stdlib (DINOv2 özelliği için numpy, isteğe bağlı) |
 | `kova_test.py` | Kova birleştirme yardımcıları; `kova_son.py` içe aktarır (izlenir; genel `*_test.py` ignore kuralı 2026-11-30 kaldırıldı) |
 
 ### Web
@@ -71,7 +72,9 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 `tabela_sunucu_oku` + `tabela_sunucu_model`, `tabela_cikti`, `tabela_eslestir` + `tabela_beyan`, `tabela_boyut`,
 `isletme_hakem`, `tabela_hakem` (+ `tabela_okuma_test`), `net_kirp`, `sam3_ayar` + `yolo_uzlasma`,
 `canli_zenginlestir` (eski çalışmalar için adres/link; `canli_yollari.calisma`), `colmap_tabela` (COLMAP denemesi),
-`kova_coklu`, `kova_sam3`, `kova_egitim`, `elle_etiket`, `okuma_v2_test`.
+`kova_coklu`, `kova_sam3`, `kova_egitim`, `elle_etiket`, `okuma_v2_test`,
+`otomatik_suzme_egit` (otomatik süzme modelini eğitir/değerlendirir: `egit` → `_modeller/otomatik_suzme/model.json`,
+`degerlendir` → `_egitim/otomatik_suzme_rapor.{json,md}` + etiketsiz denetim örneği; canlı dosyalara yazmaz).
 Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği için kökte bırakıldı.
 
 ## Klasörler
@@ -84,7 +87,7 @@ Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği
 | `_mly_onbellek/` | yalnız `osm_mahalleler.json` | Mapillary karo / OSM / sınır önbelleği (`ilce_ayar.ONBELLEK`) |
 | `_arsiv/` | dışı | Arşiv ve yedekler (`postgis_aktar` yol hasarı yedeğini buradan anar) |
 | `_egitim/` | dışı | Eğitim/deneme çıktıları, günlükler, eski yedek betikler |
-| `_modeller/`, `weights/`, `runs/`, `*.pt` | dışı | Model ağırlıkları (SAM 3, sınıflandırıcılar, YOLO) |
+| `_modeller/`, `weights/`, `runs/`, `*.pt` | dışı | Model ağırlıkları (SAM 3, sınıflandırıcılar, YOLO; `_modeller/otomatik_suzme/model.json` otomatik süzme modeli, `python otomatik_suzme_egit.py egit` ile yeniden üretilir) |
 | `_kova_kareler*/`, `_tabela_kareler*/` | dışı | Kova/tabela kare önbellekleri (`kova_turu`, `kova_coklu`, `kova_sam3`, `tabela_metin`, `isletme_hat`) |
 | `_veri/` | dışı | `isletme_hat` yolu olarak anılır (şu an boş) |
 | `_web_onbellek/` | dışı | Web önizleme (WebP) önbelleği; silinebilir |
