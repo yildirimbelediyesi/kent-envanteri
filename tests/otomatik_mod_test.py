@@ -44,6 +44,22 @@ def birim():
     bak(p == 0.5 and n == [], "basit puan: sinyal yoksa 0.5")
     p, _ = om.basit_puan({"ilan": 1, "ayirt_yok": 1, "kesik_oran": 1, "sunucu_var": 1, "sunucu_bos": 1, "f_okuma_farki": 1})
     bak(p == 0.0, "basit puan: alt sınır 0'da kırpılır")
+    print("== kova bandı (üçlü varsayılan KAPALI)")
+    bak(not om.kova_uclu({}) and not om.kova_uclu({"OTOMATIK_KOVA_BANT": "ikili"}) and om.kova_uclu({"OTOMATIK_KOVA_BANT": "UCLU"}),
+        "kova üçlü bant yalnız OTOMATIK_KOVA_BANT=uclu ile")
+    bak([om.kova_bant(t, e) for t in ("qwen_kova", "supheli", "sorulmadi") for e in (True, False)]
+        == ["yuksek", "yuksek", "dusuk", "dusuk", "dusuk", "dusuk"], "ikili: eşleşme yok sayılır (eski davranış)")
+    bak([om.kova_bant(t, e, True) for t in ("qwen_kova", "supheli", "sorulmadi") for e in (True, False)]
+        == ["yuksek", "orta", "orta", "dusuk", "orta", "dusuk"], "üçlü: Qwen kova × Mapillary eşleşmesi")
+    with tempfile.TemporaryDirectory() as tmp:
+        def yaz_(ad, ozl):
+            with open(os.path.join(tmp, ad), "w", encoding="utf-8") as f:
+                json.dump({"type": "FeatureCollection", "features": [{"properties": p} for p in ozl]}, f)
+        yaz_("nesneler.geojson", [{"sinif": "kova", "kirp": "k2", "envanter": "eslesti"},
+                                  {"sinif": "kova", "kirp": "k3", "envanter": "yeni_aday"},
+                                  {"sinif": "tabela", "kirp": "k4", "envanter": "eslesti"}])
+        yaz_("kovalar.geojson", [{"kanit": ["k1", "k2"]}, {"kanit": ["k3"]}, {"kanit": ["k4"]}])
+        bak(om.kova_eslesme(tmp) == {"k1": True, "k3": False, "k4": False}, "eşleşme: kanıtlardan biri yeter; tabela sayılmaz")
     print("== bayrak varsayılan KAPALI")
     bak(not om.acik([], {}), "bayrak/env yok -> kapalı")
     bak(not om.acik(["--otomatik-suzme"], {"OTOMATIK_MOD": "0"}), "--otomatik-suzme ve OTOMATIK_MOD=0 açmaz")

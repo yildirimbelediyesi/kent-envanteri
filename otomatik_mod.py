@@ -126,6 +126,39 @@ def tur_bant(tur_kaynak):
     return {ec.KAYNAK_KURAL: "yuksek", ec.KAYNAK_GORUNTU: "orta"}.get(tur_kaynak, "dusuk")
 
 
+KOVA_BANT_ENV = "OTOMATIK_KOVA_BANT"     # "uclu" -> üç bant; yoksa eski ikili bant (varsayılan, çıktı aynı)
+
+
+def kova_uclu(env=None):
+    env = os.environ if env is None else env
+    return env.get(KOVA_BANT_ENV, "").strip().lower() == "uclu"
+
+
+def kova_bant(teyit, mapillary_eslesti, uclu=False):
+    """Kova güveni. İkili (varsayılan): Qwen 'kova' -> yüksek, göremiyorum/sorulmadı -> düşük.
+    Üçlü (OTOMATIK_KOVA_BANT=uclu; ölçüm _egitim/kova_otomatik_olcum_20261201.md): ikinci, bağımsız dedektör =
+    Mapillary'nin kendi kova tespiti 8 m içinde eşleşti mi (nesneler.geojson 'envanter', canli_ilce; Claude'suz).
+    Qwen kova + eşleşti -> yüksek; ikisi de yok -> düşük; biri -> orta. Silme/birleştirme yok, yalnız işaret."""
+    qk = teyit not in ("supheli", "sorulmadi")
+    if not uclu:
+        return "yuksek" if qk else "dusuk"
+    return "yuksek" if qk and mapillary_eslesti else "dusuk" if not qk and not mapillary_eslesti else "orta"
+
+
+def kova_eslesme(klasor):
+    """{kovalar.geojson kaydının ilk kanıt kırpıntısı: kanıtlarından biri Mapillary tespitiyle eşleşti mi}."""
+    def oku(ad):
+        y = os.path.join(klasor, ad)
+        if not os.path.exists(y):
+            return []
+        with open(y, encoding="utf-8") as f:
+            return json.load(f).get("features", [])
+    es = {f["properties"].get("kirp") for f in oku("nesneler.geojson")
+          if f["properties"].get("sinif") == "kova" and f["properties"].get("envanter") == "eslesti"}
+    return {f["properties"]["kanit"][0]: any(k in es for k in f["properties"]["kanit"])
+            for f in oku("kovalar.geojson") if f["properties"].get("kanit")}
+
+
 def sayi_tahmini(p_listesi, ciftler):
     """Model tahmini E = Σp − Σ(eşleşen olası mükerrer çiftte p_çift·min(p_i, p_j)); açgözlü eşleşme (her kayıt bir
     kez). p_listesi: {id: p}; ciftler: [(id_a, id_b, p_cift)]. Kalibrasyon Claude listesine göredir (doğruluk değil)."""
@@ -581,8 +614,15 @@ def main(argv=None):
     teyit = d._oku_json(os.path.join(hedef, "dukkanlar_teyit.geojson"))["features"]
     tam, disi, sorun = satirlar(teyit, dukkan, atilan)
     engel = butunluk(teyit, tam, disi, sorun, d.ilce_ayar.icinde)
-    for r in kova:
-        r["guven_bant"] = "yuksek" if r["guven"] == ec.GUVEN_AD["yuksek"] else "dusuk"
+    if kova_uclu():
+        esl = kova_eslesme(hedef)
+        for r in kova:
+            r["guven_bant"] = kova_bant(r["teyit"], esl.get(r["kirp"], False), uclu=True)
+            r["guven"] = BANT_AD[r["guven_bant"]]
+        bilgi.append("kova güveni ÜÇLÜ (Qwen + Mapillary eşleşmesi; OTOMATIK_KOVA_BANT=uclu)")
+    else:
+        for r in kova:
+            r["guven_bant"] = "yuksek" if r["guven"] == ec.GUVEN_AD["yuksek"] else "dusuk"
     # uyarı niteliğindeki (engellemeyen) denetimler
     denetim = []
     try:

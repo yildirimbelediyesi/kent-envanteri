@@ -226,6 +226,21 @@ python tests\otomatik_mod_test.py
 - `ad_guven` kuralı altın setin geliştirme yarısında seçildi. Test yarısında ad tam doğru oranları:
   yüksek %68, orta %52, düşük %0.
 
+**Kova (2026-12-01; kaynak `deneme\kova_otomatik_olcum.py`, rapor `_egitim\kova_otomatik_olcum_20261201.md`).**
+- Otomatik kova listesi 804 kayıt, Claude'lu liste 495. Fark çoğunlukla Claude'un sildiği adaylardan gelir:
+  311 kayıt, %39 [35-42]. Bu oran yanlı referansa göre ölçüldü.
+- İnsan referansı yalnız `_egitim\elle_etiket_a.json` dosyasıdır: 120 Mapillary kova noktası.
+  - Hattın gördüğü gerçek kovaların tamamı otomatik çıktıda kalır: 75/75.
+  - İnsanın "kova değil" dediği ve hattın gördüğü noktaların 12/17'si otomatik çıktıda kalır. Claude'lu listede bu sayı 4/17.
+- Kova güveni varsayılan olarak ikilidir. Qwen "kova" dediyse yüksek, "göremiyorum" ya da sorulmadıysa düşük.
+- `OTOMATIK_KOVA_BANT=uclu` ile üç bant açılır. Kural Qwen kararıyla Mapillary eşleşmesini birleştirir. Mapillary eşleşmesi, Mapillary'nin kendi kova tespitinin 8 m içinde olması demektir.
+  - Qwen "kova" dedi ve Mapillary eşleşti: yüksek.
+  - İkisinden yalnız biri var: orta.
+  - İkisi de yok: düşük.
+  - Kural sonradan seçildi. Yıldırım'da Claude-kova oranları: yüksek %96, orta %60, düşük %26.
+  - İnsan noktalarında yüksek bantta kova oranı %96 [88-98], orta bantta %67 [42-85].
+  - Mapillary kapsaması olmayan yerde (ör. GoPro) kayıt hiçbir zaman yüksek banda girmez.
+
 **Sınırlar.**
 - Sessiz hata riski: yanlış okuma yüksek banda girebilir, çünkü bunu yakalayacak bir göz yoktur.
 - Sahte kayıt ayırma ölçülemedi: altın set Claude'lu listeden örneklendi ve yalnız 2 sahte kayıt içerir.
