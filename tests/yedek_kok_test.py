@@ -105,6 +105,43 @@ def web_kok(tmp_kok):
         ("AYNI diskte" in r.stderr) == yedek_kok.ayni_disk(tmp_kok), r.stderr[-300:])
 
 
+def surec_env(tmp_kok):
+    """Ortamdan gelen YEDEK_KOK ile AYRI süreçler: biri yazar (2 Toplu yazımı), öteki aynı yedekten okur (geri_yukle).
+    Hem yazma hem okuma yolu karar_deposu.yedek_klasoru() tek noktasından çözülür."""
+    print("— YEDEK_KOK ortam değişkeni, ayrı süreçte yaz / ayrı süreçte oku")
+    ilce = tempfile.mkdtemp(prefix="yedek_ilce_env_")
+    kok_env = os.path.join(tmp_kok, "env_kok")
+    env = {**os.environ, "YEDEK_KOK": kok_env, "ENVANTER_KLASOR": ilce, "PYTHONIOENCODING": "utf-8"}
+    for k in ("ENVANTER_IL", "ENVANTER_ILCE", "ENVANTER_MAHALLE"):
+        env.pop(k, None)
+    yaz = ("import json, karar_deposu as kd\n"
+           "for i in range(2):\n"
+           "    t = kd.Toplu('yedek_kok_env'); t.ekle(f'kirp/e{i}.jpg|ENV {i}', {'dogru': True, 'neden': 'test'}); r = t.yaz()\n"
+           "print('SONUC ' + json.dumps({'kl': kd.yedek_klasoru(), 'yedek': r.get('yedek')}))\n")
+    oku = ("import glob, hashlib, json, os, karar_deposu as kd\n"
+           "y = sorted(glob.glob(os.path.join(kd.yedek_klasoru(), 'claude_karar.*.json')))\n"
+           "kd.geri_yukle(y[0])\n"
+           "h = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()\n"
+           "print('SONUC ' + json.dumps({'kl': kd.yedek_klasoru(), 'n': len(y), 'ayni': h(y[0]) == h(kd._yol(kd.KARAR))}))\n")
+    try:
+        cik = []
+        for kod in (yaz, oku):
+            r = subprocess.run([sys.executable, "-c", kod], cwd=KOK, env=env, capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=120)
+            s = [x for x in r.stdout.splitlines() if x.startswith("SONUC ")]
+            cik.append((json.loads(s[-1][6:]) if s else {}, r.stdout[-300:] + r.stderr[-500:]))
+        (o1, e1), (o2, e2) = cik
+        beklenen = os.path.join(kok_env, "karar", os.path.basename(ilce))
+        bak("yazan süreç: yedek klasörü env kökünde", o1.get("kl") == beklenen, e1)
+        bak("yazan süreç: yedek dosyası env kökünde", bool(o1.get("yedek")) and
+            os.path.abspath(o1["yedek"]).startswith(beklenen + os.sep), e1)
+        bak("ilçe klasöründe _karar_yedek yok", not os.path.exists(os.path.join(ilce, "_karar_yedek")))
+        bak("okuyan süreç aynı klasörü çözdü + yedeği buldu", o2.get("kl") == beklenen and o2.get("n", 0) >= 1, e2)
+        bak("okuyan süreç: env kökündeki yedekten geri yükleme bayt bayt aynı", o2.get("ayni") is True, e2)
+    finally:
+        shutil.rmtree(ilce, ignore_errors=True)
+
+
 def uyari():
     print("— aynı disk uyarısı")
     surucu = os.path.splitdrive(KOK)[0]
@@ -140,6 +177,7 @@ def main():
         varsayilan()
         ayri_kok(tmp_ilce, tmp_kok)
         web_kok(tmp_kok)
+        surec_env(tmp_kok)
         uyari()
         ikinci_disk()
     finally:

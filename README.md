@@ -72,6 +72,9 @@ Yazıcı şunları yapar:
 - yazmadan önce yedek alır (`_karar_yedek/`; `YEDEK_KOK` ortam/.env değişkeni tanımlıysa `<YEDEK_KOK>/karar/...`
   altına — ikinci disk için; yedek projeyle aynı diskteyse uyarı basılır. Web yedeği de `<YEDEK_KOK>/web/`.
   Durum: `python yedek_kok.py`),
+  - **Operasyon notu (2026-12-01, K4 ertelendi):** yedekler şu an C: üzerinde; makinede ikinci disk yok. İkinci disk
+    takılınca `YEDEK_KOK=<yol>` ile taşınır. Eski yedekleri yeni diske kopyalama/taşıma kullanıcı adımıdır; kod
+    hiçbir yedeği kendiliğinden taşımaz. `YEDEK_KOK` tanımlanınca YENİ yedekler oraya yazılır ve oradan okunur.
 - her değişikliği eski değeriyle birlikte `karar_gunluk.jsonl` dosyasına kaydeder.
 
 Eski bir kararla çelişen yeni bir karar **yazılmaz**, `korundu` olarak raporlanır. Bilerek değiştirmek için
