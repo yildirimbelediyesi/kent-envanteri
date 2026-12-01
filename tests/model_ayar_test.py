@@ -154,6 +154,38 @@ def koruma():
     bak(ma.eszamanli(4) == 2 and ma.eszamanli(1) == 1, "eşzamanlılık üst sınırı 2")
 
 
+def yenileme():
+    print("== okuma_yenile (Adım B): boş içerik kayda geçmez; takas yalnız 8B kayıtları değiştirir, eskiyi _onceki'ye koyar")
+    import dukkan_oku as d
+    import okuma_yenile as oy
+    eski = (requests.get, oy._asil_post, d.KLASOR, oy.ARA, oy.SECIM, oy.LIMIT)
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            d.KLASOR, oy.ARA, oy.SECIM, oy.LIMIT = tmp, os.path.join(tmp, "_yenileme_30b"), "dukkan", None
+            gorsel(tmp, "kirp/a_tabela.jpg")
+            gorsel(tmp, "kirp/c_tabela.jpg")
+            canli = {"kirp/a_tabela.jpg": {"yer": "Y1", "model": oy.ESKI_8B, "dukkanlar": [{"ad": "ESKI"}]},
+                     "kirp/b_tabela.jpg": {"yer": "Y2", "model": "claude_goz", "dukkanlar": [{"ad": "CLAUDE"}]},
+                     "kirp/c_tabela.jpg": {"yer": "Y3", "model": oy.ESKI_8B, "dukkanlar": []}}
+            d._yaz_json(os.path.join(tmp, "dukkan_okuma.json"), canli)
+            requests.get = lambda *a, **k: Cevap({"models": []})
+            oy._asil_post = lambda url, json=None, **k: Cevap({"message": {"content": ""}, "done_reason": "length"})  # noqa
+            oy.oku()
+            bak(d._oku_json(os.path.join(oy.ARA, "dukkan_okuma.json")) == {}, "BOŞ içerik ara dosyaya yazılmadı (eski okuma ezilmez)")
+            oy._asil_post = sahte_post
+            oy.oku()
+            ara = d._oku_json(os.path.join(oy.ARA, "dukkan_okuma.json"))
+            bak(set(ara) == {"kirp/a_tabela.jpg", "kirp/c_tabela.jpg"} and all(v["model"] == ma.MODEL_AD_OKUMA for v in ara.values())
+                and ara["kirp/a_tabela.jpg"]["yer"] == "Y1", "yalnız 8B kayıtlar 30B ile okundu (claude_goz sorulmadı), yer korunur")
+            oy.takas()
+            yeni = d._oku_json(os.path.join(tmp, "dukkan_okuma.json"))
+            onceki = [os.path.join(r, f) for r, _, fs in os.walk(os.path.join(tmp, "_onceki")) for f in fs]
+            bak(yeni["kirp/b_tabela.jpg"] == canli["kirp/b_tabela.jpg"] and yeni["kirp/a_tabela.jpg"]["model"] == ma.MODEL_AD_OKUMA
+                and len(onceki) == 1 and d._oku_json(onceki[0]) == canli, "takas: claude_goz aynen, 8B -> 30B, eski dosya _onceki'de")
+    finally:
+        requests.get, oy._asil_post, d.KLASOR, oy.ARA, oy.SECIM, oy.LIMIT = eski
+
+
 SEKIZ_B = re.compile(r"8b(\b|-|_)|qwen3\.8", re.I)
 MODEL_AD = re.compile(r"^(qwen[\w.\-]*|gemma[\w.\-]*|llama[\w.\-]*|llava[\w.\-]*|mistral[\w.\-]*)(:[\w.\-]+)$", re.I)
 # tarihsel ETİKET (çağrı değil): model alanı olmayan eski kayıtların hangi modelle yazıldığını gösterir
@@ -201,6 +233,7 @@ def tarama():
 if __name__ == "__main__":
     cagrilar()
     koruma()
+    yenileme()
     tarama()
     print(f"SONUÇ: model ayar {GEC[0]}/{GEC[0] + len(HATA)} geçti" + (f"; KALDI: {HATA}" if HATA else ""))
     sys.exit(1 if HATA else 0)

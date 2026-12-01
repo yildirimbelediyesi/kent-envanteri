@@ -77,6 +77,9 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 `isletme_hakem`, `tabela_hakem` (+ `tabela_okuma_test`), `net_kirp`, `sam3_ayar` + `yolo_uzlasma`,
 `canli_zenginlestir` (eski çalışmalar için adres/link; `canli_yollari.calisma`), `colmap_tabela` (COLMAP denemesi),
 `kova_coklu`, `kova_sam3`, `kova_egitim`, `elle_etiket`, `okuma_v2_test`,
+`okuma_yenile` (2026-12-01, "her şey 30B" Adım B: eski 8B okumaları 30B ile ortak sunucuda yeniden okur; sonuç
+`_canli/<ilçe>/_yenileme_30b/` ara klasörüne, kaldığı yerden; boş içerik kayda geçmez; canlıya yalnız `takas` komutuyla,
+eski dosya `_onceki/<zaman>/`'a kopyalanır, yalnız 8B kayıtlar değişir),
 `otomatik_suzme_egit` (otomatik süzme modelini eğitir/değerlendirir: `egit` → `_modeller/otomatik_suzme/model.json`,
 `degerlendir` → `_egitim/otomatik_suzme_rapor.{json,md}` + etiketsiz denetim örneği; canlı dosyalara yazmaz).
 Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği için kökte bırakıldı.
