@@ -43,6 +43,11 @@ EK = "_otomatik"
 CLAUDE_DOSYA = {"claude_karar.json", "claude_tur.json", "kova_karar.json", "kanit_kirp.json", "karar_gunluk.jsonl",
                 "karar_ozet.json"}
 CLAUDE_ONEK = ("claude_", "karar_", "kova_karar")
+# Adı Claude'u anmayan ama Claude kararından TÜRETİLMİŞ (Claude etiketiyle eğitilmiş modelin çıktısı) dosyalar:
+# otomatik moda girmez (2026-12-01, Aşama A bulgusu A4-1). dukkan_ad_puan.json = dukkan_model.py puanla çıktısı;
+# model claude_karar.json etiketleriyle eğitilir (etiket kaynağı "claude_offline", legacy_claude). Otomatik modda
+# dukkan_teyit bu dosyayı bulamaz -> model_puan None (modelsiz yol; ad puanıyla "şüpheli" işaretlemesi yapılmaz).
+CLAUDE_SIZAN_DOSYALAR = {"dukkan_ad_puan.json"}
 # kaynağın ürettiği çıktılar / ara ürünler / yedekler: kopyalanmaz (otomatik hat kendisi üretir)
 CIKTI_DOSYA = {"nesneler_zengin.geojson", "kapi_rapor.json", "denetim.json", "calisma_gecmisi.json",
                "atm_noktalari.json", "dukkan_supheli.json", "kapsama.json", "dukkanlar.geojson",
@@ -182,7 +187,7 @@ def _sha(yol):
 
 
 def kopyalanir(ad):
-    if ad in CLAUDE_DOSYA or ad.startswith(CLAUDE_ONEK) or ad in CIKTI_DOSYA:
+    if ad in CLAUDE_DOSYA or ad.startswith(CLAUDE_ONEK) or ad in CLAUDE_SIZAN_DOSYALAR or ad in CIKTI_DOSYA:
         return False
     if any(x in ad for x in (".yedek", ".once_", ".yeni.", ".tmp")) or ad.endswith(CIKTILAR):
         return False
@@ -220,7 +225,7 @@ def hazirla(kaynak, hedef):
                     imza[os.path.relpath(os.path.join(kok, a), hedef).replace("\\", "/")] = _sha(os.path.join(kok, a))
     # önceki çalıştırmanın Claude dosyası kalmışsa (olmamalı) sil: hedef klasör otomatik moda aittir
     for ad in os.listdir(hedef):
-        if ad in CLAUDE_DOSYA or ad.startswith(CLAUDE_ONEK):
+        if ad in CLAUDE_DOSYA or ad.startswith(CLAUDE_ONEK) or ad in CLAUDE_SIZAN_DOSYALAR:
             os.remove(os.path.join(hedef, ad))
     return imza
 

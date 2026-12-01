@@ -69,6 +69,12 @@ def birim():
                                           "karar_gunluk.jsonl", "claude_yeni.json", "nesneler_zengin.geojson",
                                           "x.json.yedek_1", "a_envanter.gpkg")), "Claude dosyaları ve çıktılar kopyalanmaz")
     bak(om.kopyalanir("dukkan_okuma.json") and om.kopyalanir("nesneler.geojson"), "hat girdileri kopyalanır")
+    bak("dukkan_ad_puan.json" in om.CLAUDE_SIZAN_DOSYALAR and not om.kopyalanir("dukkan_ad_puan.json"),
+        "Claude etiketli ad puanı (dukkan_ad_puan.json, claude_offline) kopyalanmaz")
+    with open(os.path.join(KOK, "dukkan_model.py"), encoding="utf-8") as f:   # içe aktarmadan (dukkan_oku yüklenmesin)
+        kaynak = f.read()
+    bak('ETIKET_KAYNAK = "claude_offline"' in kaynak and "LEGACY_CLAUDE = True" in kaynak,
+        "dukkan_model etiket kaynağı claude_offline / legacy_claude")
     print("== sayı tahmini")
     bak(om.sayi_tahmini({"a": 0.9, "b": 0.8, "c": 0.5}, [("a", "b", 0.6), ("b", "c", 0.9)]) == round(2.2 - 0.9 * 0.5, 1),
         "E = Σp − açgözlü eşleşen çift")
@@ -124,6 +130,16 @@ def _calistir(betik, klasor, onb, ek_env=None, arg=()):
     return r.returncode, r.stdout + r.stderr
 
 
+def claude_kaynak_say(teyit, ozet):
+    """Kayıt kararlarında Claude kaynağı: gözle teyit (claude_karar), Claude etiketli ad puanı (dukkan_ad_puan ->
+    model_puan), puan kaynağı claude_offline. -> {kaynak: sayı}"""
+    p = [f["properties"] for f in teyit]
+    return {"claude_gozle": sum(x.get("teyit") == "claude_gozle" for x in p),
+            "claude_offline_ad_puan": sum(x.get("model_puan") is not None for x in p),
+            "puan_kaynak_claude_offline": sum(v for k, v in (ozet.get("puan_kaynak") or {}).items()
+                                              if "claude" in str(k))}
+
+
 def _oku(y):
     with open(y, encoding="utf-8") as f:
         return json.load(f)
@@ -161,6 +177,18 @@ def uctan_uca():
         bak(oz["tam"] + oz["disi"] == len(teyit) == oz["tekil"], f"korunum: tam {oz['tam']} + dışı {oz['disi']} = "
             f"teyit {len(teyit)} = tekil {oz['tekil']}")
         bak(oz["puan_kaynak"] == {"basit_puan": oz["tam"]}, "model yokken basit puan kullanıldı (kapanmadı)")
+        print("== Claude sızıntısı (A4-1): otomatik çıktıda Claude kaynaklı karar 0")
+        bak(not os.path.exists(os.path.join(hedef, "dukkan_ad_puan.json")), "hedefte dukkan_ad_puan.json yok")
+        oto_say = claude_kaynak_say(teyit, oz)
+        cl_say = claude_kaynak_say(_oku(os.path.join(kl, "dukkanlar_teyit.geojson"))["features"], {})
+        print(f"  kaynak dağılımı otomatik {oto_say} · Claude'lu (negatif kontrol) {cl_say}")
+        bak(sum(oto_say.values()) == 0, f"otomatik modda Claude kaynaklı karar 0 ({oto_say})")
+        bak(cl_say["claude_offline_ad_puan"] > 0, "negatif kontrol: Claude'lu hatta ad puanı var (ölçü duyarlı)")
+        kod, cikti = _calistir("dukkan_model.py", hedef, onb, arg=["puanla"])
+        bak(kod != 0 and "claude_offline" in cikti and not os.path.exists(os.path.join(hedef, "dukkan_ad_puan.json")),
+            "dukkan_model puanla otomatik klasörü reddeder")
+        with open(os.path.join(hedef, "dukkan_ad_puan.json"), "w", encoding="utf-8") as f:   # eski çalıştırma kalıntısı
+            json.dump({"puan": {}}, f)
         for a in (f"{os.path.basename(hedef)}_envanter.xlsx", f"{os.path.basename(hedef)}_envanter.gpkg",
                   "nesneler_zengin.geojson", "otomatik_kayit.json", "calisma_gecmisi.json"):
             bak(os.path.exists(os.path.join(hedef, a)), f"çıktı var: {a}")
@@ -188,6 +216,7 @@ def uctan_uca():
         bak(oz2["olasi_mukerrer_cift"] > 0 and oz2["tam"] == oz["tam"], "olası mükerrer işaretlendi, birleştirilmedi")
         bak(os.path.isdir(os.path.join(hedef, "_onceki")), "önceki çıktılar _onceki/ altına taşındı (silinmedi)")
         bak(_sha_klasor(kl) == once, "kaynak klasör hâlâ aynı")
+        bak(not os.path.exists(os.path.join(hedef, "dukkan_ad_puan.json")), "hedefteki eski ad puanı kalıntısı silindi")
         print("== aynı girdiyle tekrar: kapı açık, sayı aynı")
         kod, cikti = _calistir("otomatik_mod.py", kl, onb, {"OTOMATIK_MOD_MODEL": my}, arg=["--kuru"])
         bak(kod == 0 and "girdi imzası AYNI" in cikti, "aynı imza tanındı, engel yok")

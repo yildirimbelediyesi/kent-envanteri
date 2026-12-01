@@ -27,6 +27,18 @@ MK = os.path.join(_KOKIN, "_modeller", "siniflandirici")
 MODEL_YOL = os.path.join(MK, "dukkan_ad.joblib")
 PUAN_YOL = os.path.join(d.KLASOR, "dukkan_ad_puan.json")
 YAKIN_M = 60.0
+# KAPALI DEVRE (2026-12-01, Aşama A bulgusu A4-1): etiketler Claude kararından (claude_karar.json + Claude'lu son
+# liste) gelir -> bu model ve çıktısı (dukkan_ad_puan.json) "legacy_claude"dır. Claude'lu hatta kontrol SIRASI için
+# okunur; Claude'suz/otomatik karara GİRMEZ (otomatik_mod.CLAUDE_SIZAN_DOSYALAR). Claude'suz yeniden eğitim yok:
+# kural-kesin türler bu modelin özniteliği (döngüsel etiket) ve adın doğru okunup okunmadığını söylemez; insan altın
+# seti (294 kayıt, 2 dükkân_değil) bağımsız ölçüm kümesidir, eğitime harcanamaz.
+ETIKET_KAYNAK = "claude_offline"
+LEGACY_CLAUDE = True
+OTOMATIK_EK = "_otomatik"
+
+
+def _otomatik_klasor_mu():
+    return os.path.normcase(os.path.abspath(d.KLASOR)).rstrip("\\/").endswith(OTOMATIK_EK)
 
 
 def _ad(x):
@@ -67,7 +79,8 @@ def kayitlar():
 
 
 def etiketler():
-    """{anahtar: 0/1} yalnız Claude'un karar verdiği ya da son listede kanıt olan adlar."""
+    """{anahtar: 0/1} yalnız Claude'un karar verdiği ya da son listede kanıt olan adlar.
+    KAYNAK: ETIKET_KAYNAK ("claude_offline") — kapalı devre etiket; otomatik/Claude'suz karar için kullanılmaz."""
     karar = d._oku_json(os.path.join(d.KLASOR, "claude_karar.json"))
     dk = d._oku_json(os.path.join(d.KLASOR, "dukkanlar_teyit.geojson"))["features"]
     okuma = d._oku_json(d.OKUMA_YOL)
@@ -188,6 +201,8 @@ def egit():
     import joblib
     import numpy as np
     from sklearn.metrics import roc_auc_score
+    if _otomatik_klasor_mu():
+        raise SystemExit("dukkan_model: Claude etiketli (claude_offline) model otomatik mod klasöründe eğitilmez")
     R = kayitlar()
     et = etiketler()
     test_dizi = set(d._oku_json(os.path.join(MK, "veri.json")).get("test_dizi", []))
@@ -226,10 +241,12 @@ def egit():
              "supheli": int((~(ak | ar)).sum()),
              "eski_kural_dogruluk": round(float((kural == yt).mean()), 3),
              "eski_kural_kabul_edilenlerde_dogru": round(float(yt[kural == 1].mean()), 3),
-             "model_dogruluk_0.5": round(float(((p >= 0.5) == yt).mean()), 3)}
+             "model_dogruluk_0.5": round(float(((p >= 0.5) == yt).mean()), 3),
+             "etiket_kaynak": ETIKET_KAYNAK, "legacy_claude": LEGACY_CLAUDE}
     print(json.dumps(rapor, ensure_ascii=False, indent=1))
     son = Model(C, gor).fit(L, img, y)
-    joblib.dump({"model": son, "kabul": kabul, "ret": ret}, MODEL_YOL)
+    joblib.dump({"model": son, "kabul": kabul, "ret": ret, "etiket_kaynak": ETIKET_KAYNAK,
+                 "legacy_claude": LEGACY_CLAUDE}, MODEL_YOL)
     r0 = d._oku_json(os.path.join(MK, "rapor.json"))
     r0["dukkan_ad"] = rapor
     with open(os.path.join(MK, "rapor.json"), "w", encoding="utf-8") as f:
@@ -241,10 +258,14 @@ def egit():
 
 def puanla():
     import joblib
+    if _otomatik_klasor_mu():
+        raise SystemExit("dukkan_model: Claude etiketli (claude_offline) model otomatik mod klasörünü puanlamaz")
     m = joblib.load(MODEL_YOL)
     R = kayitlar()
     p = m["model"].proba(R, _goruntu([r["kirp"] for r in R]))
+    # eski joblib'lerde alan yok: hepsi Claude etiketlidir (legacy_claude)
     out = {"esik": {"kabul": m["kabul"], "ret": m["ret"]},
+           "kaynak": m.get("etiket_kaynak", ETIKET_KAYNAK), "legacy_claude": m.get("legacy_claude", LEGACY_CLAUDE),
            "puan": {r["anahtar"]: round(float(pp), 4) for r, pp in zip(R, p)}}
     with open(PUAN_YOL, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False)
