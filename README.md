@@ -280,6 +280,10 @@ python tests\otomatik_mod_test.py
 - Otomatik kova listesi 804 kayıt, Claude'lu liste 495. Fark çoğunlukla Claude'un sildiği adaylardan gelir:
   311 kayıt, %39 [35-42]. Bu oran yanlı referansa göre ölçüldü.
 - İnsan referansı yalnız `_egitim\elle_etiket_a.json` dosyasıdır: 120 Mapillary kova noktası.
+  - Köken (K5, 2026-12-01, rapor `_egitim\kova_etiket_provenance_20261201.md`): **doğrulanamadı.** Etiketler
+    `elle_etiket.py --kural-a` adlı yerel arayüzle (8001) tek tek yazılmış. Bu arayüz gizli sınıfı göstermez.
+    Etiketler gizli sınıfın kopyası değildir: 106/117 uyum. Ama yazar ya da zaman kaydı yok, `_egitim/` git dışında.
+    Bu yüzden "insan" bilgisi varsayımdır.
   - Hattın gördüğü gerçek kovaların tamamı otomatik çıktıda kalır: 75/75.
   - İnsanın "kova değil" dediği ve hattın gördüğü noktaların 12/17'si otomatik çıktıda kalır. Claude'lu listede bu sayı 4/17.
 - Kova güveni varsayılan olarak ikilidir. Qwen "kova" dediyse yüksek, "göremiyorum" ya da sorulmadıysa düşük.
