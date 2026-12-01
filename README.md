@@ -98,7 +98,12 @@ python envanter_cikti.py --kuru            # kapıyı sına, hiçbir şey yazma 
 python envanter_cikti.py                   # kapı açıksa PostGIS → Excel/GPKG (önce: pg baslat)
 python envanter_cikti.py --kapi-gec="neden"   # yalnız sayı korumasını bilerek geç (neden geçmişe yazılır)
 python kapi_test.py                        # kapıların kendisini bilerek tetikleyen sınama (22/22)
+python postgis_migrate.py                  # PostGIS şemasını kur/güncelle (idempotent; --durum yalnız okur)
 ```
+PostGIS şeması (2026-12-01, K6): tablo/sütun/tetikleyici komutları yalnız `postgis_migrate.py`'dedir.
+`postgis_aktar` bağlanırken şemayı değiştirmez, yalnız okur. Gerekli sütun ya da `elle_duzeltme` tetikleyicisi
+eksikse durur ve `python postgis_migrate.py` ister. Mevcut veritabanında bir kez çalıştırın: şema aynıdır, yalnız
+`sema_surum` kaydı eklenir.
 Kapı üç sırayla denetler:
 1. `ad_duzeltme_test`: her test geçmeli.
 2. `envanter_kontrol`: FAIL olmamalı.
