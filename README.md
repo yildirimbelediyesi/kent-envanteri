@@ -109,7 +109,9 @@ eksikse durur ve `python postgis_migrate.py` ister. Mevcut veritabanında bir ke
 `sema_surum` kaydı eklenir.
 Önce kuru çalıştırma: `python postgis_migrate.py --kuru` salt okur oturumla göç hedefine göre eksik/fazla tablo,
 sütun, tetikleyici ve sürüm kaydını listeler; hiçbir şey yazmaz. 2026-12-01 ölçümü: tek fark eksik `sema_surum` tablosu
-(sürüm kaydı yok); sütun ve tetikleyici farkı 0. Gerçek göç kullanıcı onayı bekliyor.
+(sürüm kaydı yok); sütun ve tetikleyici farkı 0. Gerçek göç 2026-12-01'de kullanıcı onayıyla uygulandı
+(sha `ba82815a5bc0`): ardından `--kuru` fark 0, ikinci çağrı `guncel`. Veri satır sayıları, tetikleyiciler ve
+`elle_kaydet` gövdesi önce/sonra aynı; yalnız `sema_surum` (1 satır) eklendi.
 Kapı üç sırayla denetler:
 1. `ad_duzeltme_test`: her test geçmeli.
 2. `envanter_kontrol`: FAIL olmamalı.
