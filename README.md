@@ -69,7 +69,9 @@ python karar_deposu.py yaz girdi.json --kaynak=ADIM [--dosya=claude_tur.json] [-
 ```
 Yazıcı şunları yapar:
 - biçimi denetler (her kayıtta tek karar ve bir neden),
-- yazmadan önce yedek alır (`_karar_yedek/`),
+- yazmadan önce yedek alır (`_karar_yedek/`; `YEDEK_KOK` ortam/.env değişkeni tanımlıysa `<YEDEK_KOK>/karar/...`
+  altına — ikinci disk için; yedek projeyle aynı diskteyse uyarı basılır. Web yedeği de `<YEDEK_KOK>/web/`.
+  Durum: `python yedek_kok.py`),
 - her değişikliği eski değeriyle birlikte `karar_gunluk.jsonl` dosyasına kaydeder.
 
 Eski bir kararla çelişen yeni bir karar **yazılmaz**, `korundu` olarak raporlanır. Bilerek değiştirmek için

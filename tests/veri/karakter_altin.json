@@ -350,6 +350,7 @@
    "timezone": "dis:type",
    "unicodedata": "modul",
    "vendor": "islev(request: starlette.requests.Request, yol: str)",
+   "yedek_kok": "modul",
    "yol": "islev(request: starlette.requests.Request)",
    "yol_hasar": "islev(request: starlette.requests.Request)"
   },

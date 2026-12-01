@@ -22,7 +22,8 @@ LISTE = [("içe aktarma", os.path.join(TESTLER, "import_test.py")),
          ("otomatik mod", os.path.join(TESTLER, "otomatik_mod_test.py")),
          ("web (canlıya yazmaz/güvenlik)", os.path.join(TESTLER, "web_test.py")),
          ("kapı boş girdi", os.path.join(TESTLER, "kapi_bos_test.py")),
-         ("karar kesinti/kurtarma", os.path.join(TESTLER, "karar_kurtar_test.py"))]
+         ("karar kesinti/kurtarma", os.path.join(TESTLER, "karar_kurtar_test.py")),
+         ("yedek kökü (K4)", os.path.join(TESTLER, "yedek_kok_test.py"))]
 
 
 # kapi_test.py kapıyı sınarken canlı klasördeki bu iki rapor dosyasını (sahte senaryo sayılarıyla) yeniden yazar;
@@ -34,6 +35,7 @@ def main():
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     env.pop("OTOMATIK_MOD", None)  # otomatik mod yalnız kendi testinde açılır
     env.pop("OTOMATIK_SUZME", None)  # gölge katman testlerde hep kapalı: hat çıktısı Claude tabanlı haliyle sınanır
+    env["YEDEK_KOK"] = ""            # K4: testlerin yedeği kullanıcının ikinci diskine gitmesin (boş = varsayılan yerler)
     sys.path.insert(0, KOK)
     import ilce_ayar
     yedek = {}

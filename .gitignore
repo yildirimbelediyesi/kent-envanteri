@@ -6,6 +6,9 @@ KEOS_ATLAS_API_NOTLARI.md
 __pycache__/
 *.pyc
 *yedek*
+# K4 (2026-12-01): yedek YOLU kodu ve testi izlenir (yedek verisi değil)
+!/yedek_kok.py
+!/tests/yedek_kok_test.py
 _arsiv/
 _canli/yildirim_v2/_arsiv_yedek/
 _canli/yildirim_v2/_karar_yedek/

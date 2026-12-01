@@ -47,6 +47,7 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 | `cikti_kapisi.py` | Çıktı kapısı (regresyon testi + denetim FAIL + sayı koruma) |
 | `karar_deposu.py` | `claude_*.json` / `kova_karar.json` için tek güvenli yazıcı (elle de çalışır) |
 | `postgis_aktar.py` | PostGIS yazımı (`envanter_cikti` ve `kapi_test` içe aktarır) |
+| `yedek_kok.py` | Yedek yollarının tek kaynağı (2026-12-01, K4): `karar_deposu` (karar yedekleri) ve `web_app` (PostGIS web yedeği) içe aktarır. `YEDEK_KOK` (ortam ya da `.env`) tanımsızsa eski yerler; tanımlıysa `<kök>/karar/...` ve `<kök>/web/`. Yedek projeyle aynı diskteyse stderr uyarısı. `python yedek_kok.py` durum gösterir |
 | `ad_duzeltme_test.py` | Ad düzeltme regresyonu; kapı içinde ve `tests\hepsi.py`'de koşar |
 | `yan_dukkan.py` | Yan yana dükkân kaybı denetimi |
 | `dukkan_ad.py`, `dukkan_tekil.py`, `okuma_v2.py` | `dukkan_oku`'dan ayrılmış ad kuralları / tekilleştirme / okuma v2 |

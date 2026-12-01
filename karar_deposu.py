@@ -4,7 +4,7 @@
 #   kova: python karar_deposu.py yaz girdi.json --kaynak=AD --dosya=kova_karar.json   ({"kirp/X.jpg": {"sil": true, "neden": ".."}})
 # Neden: elle/betikle yazılan kararlar birbirini sessizce ezdi (d8_uygula: aynı kırpıntıyı paylaşan #104/#132,
 # 5 eski doğru karar ezildi; yanlış bir karar testleri bozdu). Kurallar:
-#   1. Her yazım önce yedek alır (<ilçe>/_karar_yedek/, son 40 tutulur) ve günlüğe yazar (<ilçe>/karar_gunluk.jsonl).
+#   1. Her yazım önce yedek alır (<ilçe>/_karar_yedek/ ya da YEDEK_KOK tanımlıysa orası — yedek_kok.py; son 40 tutulur) ve günlüğe yazar (<ilçe>/karar_gunluk.jsonl).
 #   2. Var olan bir kararı DEĞİŞTİRMEK açık izin ister (ustune_yaz=True ya da anahtar kümesi); yoksa eski korunur
 #      ve 'korundu' olarak raporlanır. Yalnız 'neden' farkı değişiklik sayılmaz.
 #   3. Aynı toplu yazımda aynı anahtara farklı karar giderse (ortak kırpıntı) HİÇBİR ŞEY yazılmaz (KararCakisma).
@@ -30,6 +30,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dukkan_oku as d  # noqa: E402
+import yedek_kok  # noqa: E402  (2026-12-01, K4: yedek yolu tek noktadan; YEDEK_KOK tanımsızsa <ilçe>/_karar_yedek)
 
 KARAR, TUR = "claude_karar.json", "claude_tur.json"
 # 2026-11-25 (Opus): kova kararları da bu yazıcıdan geçer (eskiden kontrol_sayfa.py doğrudan yazıyordu: yedeksiz,
@@ -173,12 +174,18 @@ class _Kilit:
             pass
 
 
+def yedek_klasoru():
+    """Karar yedeklerinin klasörü (yedek_kok.py; varsayılan <ilçe>/_karar_yedek = eski davranış)."""
+    return yedek_kok.karar_yedek_klasoru(d.KLASOR)
+
+
 def yedekle(dosya):
     kaynak = _yol(dosya)
     if not os.path.exists(kaynak):
         return None
-    kl = _yol(YEDEK_KLASOR)
+    kl = yedek_klasoru()
     os.makedirs(kl, exist_ok=True)
+    yedek_kok.uyar(kl)
     kok = os.path.splitext(dosya)[0]
     hedef = os.path.join(kl, f"{kok}.{datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.json")
     shutil.copy2(kaynak, hedef)

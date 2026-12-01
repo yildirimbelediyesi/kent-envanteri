@@ -154,7 +154,7 @@ def tamam_oncesi(asil):
 def geri_testleri():
     print("— geri yükleme biçim denetimi")
     yol = kd._yol(kd.KARAR)
-    yedekler = sorted(glob.glob(os.path.join(kd._yol(kd.YEDEK_KLASOR), "claude_karar.*.json")))
+    yedekler = sorted(glob.glob(os.path.join(kd.yedek_klasoru(), "claude_karar.*.json")))
     kaynak = yedekler[0]
     kd.geri_yukle(kaynak)
     with open(kaynak, "rb") as a, open(yol, "rb") as b:

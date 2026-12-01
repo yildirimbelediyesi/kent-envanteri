@@ -58,7 +58,9 @@ MAHALLE_YOL = os.path.join(ONBELLEK_KLASOR, "osm_mahalleler.json")
 ONIZLEME_KLASOR = os.path.join(_KOKIN, "_web_onbellek", "onizleme")   # WebP küçük resimler (silinebilir)
 # 2026-12-01 (A1-1): web'in PostGIS yedeği TÜREV klasöre yazılır, canlı _canli/<ad>/ klasörüne değil. Canlı dosyalara
 # yazan tek yol karar_deposu / envanter_cikti (kapılı) hattıdır; web okuması canlı SHA256'yı değiştirmez.
-YEDEK_KLASOR = os.path.join(_KOKIN, "_web_onbellek", "yedek")         # <ad>/nesneler_zengin.geojson (+ .sha256)
+# 2026-12-01 (K4): yol yedek_kok.py'den (YEDEK_KOK tanımsızsa _web_onbellek/yedek = eski davranış; tanımlıysa <kök>/web).
+import yedek_kok  # noqa: E402
+YEDEK_KLASOR = yedek_kok.web_yedek_klasoru()                          # <ad>/nesneler_zengin.geojson (+ .sha256)
 ONIZLEME_GENISLIK = {240, 400, 800}
 ILCE_AD = "Yıldırım"
 
@@ -365,6 +367,7 @@ def _yedek_yaz(ad, kayitlar, imza, veri_tarihi):
             if meta.get("imza") == imza:
                 return
         os.makedirs(os.path.dirname(yol), exist_ok=True)
+        yedek_kok.uyar(YEDEK_KLASOR)                      # aynı disk: süreç başına bir kez stderr uyarısı (K4)
         gj = {"type": "FeatureCollection",
               "meta": {"kaynak": "postgis", "imza": imza, "uretim": datetime.now().astimezone().isoformat(timespec="seconds"),
                        "veri_tarihi": veri_tarihi, "uretici": "web_app.py (PostGIS yedeği, türev)"},
