@@ -144,8 +144,8 @@ for ad in ("otomatik_suzme.py", "otomatik_mod.py", "dukkan_tekil.py", "envanter_
         if isinstance(d, ast.FunctionDef) and any(isinstance(c, ast.Call) and getattr(c.func, "attr", getattr(
                 c.func, "id", "")) == "model_yukle" for c in ast.walk(d)):
             cagiran.append(f"{ad}:{d.name}")
-bak(sorted(cagiran) == ["otomatik_mod.py:kanca", "otomatik_suzme.py:tekil_kancasi"],
-    f"model_yukle çağıranları yalnız tekil_kancasi (OTOMATIK_SUZME) ve otomatik_mod.kanca (OTOMATIK_MOD): {cagiran}")
+bak(sorted(cagiran) == ["otomatik_mod.py:model_al", "otomatik_suzme.py:tekil_kancasi"],
+    f"model_yukle çağıranları yalnız tekil_kancasi (OTOMATIK_SUZME) ve otomatik_mod.model_al (legacy reddi): {cagiran}")
 
 if HATA:
     print("FAIL:", len(HATA), "test:", HATA)

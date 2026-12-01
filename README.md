@@ -197,9 +197,15 @@ son listeden gelir.
 - Varsayılan KAPALI kanıtı (`tests\otomatik_suzme_test.py` 20/20):
   - Bayraksız yeni süreçte `otomatik_suzme.acik()` ve `otomatik_mod.acik()` ikisi de False.
   - model.json varken bile `tekil_kancasi` listeyi aynen döndürür.
-  - `model_yukle`'yi yalnız `tekil_kancasi` (OTOMATIK_SUZME) ve `otomatik_mod.kanca` (OTOMATIK_MOD) çağırır.
-- Açık kalan nokta: otomatik mod AÇIKKEN `varlik_guven` bandı bu modelden gelir. Mod kayıt silmez; model yoksa
-  basit puan kullanılır. Kaldırmak ya da tutmak kullanıcı kararıdır.
+  - `model_yukle`'yi yalnız `tekil_kancasi` (OTOMATIK_SUZME) ve `otomatik_mod.model_al` (OTOMATIK_MOD) çağırır.
+- **LEGACY-KARAR (kullanıcı kararı, 2026-12-01): legacy_claude canlı karardan çıkarıldı, dosya duruyor.**
+  - Otomatik mod varsayılan olarak model YÜKLEMEZ; `varlik_guven` bandı `otomatik_suzme.basit_puan` yolundan gelir
+    (`puan_kaynak = basit_puan`). Model tahmini E ve olası mükerrer çift bu yüzden üretilmez (`tahmin_E = null`).
+  - `OTOMATIK_MOD_MODEL` ile açıkça verilen model `legacy_claude` işaretliyse reddedilir (özet `legacy_red`).
+  - Yıldırım otomatik çıktısı (yalnız dağılım; doğruluk ölçülmedi): varlık bandı yüksek/orta/düşük
+    1205/1722/365 -> 1799/1466/27, tam 3292 aynı, puan kaynağı model 3292 -> basit_puan 3292.
+    Basit puan olasılık değildir; "yüksek" sayısının artması doğruluk artışı demek değildir.
+  - Claude'lu canlı hat değişmedi (karakterizasyon fark 0, `_canli\yildirim_v2` SHA256 aynı).
 
 **Komutlar.**
 ```

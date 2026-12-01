@@ -216,7 +216,7 @@ def uctan_uca():
             "Excel sayfaları + 'doğruluğu ölçmez' uyarısı")
         wb.close()
         print("== mod AÇIK, her kaydı RET'e iten model + OTOMATIK_SUZME=1: yine silme yok")
-        sahte = {"surum": 1, "dukkan_mi": {"secim": ["tam"], "tam": {"ozellik": [], "ort": [], "olcek": [],
+        sahte = {"surum": 1, "legacy_claude": False, "dukkan_mi": {"secim": ["tam"], "tam": {"ozellik": [], "ort": [], "olcek": [],
                                                                       "katsayi": [], "sabit": -30.0,
                                                                       "esik": {"ret": 0.05, "kabul": 0.99}}},
                  "birlestir": {"ozellik": [], "ort": [], "olcek": [], "katsayi": [], "sabit": 30.0, "esik": 0.99}}
@@ -237,6 +237,45 @@ def uctan_uca():
         print("== aynı girdiyle tekrar: kapı açık, sayı aynı")
         kod, cikti = _calistir("otomatik_mod.py", kl, onb, {"OTOMATIK_MOD_MODEL": my}, arg=["--kuru"])
         bak(kod == 0 and "girdi imzası AYNI" in cikti, "aynı imza tanındı, engel yok")
+        print("== LEGACY-KARAR: legacy_claude işaretli model açıkça verilse de REDDEDİLİR -> basit puan")
+        ml = os.path.join(tmp, "legacy_model.json")
+        with open(ml, "w", encoding="utf-8") as f:
+            json.dump({**sahte, "legacy_claude": True, "etiket_kaynak": "claude_offline"}, f)
+        kod, cikti = _calistir("otomatik_mod.py", kl, onb, {"OTOMATIK_MOD_MODEL": ml})
+        bak(kod == 0 and "REDDEDİLDİ" in cikti, f"legacy model reddedildi, çıkış 0 (kod {kod})")
+        oz3 = _oku(os.path.join(hedef, "otomatik_ozet.json"))["simdi"]
+        bak(oz3["puan_kaynak"] == {"basit_puan": oz3["tam"]} and oz3["tam"] == oz["tam"],
+            f"legacy model verilince puan kaynağı tamamen basit_puan ({oz3['puan_kaynak']})")
+        bak(oz3["tahmin_E"] is None and oz3["olasi_mukerrer_cift"] == 0, "legacy reddinde model tahmini/çift yok")
+
+
+def legacy_karar():
+    """LEGACY-KARAR (2026-12-01): varsayılan model YOK; gerçek model.json duruyor ve verilse de reddedilir."""
+    print("== LEGACY-KARAR birim")
+    import otomatik_suzme as oto
+    eski = os.environ.pop("OTOMATIK_MOD_MODEL", None)
+    try:
+        bak(om.model_yol() is None and om.model_al() is None and not om.LEGACY_RED,
+            "ortam değişkeni yokken model yolu None, model yüklenmez")
+        if os.path.exists(oto.MODEL_YOL):
+            sha0 = hashlib.sha256(open(oto.MODEL_YOL, "rb").read()).hexdigest()
+            os.environ["OTOMATIK_MOD_MODEL"] = oto.MODEL_YOL
+            bak(om.model_al() is None and om.LEGACY_RED.get("legacy_claude") is True,
+                "gerçek _modeller/otomatik_suzme/model.json verilince reddedildi (legacy_claude)")
+            bak(hashlib.sha256(open(oto.MODEL_YOL, "rb").read()).hexdigest() == sha0, "model.json duruyor, baytları aynı")
+        else:
+            bak(False, "model.json duruyor (silinmedi)")
+    finally:
+        os.environ.pop("OTOMATIK_MOD_MODEL", None)
+        if eski is not None:
+            os.environ["OTOMATIK_MOD_MODEL"] = eski
+    oz = os.path.join(CANLI_OTO, "otomatik_ozet.json")
+    if os.path.exists(oz):
+        pk = _oku(oz)["simdi"].get("puan_kaynak") or {}
+        print(f"  canlı otomatik puan_kaynak {pk}")
+        bak(sum(v for k, v in pk.items() if k != "basit_puan") == 0 and "legacy_claude" not in json.dumps(pk),
+            "canlı otomatik çıktıda varlık bandı kaynağı legacy_claude/model sayısı 0")
+        bak(pk.get("basit_puan", 0) > 0, f"canlı otomatik çıktıda basit puan yolu > 0 ({pk.get('basit_puan', 0)})")
 
 
 CANLI_OTO = os.path.join(KOK, "_canli", "yildirim_v2_otomatik")
@@ -342,6 +381,7 @@ def main():
     birim()
     canli_k7()
     canli_cikti_k7()
+    legacy_karar()
     uctan_uca()
     print(f"\n{'HEPSİ GEÇTİ' if not HATA else f'{len(HATA)} KALDI: ' + '; '.join(HATA)}")
     return 1 if HATA else 0

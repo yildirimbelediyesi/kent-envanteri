@@ -7,8 +7,9 @@ Hat Claude'suz ve insansız uçtan uca çalışır; HİÇBİR adımda Claude/ins
 
 KARAR (C, A üzerine): otomatik modda kayıt SİLİNMEZ, birleştirilmez. Tam liste + türetilmiş "Yüksek güven" süzgeci
 + ayrı "Dükkân dışı" katmanı (kuralın dükkân değil dediği tabelalar atılmaz, ayrı katmana gider). Her kayıtta üç güven:
-  varlik_guven  : gerçek dükkân mı? otomatik_suzme modeli (Claude kararlarından damıtılmış lojistik) p>=0.5 yüksek,
-                  p<=alt modelin ret eşiği düşük; model yoksa basit_puan (açıklanabilir sinyal toplamı, 0.7/0.3).
+  varlik_guven  : gerçek dükkân mı? basit_puan (açıklanabilir sinyal toplamı; >=0.7 yüksek, <=0.3 düşük). LEGACY-KARAR
+                  (2026-12-01): legacy_claude otomatik_suzme modeli (Claude kararlarından damıtılmış) artık kullanılmaz;
+                  dosya durur. Yalnız OTOMATIK_MOD_MODEL ile verilen, legacy_claude İŞARETSİZ model p>=0.5 / ret eşiği.
   ad_guven      : ikinci bağımsız okuyucu farklı okudu -> düşük; aynı + bayraksız -> yüksek; aynı + bayrak (kesik,
                   okuma farkı, ayırt edici kelime yok) -> orta; ikinci okuma yoksa orta/düşük.
   tur_guven     : kural -> yüksek; görüntü (30B iki istem uyuştu) -> orta; belirsiz -> düşük.
@@ -291,8 +292,26 @@ PUAN, CIFT, TEKIL = {}, [], {}
 
 
 def model_yol():
+    """LEGACY-KARAR (2026-12-01, kullanıcı): varsayılan model YOK -> varlık bandı basit puandan. _modeller/otomatik_suzme/
+    model.json (legacy_claude) SİLİNMEDİ ama otomatik modda okunmaz. Yalnız OTOMATIK_MOD_MODEL açıkça verilirse o dosya
+    denenir; o da legacy_claude işaretliyse reddedilir (kanca)."""
+    return os.environ.get("OTOMATIK_MOD_MODEL") or None
+
+
+LEGACY_RED = {}      # reddedilen modelin meta'sı (rapora); boşsa model hiç istenmedi
+
+
+def model_al():
+    """-> izinli model dict ya da None. legacy_claude=True (Claude etiketinden damıtılmış) model canlı karara GİRMEZ."""
     import otomatik_suzme as os_
-    return os.environ.get("OTOMATIK_MOD_MODEL") or os_.MODEL_YOL
+    LEGACY_RED.clear()
+    yol = model_yol()
+    model = os_.model_yukle(yol) if yol else None
+    if model and model.get("legacy_claude"):
+        LEGACY_RED.update({"yol": yol, **{k: model.get(k) for k in ("tarih", "etiket_kaynak", "legacy_claude")}})
+        print(f"otomatik mod: legacy_claude modeli REDDEDİLDİ ({yol}); varlık bandı basit puandan")
+        return None
+    return model
 
 
 def kanca(birlesik, kayit, karar, goz):
@@ -301,7 +320,7 @@ def kanca(birlesik, kayit, karar, goz):
     import otomatik_suzme as os_
     PUAN.clear()
     CIFT.clear()
-    model = os_.model_yukle(model_yol())
+    model = model_al()
     baglam = os_.baglam_yukle(d.KLASOR)
     kd = {}
     for r in kayit:
@@ -362,9 +381,10 @@ def kanca(birlesik, kayit, karar, goz):
         b.pop("_yer", None)
     TEKIL.update({"okuma": len(kayit), "tekil": len(birlesik),
                   "model": {k: model.get(k) for k in ("surum", "tarih", "veri_sha256", "etiket_kaynak",
-                                                       "legacy_claude")} if model else None})
+                                                       "legacy_claude")} if model else None,
+                  "legacy_red": dict(LEGACY_RED) or None})
     print(f"otomatik mod puanlama: {len(birlesik)} kayıt (silinen 0), olası mükerrer çift {len(CIFT)}, "
-          f"{'model (legacy_claude: Claude etiketinden damıtılmış)' if model else 'MODEL YOK -> basit puan'}")
+          f"{'model' if model else 'MODEL YOK -> basit puan (legacy_claude canlı karardan çıkarıldı)'}")
     return birlesik
 
 
@@ -669,20 +689,22 @@ def main(argv=None):
     except Exception as e:  # noqa: BLE001
         bilgi.append(f"ad regresyon seti ölçülemedi: {e}")
     if not TEKIL.get("model"):
-        uyari.append("otomatik_suzme modeli yok: varlık güveni BASİT PUAN ile (açıklanabilir sinyal toplamı)")
+        bilgi.append("varlık güveni BASİT PUAN ile (açıklanabilir sinyal toplamı); legacy_claude modeli canlı karardan "
+                     "çıkarıldı (LEGACY-KARAR 2026-12-01), dosya duruyor"
+                     + (f"; reddedilen: {TEKIL['legacy_red']['yol']}" if TEKIL.get("legacy_red") else ""))
     tel = sum("ad_telefon_maskeli" in r["bayrak"] for r in tam + disi)
     if tel:
         uyari.append(f"adda telefon benzeri dizi maskelendi: {tel} kayıt")
     # sayılar
     p = {r["kayit_id"]: r["varlik_puan"] for r in tam if r.get("varlik_puan") is not None}
     girdi_imza = hashlib.sha256(json.dumps({"surum": SURUM, "girdi": imza, "model": (
-        _sha(model_yol()) if os.path.exists(model_yol()) else None)}, sort_keys=True).encode()).hexdigest()
+        _sha(model_yol()) if TEKIL.get("model") and model_yol() and os.path.exists(model_yol()) else None)}, sort_keys=True).encode()).hexdigest()
     bant = {k: dict(Counter(r[k] for r in tam)) for k in ("varlik_guven", "ad_guven", "tur_guven")}
     simdi = {"tam": len(tam), "disi": len(disi), "kova": len(kova),
              "yuksek": sum(r["varlik_guven"] == "yuksek" for r in tam), "bant": bant,
              "tur": dict(Counter(r["tur"] for r in tam)), "disi_tur": dict(Counter(r["tur"] for r in disi)),
              "kova_bant": dict(Counter(r["guven_bant"] for r in kova)),
-             "tahmin_E": sayi_tahmini(p, CIFT), "olasi_mukerrer_cift": len(CIFT),
+             "tahmin_E": sayi_tahmini(p, CIFT) if TEKIL.get("model") else None, "olasi_mukerrer_cift": len(CIFT),
              "okuma": TEKIL.get("okuma"), "tekil": TEKIL.get("tekil"), "girdi_imza": girdi_imza,
              "puan_kaynak": dict(Counter(r["puan_kaynak"] for r in tam))}
     gecmis_yol = os.path.join(hedef, "calisma_gecmisi.json")
@@ -698,7 +720,8 @@ def main(argv=None):
                   ("  ad güveni yüksek / orta / düşük", " / ".join(str(bant["ad_guven"].get(b, 0)) for b in BANT)),
                   ("  tür güveni yüksek / orta / düşük", " / ".join(str(bant["tur_guven"].get(b, 0)) for b in BANT)),
                   ("Yüksek güven listesi (süzgeç, silme değil)", simdi["yuksek"]),
-                  ("Model tahmini E (Σp − olası mükerrer; Claude listesine kalibre, doğruluk değil)", simdi["tahmin_E"]),
+                  ("Model tahmini E (Σp − olası mükerrer; doğruluk değil)",
+                   simdi["tahmin_E"] if simdi["tahmin_E"] is not None else "yok (model kapalı; basit puan olasılık değil)"),
                   ("Olası mükerrer çift (p≥0.5, birleştirilmedi)", len(CIFT)),
                   ("Dükkân dışı katman (kural; atılmadı)", len(disi)), ("Kova", len(kova)),
                   ("Okunan okuma -> tekil kayıt", f"{TEKIL.get('okuma')} -> {TEKIL.get('tekil')}"),
