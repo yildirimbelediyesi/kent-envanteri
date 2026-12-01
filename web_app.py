@@ -29,6 +29,8 @@
 # veri değişince imza değişir, önbellek kendiliğinden yenilenir. Dosya kaynakları mtime anahtarlıdır.
 # Güvenlik: yalnız 127.0.0.1/localhost Host başlığı (DNS rebinding), CSP + nosniff + Referrer-Policy, dosya
 # uçlarında katı ad deseni + klasör içi doğrulama, tüm SQL parametreli/sabit, CSV formül enjeksiyonu kaçışı.
+# 2026-12-01 (A3): başlıklar en dış ASGI katmanında (geçersiz Host 400 dahil); CSV kaçışı | % baştaki boşluk
+# ve tam genişlik (＝ NFKC) kapsar. Sınamalar: tests/web_test.py (CSV, Host, CSP, SQL AST, yol geçişi, XSS).
 
 import contextlib
 import csv
@@ -39,11 +41,13 @@ import os
 import queue
 import re
 import threading
+import unicodedata
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
+from starlette.datastructures import MutableHeaders
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 _KOKIN = os.path.dirname(os.path.abspath(__file__))
@@ -83,17 +87,32 @@ GUVENLIK_BASLIK = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "stri
 app = FastAPI(title="Yıldırım Kent Envanteri", docs_url=None, redoc_url=None, openapi_url=None)
 
 
-@app.middleware("http")
-async def _guvenlik(request: Request, call_next):
-    yanit = await call_next(request)
-    for k, v in GUVENLIK_BASLIK.items():
-        yanit.headers.setdefault(k, v)
-    return yanit
+class _GuvenlikBaslik:
+    """Güvenlik başlıkları EN DIŞ katmanda (2026-12-01, A3-2): geçersiz Host (TrustedHost 400), 404/500 dahil HER yanıta
+    eklenir. Önceki @app.middleware("http") TrustedHost'un içinde kaldığı için 400 yanıtında başlık yoktu."""
+
+    def __init__(self, uyg):
+        self.uyg = uyg
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.uyg(scope, receive, send)
+
+        async def gonder(mesaj):
+            if mesaj["type"] == "http.response.start":
+                mesaj.setdefault("headers", [])
+                h = MutableHeaders(scope=mesaj)
+                for k, v in GUVENLIK_BASLIK.items():
+                    if k not in h:
+                        h[k] = v
+            await send(mesaj)
+        await self.uyg(scope, receive, gonder)
 
 
+IZINLI_HOST = ["127.0.0.1", "localhost"] + [h for h in os.getenv("WEB_IZINLI_HOST", "").split(",") if h]
 app.add_middleware(GZipMiddleware, minimum_size=1000)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"] +
-                   [h for h in os.getenv("WEB_IZINLI_HOST", "").split(",") if h])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=IZINLI_HOST)
+app.add_middleware(_GuvenlikBaslik)                  # son eklenen = en dış
 
 
 # ─── yardımcılar ─────────────────────────────────────────────────────────────
@@ -691,9 +710,20 @@ def isletmeler(tur: str = "", mahalle: str = "", q: str = "", ad: str = PG_CALIS
     return {"isletmeler": satir, "tur_sayim": sayim, "uyari": "kullanımdışı: /api/noktalar kullanın"}
 
 
+_FORMUL_BAS = ("=", "+", "-", "@", "|", "%")
+_BOSLUK = " \t\r\n 　"
+
+
 def _hucre(v):
-    """CSV/Excel formül enjeksiyonu: =, +, -, @, sekme, CR ile başlayan metin formül olarak çalışmasın."""
-    return "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
+    """CSV/Excel formül enjeksiyonu: =, +, -, @, | (DDE), % ve sekme/CR/LF ile başlayan metin formül olarak çalışmasın.
+    2026-12-01 (A3-1): baştaki boşluklar atlanarak bakılır (" =1+1"), tam genişlik/uyumluluk biçimleri NFKC ile
+    katlanır ("＝1+1", "＋", "＠", "｜", "％"). Kaçış: başa tek tırnak; özgün metin değişmez."""
+    if not isinstance(v, str) or not v:
+        return v
+    if v[:1] in ("\t", "\r", "\n"):
+        return "'" + v
+    bas = unicodedata.normalize("NFKC", v.lstrip(_BOSLUK)[:4]).lstrip(_BOSLUK)[:1]
+    return "'" + v if bas in _FORMUL_BAS else v
 
 
 @app.get("/api/isletmeler.csv")
