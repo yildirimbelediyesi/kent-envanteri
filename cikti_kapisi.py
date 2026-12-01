@@ -11,6 +11,10 @@
 #      --kapi-gec="neden" (yalnız 3. adımı geçer; neden geçmişe yazılır).
 #      3b (2026-11-25): yan dükkân kaybı / kesik komşu ad adayı (envanter_kontrol D14/D15, yan_dukkan.py) son
 #      yayımlanan çalıştırmada yoksa YENİ sayılır ve kapı kapanır (aynı --kapi-gec ile geçilir).
+#   Boş girdi (2026-12-01, A2-3): regresyon kümesi 0/0, yayımlanacak dükkân 0 ya da envanter_kontrol sonucu
+#      PASS/WARN dışı ise kapı KAPALI (belirsiz = açık değil). --kapi-gec bunları geçmez; boş neden ("--kapi-gec=")
+#      bayrak yok sayılır (kapi_gec_nedeni). sayi=False yalnız sayi_kapali_neden ile (yoksa ValueError).
+#      Testler: tests/kapi_bos_test.py
 #   python envanter_cikti.py --kuru      kapıyı çalıştır, hiçbir şey yazma (0: açık, 2: kapalı)
 import datetime
 import json
@@ -87,34 +91,64 @@ def yan_ozet(kayip, kesik):
             + [{"ad": f"{k['ad']} <- {k['tam_okuma']}", "anahtar": ["kesik:" + k["anahtar"]]} for k in kesik or []])
 
 
-def denetle(dukkan, kova, hat_dukkan=None, sayi=True):
+def kapi_gec_nedeni(argv=None):
+    """--kapi-gec="neden" bayrağı (2026-12-01, A2-1 belgelendi):
+    - YALNIZ 3. adımı (sayı koruma + 3b yan dükkân) geçer; regresyon (1), öz denetim FAIL (2) ve boş girdi
+      engellerini GEÇMEZ.
+    - Neden metni zorunlu: boş ya da yalnız boşluk ise bayrak YOK sayılır (kapı kapalı kalır).
+    - Kullanılırsa kapi_rapor.json 'kapi_gec' alanına ve (kaydet ile) calisma_gecmisi.json'a yazılır.
+    - Kaynak: sys.argv (envanter_cikti.py / postgis_aktar.py komut satırı); argv verilirse o kullanılır."""
+    gec = next((a.split("=", 1)[1] for a in (sys.argv if argv is None else argv) if a.startswith("--kapi-gec=")), None)
+    return gec.strip() if gec and gec.strip() else None
+
+
+def denetle(dukkan, kova, hat_dukkan=None, sayi=True, sayi_kapali_neden=None):
     """dukkan/kova: yayımlanacak kayıtlar (PostGIS'ten okunmuş olabilir). hat_dukkan: regresyon testinin ölçtüğü hat
-    kayıtları (envanter_cikti.kayitlar; verilmezse dukkan). -> (acik, rapor)"""
+    kayıtları (envanter_cikti.kayitlar; verilmezse dukkan). -> (acik, rapor)
+    2026-12-01 (A2-2/A2-3):
+    - Boş girdi KAPALI: regresyon kümesi boş (0/0 = belirsiz, geçti sayılmaz) ya da yayımlanacak dükkân 0 ise engel.
+    - envanter_kontrol PASS/WARN dışında bir şey döndürürse (None vb.) engel (yalnız tam "FAIL" değil).
+    - sayi=False (sayı denetimini kapatma) yalnız açık gerekçeyle: sayi_kapali_neden boşsa ValueError; gerekçe
+      rapora ('sayi_kapali') ve bilgiye yazılır, sessizce düşmez.
+    - yan dükkân denetimi çalışmadıysa (SON_YAN boş) bilgiye yazılır."""
+    if not sayi and not (isinstance(sayi_kapali_neden, str) and sayi_kapali_neden.strip()):
+        raise ValueError("denetle(sayi=False) açık gerekçe ister: sayi_kapali_neden='...'")
     import ad_duzeltme_test as adt
     import envanter_kontrol as ek
     rapor = {"zaman": datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%S"), "engel": [], "bilgi": []}
+    if not dukkan:
+        rapor["engel"].append("boş girdi: yayımlanacak dükkân 0 (kapı boş girdide açılmaz)")
     print("\n=== ÇIKTI KAPISI 1/3: regresyon seti (ad_duzeltme_test) ===")
     gecen, toplam = adt.olc(hat_dukkan if hat_dukkan is not None else dukkan)
-    if gecen != toplam:
+    if not toplam:
+        rapor["engel"].append("regresyon kümesi boş (0/0): sonuç belirsiz, geçti sayılmaz")
+    elif gecen != toplam:
         rapor["engel"].append(f"regresyon testi {gecen}/{toplam}: kalan testler yukarıda (KALDI)")
     print("\n=== ÇIKTI KAPISI 2/3: öz denetim (envanter_kontrol) ===")
     genel = ek.main()
     if genel == "FAIL":
         rapor["engel"].append("envanter_kontrol FAIL (denetim.json)")
+    elif genel not in ("PASS", "WARN"):
+        rapor["engel"].append(f"envanter_kontrol sonucu belirsiz ({genel!r}): geçti sayılmaz")
     simdi = ozet(dukkan, kova)
     yo = yan_ozet(ek.SON_YAN.get("kayip"), ek.SON_YAN.get("kesik"))
     if yo is not None:
         simdi["yan_dukkan"] = yo
+    else:
+        rapor["bilgi"].append("yan dükkân denetimi (D14/D15) bu çalıştırmada sonuç vermedi: 3b atlandı")
     rapor["simdi"] = simdi
     print("\n=== ÇIKTI KAPISI 3/3: sayı koruma (calisma_gecmisi.json) ===")
     g = _gecmis()
     engel, bilgi = sayi_denetle(simdi, g[-1] if g else None)
-    gec = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--kapi-gec=")), None)
+    gec = kapi_gec_nedeni()
     if engel and gec:
         bilgi.append(f"SAYI KAPISI ELLE GEÇİLDİ: {gec}")
         rapor["kapi_gec"] = gec
         engel = []
     if not sayi:
+        bilgi.append(f"SAYI DENETİMİ KAPALI (çağıran gerekçesi): {sayi_kapali_neden.strip()}"
+                     + (f" — bastırılan engel {len(engel)}" if engel else ""))
+        rapor["sayi_kapali"] = sayi_kapali_neden.strip()
         engel = []
     rapor["engel"] += engel
     rapor["bilgi"] += bilgi

@@ -99,6 +99,9 @@ Kapı üç sırayla denetler:
 
 Neden ve sayılar `kapi_rapor.json` dosyasına yazılır. Her başarılı çıktı `calisma_gecmisi.json` dosyasına tür
 sayılarıyla eklenir. `--kapi-gec` test ve FAIL kapılarını geçmez: onlar düzeltilmeden çıktı alınmaz.
+Boş ya da belirsiz girdide kapı **kapalıdır** (2026-12-01): regresyon kümesi 0/0, yayımlanacak dükkân 0 ya da
+`envanter_kontrol` sonucu PASS/WARN dışı. `--kapi-gec=` (boş neden) yok sayılır. Kodda `denetle(sayi=False)` yalnız
+`sayi_kapali_neden="..."` ile çalışır ve gerekçe rapora yazılır. Sınama: `python tests\kapi_bos_test.py`.
 
 ### Bakım listesi
 1. `python envanter_cikti.py --kuru` çalıştırın. Kapı kapalıysa `kapi_rapor.json` → `engel` alanına bakın.
