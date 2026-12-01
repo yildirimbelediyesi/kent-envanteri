@@ -41,12 +41,20 @@ def dusunen_model(model):
     return m.startswith("qwen3-vl") and "instruct" not in m
 
 
-def secenek(model, num_predict, num_ctx=4096, **ek):
-    """Ollama options. Düşünen modelde (30B) num_ctx >= 8192 ve num_predict >= 1800: think:false yok sayılır,
-    düşünme jetonları bütçeden yenir; küçük bütçeyle içerik BOŞ döner (2026-11-27 ölçümü). Diğerlerinde aynen."""
+# AD OKUMA jeton bütçesi (2026-12-01, kullanıcı kararı 1): 1800 ad okumada 10 istekte 3 kez yetmedi
+# (done_reason=length, içerik boş) -> 2800. Ad okuma çağrı yerleri (dukkan_oku._sor, okuma_v2.sor,
+# tabela_sunucu_model.oku) bunu düşünen model tabanı olarak geçer; tür/kova 1800 tabanında kaldı.
+AD_OKUMA_NUM_PREDICT = int(os.getenv("AD_OKUMA_NUM_PREDICT", "2800"))
+DUSUNEN_NUM_PREDICT = 1800
+
+
+def secenek(model, num_predict, num_ctx=4096, *, dusunen_predict=DUSUNEN_NUM_PREDICT, **ek):
+    """Ollama options. Düşünen modelde (30B) num_ctx >= 8192 ve num_predict >= dusunen_predict (varsayılan 1800):
+    think:false yok sayılır, düşünme jetonları bütçeden yenir; küçük bütçeyle içerik BOŞ döner (2026-11-27
+    ölçümü). Diğerlerinde aynen."""
     o = {"temperature": 0, "num_ctx": num_ctx, "num_predict": num_predict, **ek}
     if dusunen_model(model):
-        o["num_ctx"], o["num_predict"] = max(num_ctx, 8192), max(num_predict, 1800)
+        o["num_ctx"], o["num_predict"] = max(num_ctx, 8192), max(num_predict, dusunen_predict)
     return o
 
 

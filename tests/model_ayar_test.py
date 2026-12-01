@@ -97,6 +97,8 @@ def cagrilar():
                 f"ad okuma isteği 30B @ ortak sunucu ({g['govde']['model']} @ {g['url']})")
             bak(g["govde"]["options"]["num_ctx"] >= 8192 and g["govde"]["options"]["num_predict"] >= 1800,
                 f"ad okuma jeton ayarı {g['govde']['options']}")
+            bak(ma.AD_OKUMA_NUM_PREDICT == 2800 and g["govde"]["options"]["num_predict"] == 2800,
+                "Karar 1: ad okuma num_predict 2800 (model_ayar.AD_OKUMA_NUM_PREDICT)")
             bak(len(r) == 1 and r[0]["ad"] == "YILMAZ MARKET", "ad okuma BOŞ dönmüyor (sahte 30B)")
             ISTEK.clear()
             c = kova_yerel._sor(gorsel(tmp, "kirp/b_kova.jpg"), "istem")
@@ -104,15 +106,17 @@ def cagrilar():
             bak(g["govde"]["model"] == "qwen3-vl:30b" and g["url"].startswith(ma.SUNUCU)
                 and g["govde"]["options"]["num_predict"] >= 1800, f"kova isteği 30B, ayar {g['govde']['options']}")
             bak(c.get("sonuc") == "kova", "kova BOŞ dönmüyor (sahte 30B)")
+            bak(g["govde"]["options"]["num_predict"] == 1800, "kova bütçesi 1800 tabanında kaldı (Karar 1 yalnız ad okuma)")
             ISTEK.clear()
             v = okuma_v2.sor("kirp/a_tabela.jpg")
             g = ISTEK[-1]
             bak(g["govde"]["model"] == "qwen3-vl:30b" and g["govde"]["options"]["num_ctx"] >= 8192
-                and v["yazilar"] and v.get("model") == "qwen3-vl:30b", "okuma_v2 30B, boş değil, kayıtta model alanı")
+                and v["yazilar"] and v.get("model") == "qwen3-vl:30b" and g["govde"]["options"]["num_predict"] == 2800,
+                "okuma_v2 30B, num_predict 2800, boş değil, kayıtta model alanı")
             ISTEK.clear()
             metin, _ = tm.oku("AAAA", ma.MODEL_AD_OKUMA)
             g = ISTEK[-1]["govde"]
-            bak(g["messages"][0]["role"] == "system" and g["options"]["num_predict"] >= 1800 and json.loads(metin)["dukkanlar"],
+            bak(g["messages"][0]["role"] == "system" and g["options"]["num_predict"] == 2800 and json.loads(metin)["dukkanlar"],
                 "sunucu okuma (tabela_sunucu_oku) 30B: sistem istemi + jeton ayarı istekte, boş değil")
             ISTEK.clear()
             tm.oku("AAAA", tm.AD)

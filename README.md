@@ -337,7 +337,8 @@ python tests\otomatik_mod_test.py
   web/LLM (`app.LLM_MODEL`), `arac\yolo_hakem_ai` model adını `model_ayar.py`'den okur: `qwen3-vl:30b`, ortak sunucuda
   (`model_ayar.SUNUCU`). Model adı başka dosyaya yazılmaz; `tests\model_ayar_test.py` AST ile tarar.
 - 30B düşünen modeldir: `model_ayar.secenek()` num_ctx ≥ 8192, num_predict ≥ 1800 gönderir (küçük bütçede içerik boş
-  döner). 2026-12-01 pilotunda bu bütçe ad okumada bile 10 istekte 3 kez yetmedi (`done_reason: length`).
+  döner). Ad okuma tabanı `model_ayar.AD_OKUMA_NUM_PREDICT = 2800` (2026-12-01 kullanıcı kararı; 1800'de 10 istekte
+  3 boş). Ölçüm: 2800'de 2/10, 3200'de 3/10 boş (`done_reason: length`); bütçe artışı boşları gidermedi, risk sürüyor.
 - Ortak sunucu kuralı: tek model, en fazla 2 eşzamanlı istek (`model_ayar.eszamanli`), `ollama pull` yok. Sunucu
   erişilemezse yerele düşülmez (açık hata). > 30 istek ya da sunucuda başka model yüklüyse `--sunucu-onay`.
 - `.env`'deki eski 8B satırları (`OLLAMA_BASE_URL` :8003, `OLLAMA_MODEL`) yorum satırına alındı.

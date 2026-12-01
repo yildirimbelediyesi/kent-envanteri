@@ -84,7 +84,7 @@ def sor(kirp):
     g = genis_yol(kirp)
     imgs = [_img(os.path.join(d.KLASOR, kirp))] + ([_img(g)] if os.path.exists(g) else [])
     govde = {"model": d.MODEL, "stream": False, "format": "json", "think": False,
-             "options": ma.secenek(d.MODEL, 700, num_ctx=6144),
+             "options": ma.secenek(d.MODEL, 700, num_ctx=6144, dusunen_predict=ma.AD_OKUMA_NUM_PREDICT),
              "messages": [{"role": "user", "content": ISTEM, "images": imgs}]}
     r = requests.post(d.OLLAMA + "/api/chat", json=govde, timeout=300)
     r.raise_for_status()

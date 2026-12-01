@@ -80,6 +80,7 @@ def oku(goruntu_b64, model=AD):
     if model != AD:      # 2026-12-01: ham model (30B) -> sistem istemi + ayar istekte (önbellekli tanım yok)
         govde["messages"].insert(0, {"role": "system", "content": SISTEM})
         govde["options"] = ma.secenek(model, AYAR["num_predict"], num_ctx=AYAR["num_ctx"],
+                                      dusunen_predict=ma.AD_OKUMA_NUM_PREDICT,
                                       **{k: v for k, v in AYAR.items() if k not in ("num_predict", "num_ctx")})
     j = _istek("/api/chat", govde).json()
     return j["message"]["content"], {k: j.get(k) for k in ("load_duration", "prompt_eval_count",

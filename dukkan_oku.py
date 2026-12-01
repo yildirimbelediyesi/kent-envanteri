@@ -203,7 +203,7 @@ def _sor(kirp):
                                "images": [base64.b64encode(b.getvalue()).decode()]}]}
     else:
         govde = {"model": MODEL, "stream": False, "format": "json", "think": False,
-                 "options": ma.secenek(MODEL, 800),
+                 "options": ma.secenek(MODEL, 800, dusunen_predict=ma.AD_OKUMA_NUM_PREDICT),
                  "messages": [{"role": "user", "content": ISTEM, "images": [base64.b64encode(b.getvalue()).decode()]}]}
     r = requests.post(OLLAMA + "/api/chat", json=govde, timeout=300)
     r.raise_for_status()
