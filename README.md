@@ -253,8 +253,11 @@ python tests\otomatik_mod_test.py
 pip install fastapi uvicorn
 python web_app.py        # http://127.0.0.1:8000  (Pillow varsa fotoğraflar WebP küçük resim olarak gelir)
 ```
-PostGIS kapalıysa harita `nesneler_zengin.geojson` kayıtlı kopyasından açılır ve sarı "Eski veri" bandı çıkar;
-bu kopya PostGIS'ten her okumada (veri değiştiyse) ve `envanter_cikti.py` her çalıştığında yenilenir.
+PostGIS kapalıysa harita `nesneler_zengin.geojson` kayıtlı kopyasından açılır ve sarı "Eski veri" bandı çıkar.
+İki kopya vardır, daha yenisi kullanılır: `_canli/<ad>/nesneler_zengin.geojson` (`envanter_cikti.py` yazar, kapılı) ve
+web yedeği `_web_onbellek/yedek/<ad>/nesneler_zengin.geojson` (+ `.sha256`; PostGIS'ten her okumada veri değiştiyse
+yenilenir, atomik). **Web uygulaması `_canli/` klasörüne yazmaz** (2026-12-01, A1-1; `tests\web_test.py`).
+sha256'sı tutmayan web yedeği kullanılmaz.
 Kopya üretilen dosyadır, git'te izlenmez: temiz klonda PostGIS kapalı ve kopya yoksa uç 503 + "envanter_cikti.py
 çalıştırın" ipucu döner (ham `nesneler.geojson` envanter yerine gösterilmez).
 Harita kütüphaneleri `web/vendor/`'dan yerel gelir (lisanslar yanında); internet yoksa uygulama ve işaretler

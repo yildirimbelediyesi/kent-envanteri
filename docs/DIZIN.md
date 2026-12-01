@@ -92,10 +92,10 @@ Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği
 | `_modeller/`, `weights/`, `runs/`, `*.pt` | dışı | Model ağırlıkları (SAM 3, sınıflandırıcılar, YOLO; `_modeller/otomatik_suzme/model.json` otomatik süzme modeli, `python otomatik_suzme_egit.py egit` ile yeniden üretilir) |
 | `_kova_kareler*/`, `_tabela_kareler*/` | dışı | Kova/tabela kare önbellekleri (`kova_turu`, `kova_coklu`, `kova_sam3`, `tabela_metin`, `isletme_hat`) |
 | `_veri/` | dışı | `isletme_hat` yolu olarak anılır (şu an boş) |
-| `_web_onbellek/` | dışı | Web önizleme (WebP) önbelleği; silinebilir |
+| `_web_onbellek/` | dışı | Web önizleme (WebP) önbelleği ve `yedek/<ad>/nesneler_zengin.geojson` (+`.sha256`) web'in PostGIS yedeği (türev; 2026-12-01'den beri web `_canli/`'ya yazmaz); silinebilir |
 | `arac/` | izlenir | Kullanılmayan eski hat/eğitim araçları; `python arac\x.py` kökten |
 | `deneme/` | dışı | Tek seferlik denemeler; `python deneme\x.py` kökten |
-| `tests/` | izlenir | `python tests\hepsi.py` (otomatik mod: bant sınırları, kapalıyken sıfır fark, açıkken silme yok, kapı — `tests/otomatik_mod_test.py`; içe aktarma, ad regresyonu, kapı, uçtan uca, temiz klon: içe aktarılan yerel modüller git'te mi, karakterizasyon: büyük modüllerin dış adları/imzaları/örnek çıktıları, altın `tests/veri/karakter_altin.json`, bilerek yenileme `--yaz`); fikstür `tests/veri/` |
+| `tests/` | izlenir | `python tests\hepsi.py` (web: `tests/web_test.py` TestClient, PostGIS sahte; otomatik mod: bant sınırları, kapalıyken sıfır fark, açıkken silme yok, kapı — `tests/otomatik_mod_test.py`; içe aktarma, ad regresyonu, kapı, uçtan uca, temiz klon: içe aktarılan yerel modüller git'te mi, karakterizasyon: büyük modüllerin dış adları/imzaları/örnek çıktıları, altın `tests/veri/karakter_altin.json`, bilerek yenileme `--yaz`); fikstür `tests/veri/` |
 | `web/` | izlenir | Web uygulamasının statik dosyaları |
 | `docs/` | izlenir | Belgeler |
 

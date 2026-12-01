@@ -3,7 +3,9 @@
 # Yıldırım Kent Envanteri — WEB UYGULAMASI
 # ----------------------------------------
 # Doğrulanmış envanter (dükkân + kova) ve yol durumu PostGIS'ten (tek doğru kaynak) okunur; veritabanı
-# kapalıysa envanter, son kayıtlı kopyadan (<çalışma>/nesneler_zengin.geojson) "ESKİ VERİ" işaretiyle sunulur.
+# kapalıysa envanter, son kayıtlı kopyadan (<çalışma>/nesneler_zengin.geojson ya da türev web yedeği
+# _web_onbellek/yedek/<çalışma>/nesneler_zengin.geojson; hangisi yeniyse) "ESKİ VERİ" işaretiyle sunulur.
+# Web uygulaması canlı _canli/ klasörüne YAZMAZ (2026-12-01, A1-1).
 # Belediye adres verisi içerdiği için yalnız bu bilgisayarda (127.0.0.1) açılır.
 #
 # Çalıştırma:   python web_app.py         -> http://127.0.0.1:8000
@@ -50,6 +52,9 @@ CANLI_KLASOR = os.path.join(_KOKIN, "_canli")
 ONBELLEK_KLASOR = os.path.join(_KOKIN, "_mly_onbellek")              # OSM sınırları / sokaklar (Yıldırım)
 MAHALLE_YOL = os.path.join(ONBELLEK_KLASOR, "osm_mahalleler.json")
 ONIZLEME_KLASOR = os.path.join(_KOKIN, "_web_onbellek", "onizleme")   # WebP küçük resimler (silinebilir)
+# 2026-12-01 (A1-1): web'in PostGIS yedeği TÜREV klasöre yazılır, canlı _canli/<ad>/ klasörüne değil. Canlı dosyalara
+# yazan tek yol karar_deposu / envanter_cikti (kapılı) hattıdır; web okuması canlı SHA256'yı değiştirmez.
+YEDEK_KLASOR = os.path.join(_KOKIN, "_web_onbellek", "yedek")         # <ad>/nesneler_zengin.geojson (+ .sha256)
 ONIZLEME_GENISLIK = {240, 400, 800}
 ILCE_AD = "Yıldırım"
 
@@ -283,11 +288,39 @@ def _calisma_dosyasi(ad):
     geçerlidir: ham nesneler.geojson SAM 3 tespitleridir (binlerce ham kayıt), envanter yerine gösterilmez.
     nesneler_zengin.geojson git'te izlenmez (2026-11-30, üretilen dosya); temiz klonda yoksa uç 503 + ipucu döner."""
     k = _calisma_klasoru(ad)
-    for ad_ in ("nesneler_zengin.geojson",) if ad == PG_CALISMA else ("nesneler_zengin.geojson", "nesneler.geojson"):
+    if ad == PG_CALISMA:
+        # canlı kopya (envanter_cikti) ile web yedeği (türev klasör, sha256 doğrulanmış) arasından daha yenisi
+        adaylar = [y for y in (_web_yedek_yolu(ad), os.path.join(k, "nesneler_zengin.geojson"))
+                   if os.path.isfile(y) and (y == os.path.join(k, "nesneler_zengin.geojson") or _yedek_saglam(y))]
+        return max(adaylar, key=os.path.getmtime) if adaylar else None
+    for ad_ in ("nesneler_zengin.geojson", "nesneler.geojson"):
         yol = os.path.join(k, ad_)
         if os.path.isfile(yol):
             return yol
     return None
+
+
+def _web_yedek_yolu(ad):
+    return os.path.join(YEDEK_KLASOR, ad, "nesneler_zengin.geojson")
+
+
+def _sha256_dosya(yol):
+    h = hashlib.sha256()
+    with open(yol, "rb") as f:
+        for p in iter(lambda: f.read(1 << 20), b""):
+            h.update(p)
+    return h.hexdigest()
+
+
+def _yedek_saglam(yol):
+    """Web yedeği yanındaki .sha256 ile eşleşiyor mu (yarım/bozuk yedek kullanılmaz). mtime anahtarlı önbellek."""
+    try:
+        mt = os.path.getmtime(yol)
+        with open(yol + ".sha256", encoding="ascii") as f:
+            beklenen = f.read().strip()
+        return _onbellekli(("yedek_sha", yol), (mt, beklenen), lambda: _sha256_dosya(yol) == beklenen)
+    except OSError:
+        return False
 
 
 def _dosyadan(ad, yol):
@@ -302,21 +335,29 @@ def _dosyadan(ad, yol):
 
 
 def _yedek_yaz(ad, kayitlar, imza, veri_tarihi):
-    """PostGIS'ten başarıyla okununca web yedeğini (nesneler_zengin.geojson) güncel tut: veritabanı sonra kapanırsa
-    gösterilen 'eski veri' en son görülen hâl olur. Yalnız imza değiştiğinde, geçici dosya + os.replace ile yazar."""
-    yol = os.path.join(CANLI_KLASOR, ad, "nesneler_zengin.geojson")
+    """PostGIS'ten başarıyla okununca web yedeğini güncel tut: veritabanı sonra kapanırsa gösterilen 'eski veri' en son
+    görülen hâl olur. 2026-12-01 (A1-1): hedef TÜREV klasör (_web_onbellek/yedek/<ad>/), canlı _canli/<ad>/ DEĞİL.
+    Yalnız imza değiştiğinde; geçici dosya + fsync + os.replace, ardından içerik sha256'sı yan dosyaya (yine atomik).
+    sha256 tutmayan (yarım kalmış) yedek okumada kullanılmaz (_yedek_saglam)."""
+    yol = _web_yedek_yolu(ad)
     try:
-        if os.path.isfile(yol):
+        if os.path.isfile(yol) and _yedek_saglam(yol):
             _, meta, _ = _dosyadan(ad, yol)
             if meta.get("imza") == imza:
                 return
+        os.makedirs(os.path.dirname(yol), exist_ok=True)
         gj = {"type": "FeatureCollection",
               "meta": {"kaynak": "postgis", "imza": imza, "uretim": datetime.now().astimezone().isoformat(timespec="seconds"),
-                       "veri_tarihi": veri_tarihi, "uretici": "web_app.py (PostGIS yedeği)"},
+                       "veri_tarihi": veri_tarihi, "uretici": "web_app.py (PostGIS yedeği, türev)"},
               "features": [_ozellik(r, ad) for r in kayitlar]}
-        with open(yol + ".tmp", "w", encoding="utf-8") as f:
-            json.dump(gj, f, ensure_ascii=False)
-        os.replace(yol + ".tmp", yol)
+        veri = json.dumps(gj, ensure_ascii=False).encode("utf-8")
+        ek = f".{os.getpid()}.{threading.get_ident()}.tmp"
+        for hedef, icerik in ((yol, veri), (yol + ".sha256", hashlib.sha256(veri).hexdigest().encode("ascii"))):
+            with open(hedef + ek, "wb") as f:
+                f.write(icerik)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(hedef + ek, hedef)
     except OSError:
         pass                                              # yedek yazılamazsa harita yine PostGIS'ten çalışır
 
