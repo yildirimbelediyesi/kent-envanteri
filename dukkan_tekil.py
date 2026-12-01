@@ -208,6 +208,10 @@ def tekil():
                 degisti = True
                 break
     _mukerrer_ve_bayrak(birlesik, kayit, elenen, goz)
+    # 2026-11-30 (Opus): otomatik süzme katmanı (birleştirme + "dükkân mı" bandı). Varsayılan KAPALI: yalnız
+    # OTOMATIK_SUZME=1 / --otomatik-suzme ve model varsa çalışır; kapalıyken listeyi değiştirmeden döndürür.
+    import otomatik_suzme
+    birlesik = otomatik_suzme.tekil_kancasi(birlesik, kayit, karar, goz)
     for b in birlesik:
         b.pop("ayri", None)
     with open(_o.GEOJSON_YOL, "w", encoding="utf-8") as f:
