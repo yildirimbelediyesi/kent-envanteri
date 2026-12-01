@@ -13,7 +13,8 @@
 #            kesik mi ("kesik") de sorulur -> çerçeve kontrolü.
 #   tekil  : aynı adlı dükkân 30 m içinde iki yerde çıktıysa tek kayda indirilir (haritada tekrar yok).
 #
-#   python dukkan_oku.py yerler | oku [--limit=N] [--model=qwen3-vl:8b-instruct] | tekil | ozet
+#   python dukkan_oku.py yerler | oku [--limit=N] [--sunucu-onay] [--model=<ad>] | tekil | ozet
+# 2026-12-01 "her şey 30B": okuma modeli model_ayar.MODEL_AD_OKUMA (qwen3-vl:30b), ORTAK SUNUCUDA (yerelde 30B yok).
 # Çıktı: _canli/yildirim_v2/dukkan_yerleri.json, dukkan_okuma.json, dukkanlar.geojson
 
 import base64
@@ -31,6 +32,7 @@ from collections import Counter, defaultdict
 _KOKIN = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _KOKIN)
 import ilce_ayar  # noqa: E402  (ilçe: --ilce= --il=; varsayılan Yıldırım)
+import model_ayar as ma  # noqa: E402  (TEK model ayar noktası)
 KLASOR = ilce_ayar.KLASOR
 YER_YOL = os.path.join(KLASOR, "dukkan_yerleri.json")
 OKUMA_YOL = os.path.join(KLASOR, "dukkan_okuma.json")
@@ -38,24 +40,25 @@ GEOJSON_YOL = os.path.join(KLASOR, "dukkanlar.geojson")
 YER_M = 8.0
 TEKIL_M = 50.0
 KUCUK_PX = 80        # 2026-11-24: bu genişliğin altındaki tek kanıt -> 'kucuk_kirpinti' bayrağı (yalnız işaret, eleme yok)
-OLLAMA = "http://127.0.0.1:11434"
-MODEL = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--model=")), "qwen3-vl:8b-instruct")
-# 2026-11-23 --sunucu: ortak sunucudaki önbellekli "envanter-tabela" modeli (tabela_sunucu_model.py). Sistem istemi
-# ve ayarlar modelde gömülü -> istekte yalnız kısa cümle + görüntü gönderilir, ayar gönderilmez (önbellek bozulmasın).
-SUNUCU = "--sunucu" in sys.argv
-if SUNUCU:
-    OLLAMA = os.getenv("OLLAMA_SUNUCU", "https://desktop-gsmrabl.taild17752.ts.net:11434")
-    if not any(a.startswith("--model=") for a in sys.argv):
-        MODEL = "envanter-tabela"
+# 2026-12-01: okuma/kova/okuma_v2 isteği ORTAK SUNUCUYA (model_ayar.SUNUCU) gider; erişilemezse yerele DÜŞÜLMEZ.
+# Yerel deneme yalnız açıkça: OKUMA_SUNUCU=http://127.0.0.1:11434 (+ --model=). Eski 8B varsayılanı kaldırıldı.
+OLLAMA = os.getenv("OKUMA_SUNUCU", ma.SUNUCU)
+MODEL = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--model=")), ma.MODEL_AD_OKUMA)
+# 2026-11-23 --sunucu: ortak sunucudaki önbellekli "envanter-tabela" modeli (tabela_sunucu_model.py; tabanı eski
+# qwen3.8). 2026-12-01: yalnız --model=envanter-tabela ile AÇIKÇA seçilirse kısa istem yolu kullanılır; --sunucu
+# bayrağı artık model seçmez (varsayılan zaten ortak sunucuda 30B).
+SUNUCU = MODEL == "envanter-tabela"
+if "--sunucu" in sys.argv:
+    OLLAMA = os.getenv("OLLAMA_SUNUCU", ma.SUNUCU)
 # 2026-11-27 (Opus): TÜR katmanı modeli (dukkan_tur.py + tur_cephe.py). Tabela OKUMA modeli (MODEL) değişmez.
 # qwen3-vl:30b "düşünen" modeldir: think:false yok sayılır, düşünme jetonları num_predict bütçesinden yenir. 4096/120-400
 # ile içerik BOŞ döner (hepsi "bilinmiyor"). Çalışan ayar: num_ctx 8192 + num_predict 1800 (~9.5 sn/istek, 8B'nin ~3 katı).
-TUR_MODEL_30B = "qwen3-vl:30b"
+TUR_MODEL_30B = ma.MODEL_TUR
 # 2026-11-27: TÜR katmanı varsayılan olarak ORTAK SUNUCUDA koşar (yerelde 30B yok). Ortak sunucuyu korumak için:
 # sıralı TEK istek, tek model; 30'dan çok istek ve sunucuda başka model yüklüyse yalnız kullanıcı onayıyla
 # (--sunucu-onay veya TUR_SUNUCU_ONAY=1). Sunucu erişilmezse sessizce yerele düşülmez; açık hata verilir.
-TUR_SUNUCU = os.getenv("TUR_SUNUCU", "https://desktop-gsmrabl.taild17752.ts.net:11434")
-TUR_ONAY_ESIK = 30
+TUR_SUNUCU = os.getenv("TUR_SUNUCU", ma.SUNUCU)
+TUR_ONAY_ESIK = ma.ONAY_ESIK
 
 
 def tur_sunucu_kontrol(host, model, is_sayisi):
@@ -78,18 +81,12 @@ def tur_sunucu_kontrol(host, model, is_sayisi):
                  "(ya da TUR_SUNUCU_ONAY=1) ile yeniden çalıştırın. Betikler sıralı tek istek atar.")
 
 
-def dusunen_model(model):
-    """qwen3-vl ailesinde 'instruct' olmayan etiketler düşünen sürümdür (geniş jeton bütçesi ister)."""
-    m = (model or "").lower()
-    return m.startswith("qwen3-vl") and "instruct" not in m
+dusunen_model = ma.dusunen_model
 
 
 def tur_secenek(model, num_predict, **ek):
     """Ollama options: düşünen modelde num_ctx 8192 / num_predict >= 1800; diğerlerinde eski değerler aynen."""
-    o = {"temperature": 0, "num_ctx": 4096, "num_predict": num_predict, **ek}
-    if dusunen_model(model):
-        o["num_ctx"], o["num_predict"] = 8192, max(num_predict, 1800)
-    return o
+    return ma.secenek(model, num_predict, **ek)
 
 
 LIMIT = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--limit=")), None)
@@ -206,7 +203,7 @@ def _sor(kirp):
                                "images": [base64.b64encode(b.getvalue()).decode()]}]}
     else:
         govde = {"model": MODEL, "stream": False, "format": "json", "think": False,
-                 "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 800},
+                 "options": ma.secenek(MODEL, 800),
                  "messages": [{"role": "user", "content": ISTEM, "images": [base64.b64encode(b.getvalue()).decode()]}]}
     r = requests.post(OLLAMA + "/api/chat", json=govde, timeout=300)
     r.raise_for_status()
@@ -231,7 +228,8 @@ def oku():
         g = next(gg for a, gg in ilce_ayar.sinir()[1] if a.startswith(MAHALLE))
         isler = [(y, k) for y, k in isler if g.contains(Point(yer[y]["lon"], yer[y]["lat"]))]
     isler = isler[:LIMIT]
-    print(f"{MODEL}: {len(isler)} kırpıntı okunacak (tek tek, yerel)", flush=True)
+    tur_sunucu_kontrol(OLLAMA, MODEL, len(isler))
+    print(f"{MODEL} @ {OLLAMA}: {len(isler)} kırpıntı okunacak (sıralı tek istek)", flush=True)
     t0, hata = time.time(), 0
     for n, (y, k) in enumerate(isler, 1):
         try:
@@ -262,7 +260,8 @@ def oku_v2():
         g = next(gg for a, gg in ilce_ayar.sinir()[1] if a.startswith(MAHALLE))
         isler = [(y, k) for y, k in isler if g.contains(Point(yer[y]["lon"], yer[y]["lat"]))]
     isler = isler[:LIMIT]
-    print(f"{MODEL} v2: {len(isler)} kırpıntı okunacak (kırpıntı + geniş görüntü)", flush=True)
+    tur_sunucu_kontrol(OLLAMA, MODEL, sum(1 for _, k in isler if k not in ham))
+    print(f"{MODEL} v2 @ {OLLAMA}: {len(isler)} kırpıntı okunacak (kırpıntı + geniş görüntü)", flush=True)
     t0, hata = time.time(), 0
     for n, (y, k) in enumerate(isler, 1):
         try:

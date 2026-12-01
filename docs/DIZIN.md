@@ -43,6 +43,7 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 ### Hattın içe aktardığı modüller
 | Dosya | Rol |
 |---|---|
+| `model_ayar.py` | **Tek model ayar noktası** (2026-12-01, "her şey 30B"): `MODEL_AD_OKUMA`, `MODEL_TUR`, `MODEL_KOVA`, `MODEL_YOL` (hepsi `qwen3-vl:30b`), ortak sunucu adresi `SUNUCU`, `ESZAMANLI_UST=2`, `ONAY_ESIK=30`, düşünen model jeton ayarı `secenek()`. Model adı başka dosyada sabit yazılmaz (`tests/model_ayar_test.py` AST taraması). **Bilinçli istisnalar:** `MODEL_ISLETME_METIN="gemma3:27b"` (`isletme_hat` yalnız metinden tür; önbellek model adına bağlı, değiştirmek kullanıcı kararı); `dukkan_tur.ESKI_MODEL` (model alanı olmayan eski kayıtlar için tarihsel 8B etiketi, çağrı değil); `envanter-tabela` (ortak sunucudaki eski önbellekli model, yalnız `--model=envanter-tabela` ile). `yol_durumu` canlı değil: modeli buradan okur ama yerel çağrı yolu değişmedi. Yalnız stdlib |
 | `ilce_ayar.py` | İlçe seçimi; çalışma klasörü (`_canli/yildirim_v2`) ve önbellek yolu buradan |
 | `cikti_kapisi.py` | Çıktı kapısı (regresyon testi + denetim FAIL + sayı koruma) |
 | `karar_deposu.py` | `claude_*.json` / `kova_karar.json` için tek güvenli yazıcı (elle de çalışır) |

@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 # SUNUCU MODELİYLE TABELA OKUMA (2026-11-23) — envanter-tabela (önbellekli sistem istemi), 4 eşzamanlı istek.
+# 2026-12-01: varsayılan model model_ayar.MODEL_AD_OKUMA (30B; sistem istemi istekte gönderilir), en fazla 2
+# eşzamanlı; eski önbellekli envanter-tabela yalnız --model=envanter-tabela ile. Kayıtta "model" alanı.
 # Çıktı AYRI dosyaya: <ilçe klasörü>/dukkan_okuma_sunucu.json (Claude'un doğruladığı dukkan_okuma.json'a DOKUNMAZ).
 # Eski filtreler: dukkan_oku._dukkan_degil (ilan, kampanya, konut, ürün reklamı, menü, trafik levhası) okuma
 # anında uygulanır -> "dukkanlar" (kalan) + "elenen"; ATM / marka / akaryakıt riski dukkan_teyit.py aşamasında.
@@ -21,7 +23,9 @@ sys.path.insert(0, K)
 import dukkan_oku as d                 # noqa: E402
 import tabela_sunucu_model as tm       # noqa: E402
 
-PARALEL = int(next((a.split("=")[1] for a in sys.argv if a.startswith("--paralel=")), 4))
+import model_ayar as ma               # noqa: E402
+PARALEL = ma.eszamanli(next((a.split("=")[1] for a in sys.argv if a.startswith("--paralel=")), 2))   # en fazla 2
+MODEL = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--model=")), ma.MODEL_AD_OKUMA)
 LIMIT = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--limit=")), None)
 CIKTI = os.path.join(d.KLASOR, "dukkan_okuma_sunucu.json")
 MEDYAN_ESIK, ARDISIK_HATA, TOPLAM_HATA = 20.0, 5, 20
@@ -54,20 +58,21 @@ def _ayristir(metin):
 
 def tek(kirp):
     t = time.time()
-    cevap, olcu = tm.oku(_goruntu(kirp))
+    cevap, olcu = tm.oku(_goruntu(kirp), MODEL)
     kalan, elenen = [], []
     for x in _ayristir(cevap):
         a = " ".join(d._norm(x["ad"] or x["metin"]))
         (elenen if (not a or d._dukkan_degil(a, x["metin"])) else kalan).append(x)
     return {"dukkanlar": kalan, "elenen": elenen, "sure": round(time.time() - t, 2),
-            "istem_token": olcu.get("prompt_eval_count")}
+            "istem_token": olcu.get("prompt_eval_count"), "model": MODEL}
 
 
 def main():
     yer = d._oku_json(os.path.join(d.KLASOR, "dukkan_yerleri.json"))
     sonuc = d._oku_json(CIKTI)
     isler = [(y, k) for y, v in yer.items() for k in v["kirpintilar"] if k not in sonuc][:LIMIT]
-    print(f"{tm.AD} @ sunucu · {PARALEL} eşzamanlı · {len(isler)} kırpıntı (önceden {len(sonuc)})", flush=True)
+    d.tur_sunucu_kontrol(tm.SUNUCU, MODEL, len(isler))
+    print(f"{MODEL} @ sunucu · {PARALEL} eşzamanlı · {len(isler)} kırpıntı (önceden {len(sonuc)})", flush=True)
     kilit, sureler, durum = threading.Lock(), [], {"ardisik": 0, "hata": 0, "dur": None}
     t0, bitti = time.time(), 0
 

@@ -5,7 +5,7 @@
 # Mapillary'nin görüntülediği yollarda her ORNEK_ADIM_M metrede bir 360°
 # fotoğraf seçilir, yolun doğrultusunda ileri bakan kare çizilir (pano_bakis),
 # yol hasarı modeli çalıştırılır. Her tespit kırpılıp YEREL Ollama'ya
-# (qwen3-vl:8b-instruct, bu bilgisayar) doğrulatılır; yalnız onaylananlar sayılır.
+# (model: model_ayar.MODEL_YOL, bu bilgisayar; 2026-12-01 öncesi 8B) doğrulatılır; yalnız onaylananlar sayılır.
 # Kullanıcı kuralı (2026-11-03): ince / kılcal çatlak belediye için hasar DEĞİL ->
 # yalnız şiddeti "orta" ya da "agir" olan ve yama / rögar / derz olmayanlar sayılır.
 #
@@ -50,8 +50,9 @@ MODEL_YOL = os.path.join(_KOKIN, "_modeller", "yol_yolo", "yildirim_v2.pt")   # 
 # v3: TamAko + yerel Ollama + kılcal çatlak kuralı (v2 = eski lisanssız model)
 ORNEK_YOL = os.path.join(_KOKIN, "_mly_onbellek", "yol_ornekleri_v5.json")
 KARE_KLASOR = os.path.join(_KOKIN, "_yol_kareler_v5")
-OLLAMA = "http://127.0.0.1:11434"
-OLLAMA_MODEL = "qwen3-vl:8b-instruct"
+OLLAMA = "http://127.0.0.1:11434"   # 2026-12-01: çağrı yolu DEĞİŞMEDİ (yol hasarı envanterden çıkarıldı, canlı değil)
+import model_ayar as _ma                                  # noqa: E402
+OLLAMA_MODEL = _ma.MODEL_YOL       # tek ayar noktası (30B). Yerelde 30B yok: yeniden koşturmadan önce adres kararı gerekir
 XLSX_YOL = os.path.join(_KOKIN, "yol_durumu.xlsx")
 GEOJSON_YOL = os.path.join(_KOKIN, "yol_durumu.geojson")
 

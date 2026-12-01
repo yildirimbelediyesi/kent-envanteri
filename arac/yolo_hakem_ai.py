@@ -27,7 +27,8 @@ LIMIT = int(_ARG.get("--limit", 0)) or None
 KLASOR = os.path.join(_KOKIN, "_egitim", f"yolo_hakem_tur{TUR}")
 AI_YOL = os.path.join(KLASOR, "ai_gorus.json")
 URL = os.getenv("OLLAMA_BASE_URL", "https://desktop-gsmrabl.taild17752.ts.net:11434/v1").rstrip("/")
-MODEL = "qwen3-vl:30b"
+import model_ayar as _ma  # noqa: E402
+MODEL = _ma.MODEL_YOL       # tek model ayar noktası (2026-12-01)
 MAKS_SN = 90
 
 ISTEM = """Görüntüde PEMBE dikdörtgen bir kutu var. Kutunun İÇİNDEKİ nesne nedir? Yalnız şu kodlardan birini seç:

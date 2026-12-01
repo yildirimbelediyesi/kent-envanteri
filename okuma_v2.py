@@ -5,7 +5,7 @@
 #   logosu ayrı dükkân sanılıyor · slogan, ürün listesi, kişi adı dükkân adı sanılıyor · plaza/AVM binası adı
 # Çözüm: Qwen3-VL'ye İKİ görüntü (yakın kırpıntı + geniş görüntü: altında kapı/vitrin var mı) ve iki soru:
 #   1) NESNE ne?  2) her yazının ROLÜ ne?  -> v2_karar() yalnız "dükkân cephesi/büfe" + "dükkân adı" olanları alır.
-# Yerel Ollama (yalnız bu makine).
+# 2026-12-01: model d.MODEL = model_ayar.MODEL_AD_OKUMA (30B), ortak sunucu (d.OLLAMA); kayıtta "model" alanı.
 
 import base64
 import io
@@ -17,6 +17,7 @@ import sys
 _KOKIN = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _KOKIN)
 import dukkan_oku as d  # noqa: E402
+import model_ayar as ma  # noqa: E402
 
 NESNE = ["dukkan_cephesi", "bufe_kulubesi", "atm_kiosk", "reklam_panosu", "durak_reklami", "arac", "dolap",
          "kamu_binasi", "konut_apartman", "isyeri_binasi_plaza", "okunamaz", "diger"]
@@ -83,7 +84,7 @@ def sor(kirp):
     g = genis_yol(kirp)
     imgs = [_img(os.path.join(d.KLASOR, kirp))] + ([_img(g)] if os.path.exists(g) else [])
     govde = {"model": d.MODEL, "stream": False, "format": "json", "think": False,
-             "options": {"temperature": 0, "num_ctx": 6144, "num_predict": 700},
+             "options": ma.secenek(d.MODEL, 700, num_ctx=6144),
              "messages": [{"role": "user", "content": ISTEM, "images": imgs}]}
     r = requests.post(d.OLLAMA + "/api/chat", json=govde, timeout=300)
     r.raise_for_status()
@@ -97,7 +98,8 @@ def sor(kirp):
     yaz = [{"metin": str(x.get("metin") or "")[:120],
             "rol": _etiket(x.get("rol"), ROL, "dukkan_adi"), "kesik": bool(x.get("kesik"))}
            for x in (c.get("yazilar") or []) if isinstance(x, dict) and x.get("metin")]
-    return {"nesne": nesne, "yazilar": yaz, "genis": len(imgs) == 2, "ham_nesne": str(c.get("nesne"))[:40]}
+    return {"nesne": nesne, "yazilar": yaz, "genis": len(imgs) == 2, "ham_nesne": str(c.get("nesne"))[:40],
+            "model": d.MODEL}
 
 
 def karar(c):

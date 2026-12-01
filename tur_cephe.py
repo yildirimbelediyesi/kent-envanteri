@@ -20,6 +20,7 @@ from collections import Counter
 _KOKIN = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _KOKIN)
 import dukkan_oku as d  # noqa: E402
+import model_ayar as ma  # noqa: E402
 
 SURUM = 1
 
@@ -29,7 +30,7 @@ def _arg(ad, varsayilan):
 
 
 HOST = _arg("host", os.getenv("TUR_CEPHE_HOST", d.TUR_SUNUCU))
-MODEL = _arg("model", os.getenv("TUR_CEPHE_MODEL", d.TUR_MODEL_30B))
+MODEL = _arg("model", os.getenv("TUR_CEPHE_MODEL", ma.MODEL_TUR))
 CIKTI = os.path.join(d.KLASOR, "dukkan_tur_cephe.json")
 
 PROMPT = """Bu görüntüde bir sokaktaki dükkân cephesi (tabela + altındaki vitrin/kapı/kaldırım) var. Dükkânın TÜRÜNÜ görüntüdeki

@@ -41,9 +41,11 @@ XLSX_YOL = os.path.join(_KOKIN, "isletme_envanteri.xlsx")
 CSV_YOL = os.path.join(_KOKIN, "isletme_envanteri.csv")
 GEOJSON_YOL = os.path.join(_KOKIN, "isletmeler.geojson")
 
-MODEL = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--model=")), "gemma3:27b")
+sys.path.insert(0, _KOKIN)
+import model_ayar as ma  # noqa: E402  (tek model ayar noktası; gemma3 = bilinçli istisna, bkz. model_ayar)
+MODEL = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--model=")), ma.MODEL_ISLETME_METIN)
 LIMIT = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--limit=")), None)
-ESZAMANLI = 2
+ESZAMANLI = ma.ESZAMANLI_UST
 ISTEM_SURUM = 8            # AI_PROMPT değişince artır -> önbellekteki eski cevaplar yeniden sorulur
 # --yeniden-tur=diger_dukkan : tüm önbelleği değil, yalnız o türe düşmüş eski cevapları yeniden sor
 # (2026-11-10: v2 istemi belirsizleri diger_dukkan'a yığdı; v3 düzeltti)

@@ -17,8 +17,10 @@ import time
 
 import requests
 
-SUNUCU = os.getenv("OLLAMA_SUNUCU", "https://desktop-gsmrabl.taild17752.ts.net:11434")
-TABAN = "qwen3.8:latest"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import model_ayar as ma  # noqa: E402
+SUNUCU = os.getenv("OLLAMA_SUNUCU", ma.SUNUCU)
+TABAN = ma.MODEL_AD_OKUMA   # 2026-12-01 (eski: qwen3.8:latest). Sunucudaki envanter-tabela "olustur" yeniden koşmadan DEĞİŞMEZ
 AD = "envanter-tabela"
 BEKLE = "15m"          # boşta kalınca 15 dk sonra VRAM bırakılır (arkadaşın işi için)
 AYAR = {"temperature": 0, "num_ctx": 4096, "num_predict": 800, "top_k": 20, "top_p": 0.95, "repeat_penalty": 1}
@@ -75,6 +77,10 @@ def oku(goruntu_b64, model=AD):
     """Tek kırpıntı -> (cevap metni, ölçüler). think kapalı; ayarlar modelde gömülü (istekte değiştirilmez)."""
     govde = {"model": model, "stream": False, "format": "json", "think": False, "keep_alive": BEKLE,
              "messages": [{"role": "user", "content": KULLANICI, "images": [goruntu_b64]}]}
+    if model != AD:      # 2026-12-01: ham model (30B) -> sistem istemi + ayar istekte (önbellekli tanım yok)
+        govde["messages"].insert(0, {"role": "system", "content": SISTEM})
+        govde["options"] = ma.secenek(model, AYAR["num_predict"], num_ctx=AYAR["num_ctx"],
+                                      **{k: v for k, v in AYAR.items() if k not in ("num_predict", "num_ctx")})
     j = _istek("/api/chat", govde).json()
     return j["message"]["content"], {k: j.get(k) for k in ("load_duration", "prompt_eval_count",
                                                             "prompt_eval_duration", "eval_count", "total_duration")}

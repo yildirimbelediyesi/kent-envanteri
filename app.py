@@ -49,8 +49,9 @@ except Exception:
 # yedek olarak Ollama sunucusundaki qwen3-vl:30b (desktop-gsmrabl, Tailscale; OpenAI-uyumlu /v1).
 LLM_SAGLAYICI = os.getenv("LLM_SAGLAYICI", "yildirim").strip().lower()
 if LLM_SAGLAYICI == "ollama":
-    LLM_BASE_URL = os.getenv("OLLAMA_BASE_URL", "https://desktop-gsmrabl.taild17752.ts.net:11434/v1").rstrip("/")
-    LLM_MODEL = os.getenv("OLLAMA_MODEL", "qwen3-vl:30b")
+    # tek model ayar noktası (2026-12-01): model + ortak sunucu model_ayar'dan (modül adı eklemeden; karakterizasyon)
+    LLM_BASE_URL = os.getenv("OLLAMA_BASE_URL", __import__("model_ayar").SUNUCU + "/v1").rstrip("/")
+    LLM_MODEL = os.getenv("OLLAMA_MODEL", __import__("model_ayar").MODEL_LLM)
     LLM_API_KEY = os.getenv("OLLAMA_API_KEY", "ollama")
 else:
     LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://llm.yildirimyapayzeka.org/v1").rstrip("/")

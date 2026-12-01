@@ -43,7 +43,8 @@ SONUC_YOL = os.path.join(ONBELLEK, "kova_dogrula.json")
 # hakem: kural A ile yeniden bakılmış etiketler varsa onlar (elle_etiket.py --kural-a)
 ELLE_YOL = next(y for y in (os.path.join(_KOKIN, "_egitim", "elle_etiket_a.json"),
                             os.path.join(_KOKIN, "_egitim", "elle_etiket.json")) if os.path.exists(y))
-ESZAMANLI = 4
+import model_ayar as _ma                                 # noqa: E402
+ESZAMANLI = _ma.eszamanli(4)        # 2026-12-01: ortak sunucu kuralı en fazla 2 (eskiden 4)
 KAYIT_ARALIGI = 20
 SURUM = "sam3+yildirim_ai_v3"
 

@@ -21,6 +21,7 @@ from collections import Counter
 _KOKIN = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _KOKIN)
 import dukkan_oku as d  # noqa: E402
+import model_ayar as ma  # noqa: E402
 
 CIKTI = os.path.join(d.KLASOR, "dukkan_tur.json")
 ESKI_MODEL = "qwen3-vl:8b-instruct"        # model alanı olmayan eski kayıtlar bu modelle yazıldı
@@ -30,7 +31,7 @@ def _arg(ad, varsayilan):
     return next((a.split("=", 1)[1] for a in sys.argv if a.startswith(f"--{ad}=")), varsayilan)
 
 
-MODEL = _arg("model", os.getenv("TUR_MODEL", d.TUR_MODEL_30B))
+MODEL = _arg("model", os.getenv("TUR_MODEL", ma.MODEL_TUR))
 HOST = _arg("host", os.getenv("TUR_HOST", d.TUR_SUNUCU))
 EK = ("\nAyrıca tabelanın kırpıntı görüntüsü ekte: vitrindeki ürünlere ve tabeladaki simgelere de bakabilirsin. "
       "Görüntü ve metin türü AÇIKÇA göstermiyorsa bilinmiyor de.\n"
