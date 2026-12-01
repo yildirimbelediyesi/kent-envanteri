@@ -40,6 +40,12 @@ def birim():
     import envanter_cikti as ec
     bak(om.tur_bant(ec.KAYNAK_KURAL) == "yuksek" and om.tur_bant(ec.KAYNAK_GORUNTU) == "orta"
         and om.tur_bant(ec.KAYNAK_YOK) == "dusuk", "tür: kural / görüntü / belirsiz")
+    print("== K7: tür kaynağı etiketi (otomatik çıktı)")
+    bak(om.KAYNAK_CLAUDE_ADAY == "claude_aday_kumesi", "etiket adı claude_aday_kumesi")
+    bak(om.tur_kaynak_otomatik(ec.KAYNAK_GORUNTU) == om.KAYNAK_CLAUDE_ADAY, "görüntü tahmini -> claude_aday_kumesi")
+    bak(all(om.tur_kaynak_otomatik(k) == k for k in (ec.KAYNAK_KURAL, ec.KAYNAK_YOK, ec.KAYNAK_GOZ, "kural kararı", None)),
+        "kural / belirsiz / göz / None etiketi değişmez")
+    bak(om.tur_bant(om.KAYNAK_CLAUDE_ADAY) == om.tur_bant(ec.KAYNAK_GORUNTU) == "orta", "tür güveni bandı değişmedi (orta)")
     p, n = om.basit_puan({})
     bak(p == 0.5 and n == [], "basit puan: sinyal yoksa 0.5")
     p, _ = om.basit_puan({"ilan": 1, "ayirt_yok": 1, "kesik_oran": 1, "sunucu_var": 1, "sunucu_bos": 1, "f_okuma_farki": 1})
@@ -177,6 +183,17 @@ def uctan_uca():
         bak(oz["tam"] + oz["disi"] == len(teyit) == oz["tekil"], f"korunum: tam {oz['tam']} + dışı {oz['disi']} = "
             f"teyit {len(teyit)} = tekil {oz['tekil']}")
         bak(oz["puan_kaynak"] == {"basit_puan": oz["tam"]}, "model yokken basit puan kullanıldı (kapanmadı)")
+        print("== K7: görüntü/model türü otomatik çıktıda claude_aday_kumesi; Claude'lu hatta etiket aynı")
+        import envanter_cikti as ec
+        oto_k = [f["properties"].get("tur_kaynak") for f in _oku(os.path.join(hedef, "nesneler_zengin.geojson"))["features"]
+                 if f["properties"].get("sinif") == "tabela"]
+        cl_s = _tur_kaynak_say(kl)          # Claude'lu hat (--kuru dosya yazmaz): envanter_cikti.kayitlar() etiketleri
+        print(f"  otomatik: claude_aday {oto_k.count(om.KAYNAK_CLAUDE_ADAY)}, görüntü {oto_k.count(ec.KAYNAK_GORUNTU)}"
+              f" · Claude'lu kayitlar(): {cl_s and cl_s['once']}")
+        bak(ec.KAYNAK_GORUNTU not in oto_k, "otomatik çıktıda 'görüntü tahmini' etiketi kalmadı")
+        bak(cl_s is not None and om.KAYNAK_CLAUDE_ADAY not in cl_s["once"],
+            "Claude'lu hat kayitlar() çıktısında claude_aday_kumesi yok (etiket değişmedi)")
+        bak(oto_k.count(om.KAYNAK_CLAUDE_ADAY) > 0, "fikstürde etiket gerçekten uygulandı (>0 kayıt; ölçü duyarlı)")
         print("== Claude sızıntısı (A4-1): otomatik çıktıda Claude kaynaklı karar 0")
         bak(not os.path.exists(os.path.join(hedef, "dukkan_ad_puan.json")), "hedefte dukkan_ad_puan.json yok")
         oto_say = claude_kaynak_say(teyit, oz)
@@ -222,8 +239,53 @@ def uctan_uca():
         bak(kod == 0 and "girdi imzası AYNI" in cikti, "aynı imza tanındı, engel yok")
 
 
+CANLI_OTO = os.path.join(KOK, "_canli", "yildirim_v2_otomatik")
+CANLI_BEKLENEN = 76     # K7: Yıldırım otomatik çıktısında dukkan_tur*.json yolundan tür alan kayıt (2026-12-01 sayımı)
+
+
+def _tur_kaynak_say(klasor):
+    """Ayrı süreçte (ENVANTER_KLASOR=klasor) envanter_cikti.kayitlar() -> {'once': etiket sayısı, 'sonra': otomatik
+    etiketle sayı}. Hata -> None (çıktı yazdırılır)."""
+    kod = ("import collections, json, otomatik_mod as om, envanter_cikti as ec\n"
+           "dk, _, _ = ec.kayitlar()\n"
+           "print('K7SAY ' + json.dumps({'once': collections.Counter(r['tur_kaynak'] for r in dk),"
+           " 'sonra': collections.Counter(om.tur_kaynak_otomatik(r['tur_kaynak']) for r in dk)}, ensure_ascii=False))\n")
+    env = {**os.environ, "ENVANTER_KLASOR": klasor, "PYTHONIOENCODING": "utf-8"}
+    for k in ("ENVANTER_IL", "ENVANTER_ILCE", "ENVANTER_MAHALLE", "OTOMATIK_MOD", "OTOMATIK_SUZME"):
+        env.pop(k, None)
+    r = subprocess.run([sys.executable, "-c", kod], cwd=KOK, env=env, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=300)
+    satir = [s for s in r.stdout.splitlines() if s.startswith("K7SAY ")]
+    if r.returncode != 0 or not satir:
+        print(f"  sayım çalışmadı (kod {r.returncode}): {r.stderr[-800:]}")
+        return None
+    return json.loads(satir[-1][6:])
+
+
+def canli_k7():
+    """Yıldırım otomatik klasörü (salt okuma): envanter_cikti.kayitlar() + otomatik etiket -> 76 kayıt claude_aday."""
+    print("== K7 canlı (yildirim_v2_otomatik, salt okuma)")
+    if not os.path.isdir(CANLI_OTO):
+        print("  ATLANDI: klasör yok")
+        return
+    once = _sha_klasor(CANLI_OTO)
+    s = _tur_kaynak_say(CANLI_OTO)
+    if s is None:
+        bak(False, "canlı sayım çalıştı")
+        return
+    import envanter_cikti as ec
+    print(f"  önce {s['once']}\n  sonra {s['sonra']}")
+    bak(s["once"].get(ec.KAYNAK_GORUNTU, 0) == CANLI_BEKLENEN, f"önce görüntü tahmini {CANLI_BEKLENEN} kayıt")
+    bak(s["sonra"].get(om.KAYNAK_CLAUDE_ADAY, 0) == CANLI_BEKLENEN and ec.KAYNAK_GORUNTU not in s["sonra"],
+        f"sonra {CANLI_BEKLENEN} kayıt claude_aday_kumesi, görüntü tahmini 0")
+    bak({k: v for k, v in s["once"].items() if k != ec.KAYNAK_GORUNTU}
+        == {k: v for k, v in s["sonra"].items() if k != om.KAYNAK_CLAUDE_ADAY}, "diğer etiketlerin sayısı aynı")
+    bak(_sha_klasor(CANLI_OTO) == once, "otomatik klasör bayt bayt aynı (salt okuma)")
+
+
 def main():
     birim()
+    canli_k7()
     uctan_uca()
     print(f"\n{'HEPSİ GEÇTİ' if not HATA else f'{len(HATA)} KALDI: ' + '; '.join(HATA)}")
     return 1 if HATA else 0

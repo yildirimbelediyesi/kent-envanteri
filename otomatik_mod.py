@@ -51,6 +51,10 @@ CLAUDE_SIZAN_DOSYALAR = {"dukkan_ad_puan.json"}
 # CLAUDE BAĞIMLILIĞI (K2, 2026-12-01; yalnız işaret, davranış DEĞİŞMEDİ, karar kullanıcıda): dukkan_tur.json ve
 # dukkan_tur_cephe.json KOPYALANIR ve envanter_cikti tür yolunda kullanılır. Yanıtlar Qwen 30B'dir, ama aday kümesi
 # Claude'lu dukkanlar_teyit'ten (claude_karar/claude_tur süzgeci) kurulmuştur -> kapsam Claude seçimine bağlı.
+# K7 (2026-12-01, kullanıcı kararı): kopya sürer, ama otomatik çıktıda bu yoldan gelen türün kaynağı
+# "görüntü tahmini" değil KAYNAK_CLAUDE_ADAY yazılır (Yıldırım'da 76 kayıt). Tür güveni bandı DEĞİŞMEDİ (orta).
+# Claude'lu hat (envanter_cikti) etiketi aynı kalır. Tam kesme (aday kümesini kuraldan/insan altın setinden kurmak)
+# AYRI iştir.
 # okuma_v2.json da kopyalanır ama otomatik modda okuyan aşama yok (tek tüketici dukkan_model._v2_ozellik). README.
 # kaynağın ürettiği çıktılar / ara ürünler / yedekler: kopyalanmaz (otomatik hat kendisi üretir)
 CIKTI_DOSYA = {"nesneler_zengin.geojson", "kapi_rapor.json", "denetim.json", "calisma_gecmisi.json",
@@ -130,9 +134,19 @@ def ad_bant(oz, supheli=(), kesik=False):
     return "dusuk" if bayrak else "orta"
 
 
+KAYNAK_CLAUDE_ADAY = "claude_aday_kumesi"   # K7: aday kümesi Claude seçimine bağlı görüntü/model türü
+
+
 def tur_bant(tur_kaynak):
     import envanter_cikti as ec
-    return {ec.KAYNAK_KURAL: "yuksek", ec.KAYNAK_GORUNTU: "orta"}.get(tur_kaynak, "dusuk")
+    return {ec.KAYNAK_KURAL: "yuksek", ec.KAYNAK_GORUNTU: "orta", KAYNAK_CLAUDE_ADAY: "orta"}.get(tur_kaynak, "dusuk")
+
+
+def tur_kaynak_otomatik(tur_kaynak):
+    """K7: otomatik çıktıda tür kaynağı etiketi. Görüntü/model tahmini (dukkan_tur*.json; aday kümesi Claude'lu
+    teyitten kuruldu) -> KAYNAK_CLAUDE_ADAY; diğerleri aynen."""
+    import envanter_cikti as ec
+    return KAYNAK_CLAUDE_ADAY if tur_kaynak == ec.KAYNAK_GORUNTU else tur_kaynak
 
 
 KOVA_BANT_ENV = "OTOMATIK_KOVA_BANT"     # "uclu" -> üç bant; yoksa eski ikili bant (varsayılan, çıktı aynı)
@@ -389,6 +403,7 @@ def satirlar(teyit, dukkan, atilan):
         ortak = sorted(pc.get(oid, []), key=lambda t: -t[1])
         r = dict(r, ad=ad, kayit_id=oid, varlik_puan=s.get("p"), varlik_guven=s.get("varlik"),
                  ad_guven=s.get("ad"), tur_guven=tur_bant(r.get("tur_kaynak")),
+                 tur_kaynak=tur_kaynak_otomatik(r.get("tur_kaynak")),
                  puan_kaynak=s.get("kaynak"), guven_neden=", ".join(s.get("neden") or []),
                  olasi_mukerrer="; ".join(f"{b} (p={x:.2f})" for b, x in ortak[:3]), bayrak=", ".join(bay))
         r.pop("tur_gerekce", None)

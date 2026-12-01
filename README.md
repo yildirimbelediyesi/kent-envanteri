@@ -259,6 +259,9 @@ Bu bölüm yalnız rapordur; kod davranışı değişmedi. Karar kullanıcıdad�
   - Mevcut `_canli/yildirim_v2_otomatik` çıktısında 3292 tabela kaydından 76'sının türü "görüntü tahmini"dir. Bu
     76'nın anahtarının 76'sı bu iki dosyadan gelir.
   - Claude'un görmediği kayıtlara bu kaynaktan tür hiç gelmez; tür bandı "düşük/belirsiz" kalır.
+  - K7 (2026-12-01, kullanıcı kararı): otomatik çıktıda bu yoldan gelen türün kaynağı `claude_aday_kumesi` yazılır
+    (`otomatik_mod.tur_kaynak_otomatik`). Yıldırım'da 76 kayıttır. Tür güveni bandı aynıdır (orta). Claude'lu hattın
+    etiketi değişmez. Aday kümesini kuraldan ya da insan altın setinden kurmak ayrı bir iştir.
 - **`okuma_v2.json`: kapsam Claude etiketli kümeye bağlı, ad/tür yolunda canlı DEĞİL.**
   - 749 kırpıntının 749'u `_modeller/siniflandirici/veri.json` kümesinde (Claude kararıyla etiketli), 572'si test
     dizilerinde. Üreten: `okuma_v2_test.py:30-45`.
