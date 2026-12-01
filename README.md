@@ -250,6 +250,13 @@ python tests\otomatik_mod_test.py
   - Kural sonradan seçildi. Yıldırım'da Claude-kova oranları: yüksek %96, orta %60, düşük %26.
   - İnsan noktalarında yüksek bantta kova oranı %96 [88-98], orta bantta %67 [42-85].
   - Mapillary kapsaması olmayan yerde (ör. GoPro) kayıt hiçbir zaman yüksek banda girmez.
+- Bant açık/kapalı ölçümü ve sahte kayıtların aşamaya atanması (2026-12-01, A6): yalnız ölçüm.
+  Kaynak `deneme\kova_full_auto_olcum.py`, rapor `_egitim\kova_full_auto_olcum_20261201.md`. Sonuçlar:
+  - Kapsama aynı kaldığında (75/91) sahte oranı ikilide 12/26, üçlüde (yüksek+orta) 8/26. GA'lar örtüşüyor,
+    fark ayırt edilemiyor.
+  - 487 yeni aday (Mapillary eşleşmesi yok) için bağımsız referans yok, ölçülemedi.
+  - İnsan etiketine bağlı 3 sahte kaydın 2'si Qwen'in yanlış "kova" teyidinden geliyor, 1'i "göremiyorum" tutma
+    kuralından. Hepsinin kaynağı SAM 3'tür. Örnek küçük, bu dağılım kanıt değildir.
 
 **Sınırlar.**
 - Sessiz hata riski: yanlış okuma yüksek banda girebilir, çünkü bunu yakalayacak bir göz yoktur.
