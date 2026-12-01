@@ -4,6 +4,8 @@ Gerçek PostGIS AÇILMAZ: sahte bağlantı her SQL'i kaydeder ve küçük bir ka
   - SEMA'nın her komutu idempotent biçimde (IF NOT EXISTS / CREATE OR REPLACE / DROP IF EXISTS + CREATE TRIGGER)
   - uygula(): boş veritabanında SEMA'yı bir kez çalıştırır + sha kaydeder; ikinci çağrı 'guncel' ve hiç DDL yok
   - postgis_aktar._baglan(): yalnız SELECT çalıştırır (DDL yok); eksik sütun/tetikleyicide durur ve göçü önerir
+  - --kuru (2026-12-01): SEMA metninden hedef çıkarılır; katalogla eksik/fazla tablo-sütun-tetikleyici + sürüm farkı
+    yalnız SELECT ile raporlanır (commit 0, SEMA çalışmaz); main --kuru oturumu read_only işaretler
   - postgis_aktar.py kaynağında şema komutu (CREATE/ALTER/DROP/TRIGGER) kalmadı
   - canlı dosyaların SHA256'sı önce/sonra aynı
 """
@@ -53,8 +55,8 @@ class _Sonuc:
 
 class SahteCon:
     """Katalog: sütunlar {(tablo, sütun)}, tetikli tablolar, sema_surum sha listesi (None = tablo yok)."""
-    def __init__(self, sutunlar=(), tetikli=(), surum=None):
-        self.sutunlar, self.tetikli, self.surum = set(sutunlar), set(tetikli), surum
+    def __init__(self, sutunlar=(), tetikli=(), surum=None, postgis="3.4.2"):
+        self.sutunlar, self.tetikli, self.surum, self.postgis = set(sutunlar), set(tetikli), surum, postgis
         self.komutlar, self.commit_sayisi, self.kapandi, self.rollback_sayisi = [], 0, False, 0
 
     def execute(self, sql, param=None):
@@ -68,6 +70,8 @@ class SahteCon:
             return _Sonuc(sorted(self.sutunlar))
         if s.startswith("SELECT c.relname FROM pg_trigger"):
             return _Sonuc([(t,) for t in sorted(self.tetikli)])
+        if s.startswith("SELECT extversion FROM pg_extension"):
+            return _Sonuc([(self.postgis,)] if self.postgis else [])
         if s.startswith(f"CREATE TABLE IF NOT EXISTS {pm.SURUM_TABLO}"):
             self.surum = self.surum or []
             return _Sonuc([])
@@ -184,6 +188,70 @@ def baglanis():
         pa.psycopg.connect = asil
 
 
+def _salt_okur(con):
+    return con.komutlar and all(s.lstrip().upper().startswith("SELECT") for s in con.komutlar) \
+        and con.commit_sayisi == 0 and pm.SEMA not in con.komutlar
+
+
+def kuru_sina():
+    print("— --kuru: salt okur fark (2026-12-01)")
+    hedef, tetik = pm.hedef_sema()
+    bak("hedef SEMA metninden çıkarıldı (dukkanlar.tur_kaynak/kanit_kirp, yol_segment.geom, duzeltme.kullanici, "
+        "sema_surum.sha)", {"tur_kaynak", "kanit_kirp", "anahtar"} <= hedef.get("dukkanlar", set())
+        and "geom" in hedef.get("yol_segment", ()) and "kullanici" in hedef.get("duzeltme", ())
+        and "sha" in hedef.get(pm.SURUM_TABLO, ()), {t: len(c) for t, c in hedef.items()})
+    bak("hedef tetikleyici tabloları = dukkanlar, kovalar, yol_hasar", tetik == {"dukkanlar", "kovalar", "yol_hasar"},
+        tetik)
+    g, gt = pa.gerekli_sema()
+    bak("hattın gerektirdiği şema göç hedefinin alt kümesi", all(g[t] <= hedef.get(t, set()) for t in g)
+        and gt <= tetik, {t: sorted(g[t] - hedef.get(t, set())) for t in g})
+    tam = {(t, c) for t in hedef for c in hedef[t]}
+    con = SahteCon(tam, tetik, [pm.SEMA_SHA])
+    r = pm.kuru(con)
+    bak("güncel şema: fark yok, tüm listeler boş", not r["fark"] and not any(
+        r[k] for k in ("eksik_tablo", "eksik_sutun", "fazla_sutun", "eksik_tetik", "fazla_tetik", "hat_eksik")), r)
+    bak("güncel şema: yalnız SELECT, commit 0, okuma işlemi kapatıldı", _salt_okur(con) and con.rollback_sayisi == 1,
+        con.komutlar)
+    bak("güncel şema metni 'şema güncel'", "şema güncel" in pm.kuru_metin(r))
+    for ad, kat, bek_k, bek in (
+            ("eksik sütun", (tam - {("dukkanlar", "kanit_kirp")}, tetik, [pm.SEMA_SHA]), "eksik_sutun",
+             "dukkanlar.kanit_kirp"),
+            ("fazla sütun", (tam | {("kovalar", "elle_eklenen")}, tetik, [pm.SEMA_SHA]), "fazla_sutun",
+             "kovalar.elle_eklenen"),
+            ("eksik tetikleyici", (tam, tetik - {"yol_hasar"}, [pm.SEMA_SHA]), "eksik_tetik", "yol_hasar"),
+            ("fazla tetikleyici", (tam, tetik | {"tarama"}, [pm.SEMA_SHA]), "fazla_tetik", "tarama"),
+            ("eksik tablo", ({x for x in tam if x[0] != "yol_segment"}, tetik, [pm.SEMA_SHA]), "eksik_tablo",
+             "yol_segment"),
+            ("sürüm kaydı yok", (tam, tetik, None), "surum", "kayit_yok"),
+            ("başka sürüm kayıtlı", (tam, tetik, ["eski"]), "surum", "farkli_sha"),
+            ("boş veritabanı", (set(), set(), None), "eksik_tablo", "dukkanlar")):
+        con = SahteCon(*kat)
+        r = pm.kuru(con)
+        deger = r[bek_k]
+        bak(f"{ad}: fark var, '{bek}' raporlandı, yalnız SELECT", r["fark"] and (bek in deger if isinstance(deger, list)
+                                                                                 else deger == bek)
+            and _salt_okur(con) and "FARK VAR" in pm.kuru_metin(r), (deger, con.komutlar[-3:]))
+    con = SahteCon(tam, tetik, [pm.SEMA_SHA], postgis=None)
+    r = pm.kuru(con)
+    bak("postgis eklentisi yok: fark var", r["fark"] and r["postgis"] is None and _salt_okur(con))
+    # main --kuru: salt okur oturum işaretlenir, metin basılır, uygula() çalışmaz
+    import contextlib
+    import io
+    con = SahteCon(tam, tetik, [pm.SEMA_SHA])
+    asil, argv = pm._baglanti, sys.argv
+    akis = io.StringIO()
+    try:
+        pm._baglanti = lambda: contextlib.nullcontext(con)
+        sys.argv = ["postgis_migrate.py", "--kuru"]
+        with contextlib.redirect_stdout(akis):
+            pm.main()
+    finally:
+        pm._baglanti, sys.argv = asil, argv
+    bak("main --kuru: read_only oturum, 'şema güncel' basıldı, yalnız SELECT, commit 0",
+        getattr(con, "read_only", False) is True and "şema güncel" in akis.getvalue() and _salt_okur(con),
+        akis.getvalue()[-300:])
+
+
 def kaynak_temiz():
     print("— postgis_aktar.py kaynağında şema komutu yok")
     with open(os.path.join(KOK, "postgis_aktar.py"), encoding="utf-8") as f:
@@ -199,6 +267,7 @@ def main():
     idempotent_bicim()
     gocu_sina()
     baglanis()
+    kuru_sina()
     kaynak_temiz()
     bak("canlı klasör SHA256 aynı", _canli_sha() == once)
     print(f"SONUÇ: postgis göç {sum(SONUC)}/{len(SONUC)} geçti (gerçek PostGIS açılmadı)")

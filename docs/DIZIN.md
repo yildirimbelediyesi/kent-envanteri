@@ -47,7 +47,7 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 | `cikti_kapisi.py` | Çıktı kapısı (regresyon testi + denetim FAIL + sayı koruma) |
 | `karar_deposu.py` | `claude_*.json` / `kova_karar.json` için tek güvenli yazıcı (elle de çalışır) |
 | `postgis_aktar.py` | PostGIS yazımı (`envanter_cikti` ve `kapi_test` içe aktarır). 2026-12-01 (K6): bağlanış şemayı yalnız okur (`sema_eksik`); eksikse durur |
-| `postgis_migrate.py` | PostGIS şema göçü (K6): `SEMA` (CREATE/ALTER/tetikleyici) burada; `python postgis_migrate.py` idempotent uygular, `sema_surum` tablosuna sha256 yazar; `--durum` yalnız okur. Hiçbir modül içe aktarmaz (yalnız `tests/postgis_migrate_test.py`) |
+| `postgis_migrate.py` | PostGIS şema göçü (K6): `SEMA` (CREATE/ALTER/tetikleyici) burada; `python postgis_migrate.py` idempotent uygular, `sema_surum` tablosuna sha256 yazar; `--durum` yalnız okur; `--kuru` salt okur fark raporu (eksik/fazla tablo-sütun-tetikleyici + sürüm). Hiçbir modül içe aktarmaz (yalnız `tests/postgis_migrate_test.py`) |
 | `yedek_kok.py` | Yedek yollarının tek kaynağı (2026-12-01, K4): `karar_deposu` (karar yedekleri) ve `web_app` (PostGIS web yedeği) içe aktarır. `YEDEK_KOK` (ortam ya da `.env`) tanımsızsa eski yerler; tanımlıysa `<kök>/karar/...` ve `<kök>/web/`. Yedek projeyle aynı diskteyse stderr uyarısı. `python yedek_kok.py` durum gösterir |
 | `ad_duzeltme_test.py` | Ad düzeltme regresyonu; kapı içinde ve `tests\hepsi.py`'de koşar |
 | `yan_dukkan.py` | Yan yana dükkân kaybı denetimi |

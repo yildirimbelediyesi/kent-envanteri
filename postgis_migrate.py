@@ -5,6 +5,8 @@
 #
 #   python postgis_migrate.py           şemayı uygula (idempotent: güncelse hiçbir DDL çalışmaz)
 #   python postgis_migrate.py --durum   yalnız oku: uygulanmış sürüm(ler) ve bu dosyadaki SEMA'nın sha256'sı
+#   python postgis_migrate.py --kuru    kuru çalıştırma (salt okur oturum): göç hedefine göre eksik/fazla tablo,
+#                                       sütun, tetikleyici + sürüm kaydı; hiçbir şey yazmaz
 #
 # İdempotentlik iki katlı:
 #   1) SEMA'nın her komutu tekrar çalıştırılabilir biçimdedir (IF NOT EXISTS / CREATE OR REPLACE /
@@ -126,6 +128,84 @@ def uygula(con):
     return "uygulandi"
 
 
+def _sutun_bol(govde):
+    """CREATE TABLE gövdesini üst düzey virgüllerden böl (geometry(Point, 4326) içindeki virgül bölmez)."""
+    parca, cur, der = [], "", 0
+    for ch in govde:
+        if ch == "(":
+            der += 1
+        elif ch == ")":
+            der -= 1
+        if ch == "," and der == 0:
+            parca.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    return parca + [cur]
+
+
+def hedef_sema():
+    """YALNIZ METİN: SEMA + SURUM_SQL'in kurduğu hedef -> ({tablo: {sütun}}, {elle_duzeltme tetikleyicili tablo}).
+    Veritabanına dokunmaz; --kuru farkı bunun ile katalog arasında hesaplar."""
+    import re
+    metin = "\n".join(s for s in (SEMA + ";\n" + SURUM_SQL + ";").splitlines() if not s.strip().startswith("--"))
+    tablolar = {}
+    for m in re.finditer(r"CREATE TABLE IF NOT EXISTS (\w+)\s*\(", metin):
+        i, der = m.end(), 1
+        while der:
+            der += {"(": 1, ")": -1}.get(metin[i], 0)
+            i += 1
+        sut = set()
+        for p in _sutun_bol(metin[m.end():i - 1]):
+            ad = p.split()[0] if p.split() else ""
+            if ad and ad.upper() not in ("PRIMARY", "CONSTRAINT", "UNIQUE", "CHECK", "FOREIGN"):
+                sut.add(ad)
+        tablolar.setdefault(m.group(1), set()).update(sut)
+    for m in re.finditer(r"ALTER TABLE (\w+)(.*?);", metin, re.S):
+        tablolar.setdefault(m.group(1), set()).update(re.findall(r"ADD COLUMN IF NOT EXISTS (\w+)", m.group(2)))
+    tetik = set()
+    for m in re.finditer(r"ARRAY\[([^\]]*)\]\s+LOOP.*?CREATE TRIGGER elle_duzeltme", metin, re.S):
+        tetik |= set(re.findall(r"'(\w+)'", m.group(1)))
+    return tablolar, tetik
+
+
+def kuru(con):
+    """SALT OKUR (yalnız SELECT, commit yok): mevcut şema ile göçün hedefi arasındaki fark.
+    -> {'eksik_tablo', 'eksik_sutun', 'fazla_sutun', 'eksik_tetik', 'fazla_tetik', 'postgis', 'surum', 'hat_eksik', 'fark'}
+    fazla_* göçün DOKUNMADIĞI şeylerdir (göç sütun/tetikleyici silmez); bilgi olarak raporlanır."""
+    import postgis_aktar as pa
+    hedef, tetik = hedef_sema()
+    var = {}
+    for t, c in con.execute("SELECT table_name, column_name FROM information_schema.columns "
+                            "WHERE table_schema = current_schema()").fetchall():
+        var.setdefault(t, set()).add(c)
+    tetikli = {r[0] for r in con.execute("SELECT c.relname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid "
+                                         "WHERE t.tgname = 'elle_duzeltme' AND NOT t.tgisinternal").fetchall()}
+    pg = con.execute("SELECT extversion FROM pg_extension WHERE extname = 'postgis'").fetchone()
+    k = uygulanmis(con)
+    r = {"eksik_tablo": sorted(t for t in hedef if t not in var),
+         "eksik_sutun": [f"{t}.{c}" for t in sorted(hedef) if t in var for c in sorted(hedef[t] - var[t])],
+         "fazla_sutun": [f"{t}.{c}" for t in sorted(hedef) if t in var for c in sorted(var[t] - hedef[t])],
+         "eksik_tetik": sorted(tetik - tetikli), "fazla_tetik": sorted(tetikli - tetik),
+         "postgis": pg[0] if pg else None,
+         "surum": "guncel" if SEMA_SHA in k else ("kayit_yok" if not k else "farkli_sha"),
+         "hat_eksik": pa.sema_eksik(con)}
+    r["fark"] = bool(r["eksik_tablo"] or r["eksik_sutun"] or r["fazla_sutun"] or r["eksik_tetik"]
+                     or r["fazla_tetik"] or not r["postgis"] or r["surum"] != "guncel" or r["hat_eksik"])
+    con.rollback()                     # okuma işlemini kapat; hiçbir şey yazılmadı
+    return r
+
+
+def kuru_metin(r):
+    sat = [f"SEMA sha256 {SEMA_SHA}", f"postgis eklentisi: {r['postgis'] or 'YOK'}",
+           f"sema_surum: {r['surum']}"]
+    for ad in ("eksik_tablo", "eksik_sutun", "fazla_sutun", "eksik_tetik", "fazla_tetik", "hat_eksik"):
+        sat.append(f"{ad} ({len(r[ad])}): {', '.join(r[ad]) or '-'}")
+    sat.append("SONUÇ: " + ("FARK VAR — göç yazma işlemidir, kullanıcı onayı olmadan çalıştırmayın "
+                            "(python postgis_migrate.py)" if r["fark"] else "şema güncel (göç gerekmez)"))
+    return "\n".join(sat)
+
+
 def _baglanti():
     import psycopg
     import postgis_aktar as pa
@@ -137,6 +217,10 @@ def _baglanti():
 
 def main():
     with _baglanti() as con:
+        if "--kuru" in sys.argv:               # 2026-12-01: kuru çalıştırma, salt okur oturum, hiçbir DDL/INSERT yok
+            con.read_only = True
+            print(kuru_metin(kuru(con)))
+            return
         if "--durum" in sys.argv:
             k = uygulanmis(con)
             print(f"SEMA sha256 {SEMA_SHA}\nuygulanmış: {k or 'yok'}\n"
