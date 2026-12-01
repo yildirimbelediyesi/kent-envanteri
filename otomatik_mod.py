@@ -48,6 +48,10 @@ CLAUDE_ONEK = ("claude_", "karar_", "kova_karar")
 # model claude_karar.json etiketleriyle eğitilir (etiket kaynağı "claude_offline", legacy_claude). Otomatik modda
 # dukkan_teyit bu dosyayı bulamaz -> model_puan None (modelsiz yol; ad puanıyla "şüpheli" işaretlemesi yapılmaz).
 CLAUDE_SIZAN_DOSYALAR = {"dukkan_ad_puan.json"}
+# CLAUDE BAĞIMLILIĞI (K2, 2026-12-01; yalnız işaret, davranış DEĞİŞMEDİ, karar kullanıcıda): dukkan_tur.json ve
+# dukkan_tur_cephe.json KOPYALANIR ve envanter_cikti tür yolunda kullanılır. Yanıtlar Qwen 30B'dir, ama aday kümesi
+# Claude'lu dukkanlar_teyit'ten (claude_karar/claude_tur süzgeci) kurulmuştur -> kapsam Claude seçimine bağlı.
+# okuma_v2.json da kopyalanır ama otomatik modda okuyan aşama yok (tek tüketici dukkan_model._v2_ozellik). README.
 # kaynağın ürettiği çıktılar / ara ürünler / yedekler: kopyalanmaz (otomatik hat kendisi üretir)
 CIKTI_DOSYA = {"nesneler_zengin.geojson", "kapi_rapor.json", "denetim.json", "calisma_gecmisi.json",
                "atm_noktalari.json", "dukkan_supheli.json", "kapsama.json", "dukkanlar.geojson",

@@ -223,6 +223,30 @@ python tests\otomatik_suzme_test.py
 - Önceki çıktılar `_onceki/<zaman>/` altına taşınır; son 10 tutulur.
 - Kapalıyken Claude'lu hat bayt bayt aynıdır.
 
+**Claude bağımlılığı: `dukkan_tur.json`, `dukkan_tur_cephe.json`, `okuma_v2.json` (K2 incelemesi, 2026-12-01).**
+Bu bölüm yalnız rapordur; kod davranışı değişmedi. Karar kullanıcıdadır.
+- **`dukkan_tur.json` / `dukkan_tur_cephe.json`: kapsam Claude seçimine bağlı, tür yolunda CANLI.**
+  - Aday listesi: `dukkan_tur.adaylar()` (`dukkan_tur.py:40-53`) ve `tur_cephe.py:90`. İkisi de Claude'lu
+    `dukkanlar_teyit.geojson` üzerinden kurulur. O dosyayı `dukkan_tekil.py:22,25` `claude_karar`/`claude_tur` ile
+    süzer ve yeniden adlandırır.
+  - Yanıtlar Claude etiketi değildir; Qwen3-VL 30B yanıtıdır (570/570 kayıt).
+  - Bağımlılık, hangi kayda sorulduğundadır ve anahtar adındadır. 570 anahtarın 134'ü ham okumada yok; 69'u Claude
+    ad düzeltmesiyle aynı.
+  - Otomatik mod bu iki dosyayı kopyalar (`otomatik_mod.kopyalanir`, `otomatik_mod.py:189-194`; ikisi de dışlama
+    listesinde değil).
+  - `envanter_cikti.py:150-174` bunları tür kararında kullanır.
+  - Mevcut `_canli/yildirim_v2_otomatik` çıktısında 3292 tabela kaydından 76'sının türü "görüntü tahmini"dir. Bu
+    76'nın anahtarının 76'sı bu iki dosyadan gelir.
+  - Claude'un görmediği kayıtlara bu kaynaktan tür hiç gelmez; tür bandı "düşük/belirsiz" kalır.
+- **`okuma_v2.json`: kapsam Claude etiketli kümeye bağlı, ad/tür yolunda canlı DEĞİL.**
+  - 749 kırpıntının 749'u `_modeller/siniflandirici/veri.json` kümesinde (Claude kararıyla etiketli), 572'si test
+    dizilerinde. Üreten: `okuma_v2_test.py:30-45`.
+  - `dukkan_okuma.json` içinde v2 modelli okuma 0. Yıldırım varsayılanı v1'dir (`dukkan_oku.py:97-100`).
+  - Tek tüketici `dukkan_model._v2_ozellik` (`dukkan_model.py:121-138`). Bu, Claude etiketli ad sınıflandırıcısının
+    özniteliğidir; çıktısı `dukkan_ad_puan.json` otomatik moda girmez (`CLAUDE_SIZAN_DOSYALAR`).
+  - Otomatik moda kopyalanır, ama orada okuyan bir aşama yok.
+- Ölçüm betiği salt okumadır: istek yok, yazma yok.
+
 **Komutlar.**
 ```
 python otomatik_mod.py [--kuru] [--kapi-gec="neden"]      # ya da: python envanter_cikti.py --otomatik / OTOMATIK_MOD=1
