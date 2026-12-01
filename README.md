@@ -331,6 +331,23 @@ python tests\otomatik_mod_test.py
 - `envanter_kontrol` mesajları hâlâ "Claude bakmalı" der. Bu modda bunlar yalnız bilgidir.
 - İkinci okuyucu (sunucu) okuması yoksa `ad_guven` hiçbir zaman `yuksek` olmaz.
 
+## Model seçimi ve ortak sunucu (OPERASYON, 2026-12-01)
+**Tek model 30B; model seçimi `model_ayar.py`'den; ortak sunucu ≤2 eşzamanlı; 8B kullanılmıyor.**
+- Ad okuma (`dukkan_oku`, `okuma_v2`, `tabela_sunucu_oku`), kova (`kova_yerel`), tür (`dukkan_tur`, `tur_cephe`),
+  web/LLM (`app.LLM_MODEL`), `arac\yolo_hakem_ai` model adını `model_ayar.py`'den okur: `qwen3-vl:30b`, ortak sunucuda
+  (`model_ayar.SUNUCU`). Model adı başka dosyaya yazılmaz; `tests\model_ayar_test.py` AST ile tarar.
+- 30B düşünen modeldir: `model_ayar.secenek()` num_ctx ≥ 8192, num_predict ≥ 1800 gönderir (küçük bütçede içerik boş
+  döner). 2026-12-01 pilotunda bu bütçe ad okumada bile 10 istekte 3 kez yetmedi (`done_reason: length`).
+- Ortak sunucu kuralı: tek model, en fazla 2 eşzamanlı istek (`model_ayar.eszamanli`), `ollama pull` yok. Sunucu
+  erişilemezse yerele düşülmez (açık hata). > 30 istek ya da sunucuda başka model yüklüyse `--sunucu-onay`.
+- `.env`'deki eski 8B satırları (`OLLAMA_BASE_URL` :8003, `OLLAMA_MODEL`) yorum satırına alındı.
+- Bilinçli istisnalar: `isletme_hat` yalnız metinden tür sorusu `gemma3:27b` (`model_ayar.MODEL_ISLETME_METIN`;
+  önbellek model adına bağlı, değiştirmek kullanıcı kararı); ortak sunucudaki eski `envanter-tabela` modeli yalnız
+  `--model=envanter-tabela` ile; `dukkan_tur.ESKI_MODEL` model alanı olmayan eski kayıtların tarihsel etiketidir.
+  `yol_durumu` canlı değildir: modeli config'ten okur, yerel çağrı yolu değişmedi (yerelde 30B yok).
+- Eski 8B okumalar (`dukkan_okuma.json` 5948 kayıt) **henüz yenilenmedi**: `python okuma_yenile.py oku
+  --kaynak=dukkan --sunucu-onay` ara klasöre okur (kaldığı yerden), `takas` ile canlıya geçer. Ayrıntı `docs/DIZIN.md`.
+
 ## Çalıştırma
 ```
 pip install fastapi uvicorn
