@@ -25,7 +25,7 @@ import tabela_sunucu_model as tm       # noqa: E402
 
 import model_ayar as ma               # noqa: E402
 PARALEL = ma.eszamanli(next((a.split("=")[1] for a in sys.argv if a.startswith("--paralel=")), 2))   # en fazla 2
-MODEL = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--model=")), ma.MODEL_AD_OKUMA)
+MODEL = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--model=")), ma.MODEL_30B)   # sunucu okuma yolu 30B (ayrı iş)
 LIMIT = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--limit=")), None)
 CIKTI = os.path.join(d.KLASOR, "dukkan_okuma_sunucu.json")
 MEDYAN_ESIK, ARDISIK_HATA, TOPLAM_HATA = 20.0, 5, 20

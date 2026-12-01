@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Tek model ayar noktası (2026-12-01, "her şey 30B"): ağ YOK, sahte bağlantı.
-  - ad okuma (dukkan_oku._sor), kova (kova_yerel._sor), okuma v2 (okuma_v2.sor), sunucu okuma
-    (tabela_sunucu_model.oku) isteği model_ayar'daki 30B'ye ve ORTAK SUNUCUYA gider
+"""Tek model ayar noktası (2026-12-01; AD OKUMA 8B'YE DÖNDÜ, tür/kova/yol 30B): ağ YOK, sahte bağlantı.
+  - ad okuma (dukkan_oku._sor) ve okuma v2 (okuma_v2.sor) isteği 8B'ye ve YEREL Ollama'ya gider (eski 800/700 jeton)
+  - kova (kova_yerel._sor) ve sunucu okuma (tabela_sunucu_model.oku, ham 30B) isteği 30B'ye ve ORTAK SUNUCUYA gider;
+    kova ad okumanın yerele dönmesinden ETKİLENMEZ
   - düşünen 30B için jeton ayarı (num_ctx 8192, num_predict >= 1800) gönderilir: sahte sunucu küçük bütçede
     gerçek 30B gibi BOŞ içerik döndürür -> ayar yoksa test kırılır ("boş dönmüyor")
   - ortak sunucu koruması: erişilemezse yerele düşülmez (çıkış), başka model yüklüyse / >30 istek onaysız çıkış
-  - C3: model adları yalnız model_ayar.py'de; 8B hiçbir çağrı yerinde ve config'te geçmiyor (AST taraması)
+  - C3: model adları yalnız model_ayar.py'de (8B adı da); çağrı yerlerinde sabit model adı yok (AST taraması)
 """
 import ast
 import io
@@ -20,7 +21,7 @@ KOK = os.path.dirname(TESTLER)
 sys.path.insert(0, KOK)
 sys.argv = [sys.argv[0]]
 for _k in ("MODEL_AD_OKUMA", "MODEL_TUR", "MODEL_KOVA", "MODEL_YOL", "MODEL_SUNUCU", "OKUMA_SUNUCU", "OLLAMA_SUNUCU",
-           "TUR_SUNUCU", "TUR_MODEL", "TUR_CEPHE_MODEL", "TUR_SUNUCU_ONAY"):
+           "TUR_SUNUCU", "TUR_MODEL", "TUR_CEPHE_MODEL", "TUR_SUNUCU_ONAY", "AD_OKUMA_NUM_PREDICT"):
     os.environ.pop(_k, None)
 
 import requests  # noqa: E402
@@ -74,16 +75,17 @@ def gorsel(klasor, ad):
 
 
 def cagrilar():
-    print("== çağrı yerleri: model ve adres model_ayar'dan; 30B jeton ayarı gidiyor")
-    bak(ma.MODEL_AD_OKUMA == ma.MODEL_KOVA == ma.MODEL_TUR == ma.MODEL_YOL == ma.MODEL_LLM == "qwen3-vl:30b",
-        "model_ayar: ad okuma / kova / tür / yol / LLM = qwen3-vl:30b")
+    print("== çağrı yerleri: ad okuma 8B @ yerel; tür/kova/yol/LLM 30B @ ortak sunucu")
+    bak(ma.MODEL_AD_OKUMA == "qwen3-vl:8b-instruct" and ma.MODEL_KOVA == ma.MODEL_TUR == ma.MODEL_YOL == ma.MODEL_LLM == "qwen3-vl:30b",
+        "model_ayar: ad okuma 8B; kova / tür / yol / LLM = qwen3-vl:30b")
+    bak(ma.ADRES_AD_OKUMA == ma.OLLAMA_YEREL and ma.ADRES_KOVA == ma.SUNUCU, "adresler: ad okuma yerel, kova ortak sunucu")
     import dukkan_oku as d
     import kova_yerel
     import okuma_v2
     import tabela_sunucu_model as tm
-    bak(d.MODEL == ma.MODEL_AD_OKUMA and d.OLLAMA == ma.SUNUCU and not d.SUNUCU,
-        f"dukkan_oku.MODEL {d.MODEL} @ {d.OLLAMA} (ortak sunucu, yerel değil)")
-    bak(kova_yerel.MODEL == ma.MODEL_KOVA, f"kova_yerel.MODEL {kova_yerel.MODEL}")
+    bak(d.MODEL == ma.MODEL_AD_OKUMA and d.OLLAMA == ma.OLLAMA_YEREL and not d.SUNUCU,
+        f"dukkan_oku.MODEL {d.MODEL} @ {d.OLLAMA} (yerel Ollama)")
+    bak(kova_yerel.MODEL == ma.MODEL_KOVA and kova_yerel.MODEL == "qwen3-vl:30b", f"kova_yerel.MODEL {kova_yerel.MODEL}")
     eski_post, eski_k = requests.post, d.KLASOR
     requests.post = sahte_post
     try:
@@ -93,31 +95,31 @@ def cagrilar():
             ISTEK.clear()
             r = d._sor("kirp/a_tabela.jpg")
             g = ISTEK[-1]
-            bak(g["url"] == ma.SUNUCU + "/api/chat" and g["govde"]["model"] == "qwen3-vl:30b",
-                f"ad okuma isteği 30B @ ortak sunucu ({g['govde']['model']} @ {g['url']})")
-            bak(g["govde"]["options"]["num_ctx"] >= 8192 and g["govde"]["options"]["num_predict"] >= 1800,
-                f"ad okuma jeton ayarı {g['govde']['options']}")
-            bak(ma.AD_OKUMA_NUM_PREDICT == 2800 and g["govde"]["options"]["num_predict"] == 2800,
-                "Karar 1: ad okuma num_predict 2800 (model_ayar.AD_OKUMA_NUM_PREDICT)")
-            bak(len(r) == 1 and r[0]["ad"] == "YILMAZ MARKET", "ad okuma BOŞ dönmüyor (sahte 30B)")
+            bak(g["url"] == ma.OLLAMA_YEREL + "/api/chat" and g["govde"]["model"] == "qwen3-vl:8b-instruct",
+                f"ad okuma isteği 8B @ yerel Ollama ({g['govde']['model']} @ {g['url']})")
+            o = g["govde"]["options"]
+            bak(o["num_ctx"] == 4096 and o["num_predict"] == 800 and o["temperature"] == 0,
+                f"ad okuma 8B eski ayar (4096/800) gidiyor {o}")
+            bak(len(r) == 1 and r[0]["ad"] == "YILMAZ MARKET", "ad okuma BOŞ dönmüyor (sahte 8B)")
             ISTEK.clear()
             c = kova_yerel._sor(gorsel(tmp, "kirp/b_kova.jpg"), "istem")
             g = ISTEK[-1]
             bak(g["govde"]["model"] == "qwen3-vl:30b" and g["url"].startswith(ma.SUNUCU)
-                and g["govde"]["options"]["num_predict"] >= 1800, f"kova isteği 30B, ayar {g['govde']['options']}")
+                and g["govde"]["options"]["num_predict"] >= 1800, f"kova isteği 30B @ ortak sunucu, ayar {g['govde']['options']}")
             bak(c.get("sonuc") == "kova", "kova BOŞ dönmüyor (sahte 30B)")
-            bak(g["govde"]["options"]["num_predict"] == 1800, "kova bütçesi 1800 tabanında kaldı (Karar 1 yalnız ad okuma)")
+            bak(g["govde"]["options"]["num_predict"] == 1800, "kova bütçesi 1800 tabanında")
             ISTEK.clear()
             v = okuma_v2.sor("kirp/a_tabela.jpg")
             g = ISTEK[-1]
-            bak(g["govde"]["model"] == "qwen3-vl:30b" and g["govde"]["options"]["num_ctx"] >= 8192
-                and v["yazilar"] and v.get("model") == "qwen3-vl:30b" and g["govde"]["options"]["num_predict"] == 2800,
-                "okuma_v2 30B, num_predict 2800, boş değil, kayıtta model alanı")
+            bak(g["govde"]["model"] == "qwen3-vl:8b-instruct" and g["url"] == ma.OLLAMA_YEREL + "/api/chat"
+                and g["govde"]["options"]["num_predict"] == 700 and g["govde"]["options"]["num_ctx"] == 6144
+                and v["yazilar"] and v.get("model") == "qwen3-vl:8b-instruct",
+                "okuma_v2 8B @ yerel, eski ayar (6144/700), boş değil, kayıtta model alanı")
             ISTEK.clear()
-            metin, _ = tm.oku("AAAA", ma.MODEL_AD_OKUMA)
+            metin, _ = tm.oku("AAAA", ma.MODEL_30B)
             g = ISTEK[-1]["govde"]
-            bak(g["messages"][0]["role"] == "system" and g["options"]["num_predict"] == 2800 and json.loads(metin)["dukkanlar"],
-                "sunucu okuma (tabela_sunucu_oku) 30B: sistem istemi + jeton ayarı istekte, boş değil")
+            bak(g["messages"][0]["role"] == "system" and g["options"]["num_predict"] >= 1800 and json.loads(metin)["dukkanlar"],
+                "sunucu okuma (tabela_sunucu_oku) ham 30B: sistem istemi + jeton ayarı istekte, boş değil")
             ISTEK.clear()
             tm.oku("AAAA", tm.AD)
             bak("options" not in ISTEK[-1]["govde"], "envanter-tabela (eski önbellekli) yolu ayar göndermez (aynı)")
@@ -146,12 +148,14 @@ def koruma():
                               ("> 30 istek onaysız", bos, 31, "onayı gerekir")):
             requests.get = f
             try:
-                d.tur_sunucu_kontrol(ma.SUNUCU, ma.MODEL_AD_OKUMA, n)
+                d.tur_sunucu_kontrol(ma.SUNUCU, ma.MODEL_30B, n)
                 bak(False, f"{ad}: çıkmalıydı")
             except SystemExit as e:
                 bak(bek in str(e), f"{ad}: açık hata ile durur, yerele düşmez")
         requests.get = bos
-        d.tur_sunucu_kontrol(ma.SUNUCU, ma.MODEL_AD_OKUMA, 20)
+        d.tur_sunucu_kontrol(ma.SUNUCU, ma.MODEL_30B, 20)
+        d.tur_sunucu_kontrol(ma.OLLAMA_YEREL, ma.MODEL_AD_OKUMA, 5000)
+        bak(True, "yerel 8B ad okuma: ortak sunucu kontrolüne takılmaz (toplu istek onayı gerekmez)")
         bak(True, "≤ 30 istek, sunucu boş: geçer")
     finally:
         requests.get = eski
@@ -162,8 +166,15 @@ def yenileme():
     print("== okuma_yenile (Adım B): boş içerik kayda geçmez; takas yalnız 8B kayıtları değiştirir, eskiyi _onceki'ye koyar")
     import dukkan_oku as d
     import okuma_yenile as oy
-    eski = (requests.get, oy._asil_post, d.KLASOR, oy.ARA, oy.SECIM, oy.LIMIT)
+    eski = (requests.get, oy._asil_post, d.KLASOR, oy.ARA, oy.SECIM, oy.LIMIT, d.MODEL, d.OLLAMA)
     try:
+        d.MODEL, d.OLLAMA = ma.MODEL_AD_OKUMA, ma.OLLAMA_YEREL           # varsayılan 8B: yenileme (B) reddedilir
+        try:
+            oy.oku()
+            bak(False, "8B ad okumada yenileme (B) çıkmalıydı")
+        except SystemExit as e:
+            bak("30B ile" in str(e), "ad okuma 8B iken okuma_yenile (B) reddedilir (yalnız bilinçli 30B denemesi)")
+        d.MODEL, d.OLLAMA = ma.MODEL_30B, ma.SUNUCU                      # bilinçli deneme ayarı
         with tempfile.TemporaryDirectory() as tmp:
             d.KLASOR, oy.ARA, oy.SECIM, oy.LIMIT = tmp, os.path.join(tmp, "_yenileme_30b"), "dukkan", None
             gorsel(tmp, "kirp/a_tabela.jpg")
@@ -179,15 +190,15 @@ def yenileme():
             oy._asil_post = sahte_post
             oy.oku()
             ara = d._oku_json(os.path.join(oy.ARA, "dukkan_okuma.json"))
-            bak(set(ara) == {"kirp/a_tabela.jpg", "kirp/c_tabela.jpg"} and all(v["model"] == ma.MODEL_AD_OKUMA for v in ara.values())
+            bak(set(ara) == {"kirp/a_tabela.jpg", "kirp/c_tabela.jpg"} and all(v["model"] == ma.MODEL_30B for v in ara.values())
                 and ara["kirp/a_tabela.jpg"]["yer"] == "Y1", "yalnız 8B kayıtlar 30B ile okundu (claude_goz sorulmadı), yer korunur")
             oy.takas()
             yeni = d._oku_json(os.path.join(tmp, "dukkan_okuma.json"))
             onceki = [os.path.join(r, f) for r, _, fs in os.walk(os.path.join(tmp, "_onceki")) for f in fs]
-            bak(yeni["kirp/b_tabela.jpg"] == canli["kirp/b_tabela.jpg"] and yeni["kirp/a_tabela.jpg"]["model"] == ma.MODEL_AD_OKUMA
+            bak(yeni["kirp/b_tabela.jpg"] == canli["kirp/b_tabela.jpg"] and yeni["kirp/a_tabela.jpg"]["model"] == ma.MODEL_30B
                 and len(onceki) == 1 and d._oku_json(onceki[0]) == canli, "takas: claude_goz aynen, 8B -> 30B, eski dosya _onceki'de")
     finally:
-        requests.get, oy._asil_post, d.KLASOR, oy.ARA, oy.SECIM, oy.LIMIT = eski
+        requests.get, oy._asil_post, d.KLASOR, oy.ARA, oy.SECIM, oy.LIMIT, d.MODEL, d.OLLAMA = eski
 
 
 SEKIZ_B = re.compile(r"8b(\b|-|_)|qwen3\.8", re.I)
@@ -208,7 +219,7 @@ def _sabitler(yol):
 
 
 def tarama():
-    print("== C3: model adları yalnız model_ayar.py'de; 8B geçmiyor")
+    print("== C3: model adları yalnız model_ayar.py'de; 8B yalnız ad okuma sabiti")
     dosyalar = [os.path.join(KOK, a) for a in os.listdir(KOK) if a.endswith(".py")] + \
         [os.path.join(KOK, "arac", a) for a in os.listdir(os.path.join(KOK, "arac")) if a.endswith(".py")]
     sabit_ad, sekiz = [], []
@@ -224,9 +235,9 @@ def tarama():
     tarihsel = [f"{a}: {s}" for a, s in IZINLI_8B]
     bak(not [x for x in sabit_ad if not any(x == t for t in tarihsel)],
         f"model_ayar dışında sabit model adı yok (izinli tarihsel etiket: {tarihsel}); bulunan {sabit_ad}")
-    bak(not sekiz, f"8B model adı hiçbir .py çağrı yerinde yok ({sekiz})")
+    bak(not sekiz, f"8B model adı model_ayar dışında .py çağrı yerinde yok ({sekiz})")
     cfg = [s for s in _sabitler(os.path.join(KOK, "model_ayar.py")) if SEKIZ_B.search(s) and MODEL_AD.match(s.strip())]
-    bak(not cfg, f"model_ayar.py'de 8B model adı yok ({cfg})")
+    bak(cfg == ["qwen3-vl:8b-instruct"], f"model_ayar.py'de tek 8B model adı: ad okuma ({cfg})")
     env = os.path.join(KOK, ".env")
     if os.path.exists(env):
         etkin = [s.split("=", 1)[0] for s in open(env, encoding="utf-8").read().splitlines()

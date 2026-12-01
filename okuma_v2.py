@@ -5,7 +5,7 @@
 #   logosu ayrı dükkân sanılıyor · slogan, ürün listesi, kişi adı dükkân adı sanılıyor · plaza/AVM binası adı
 # Çözüm: Qwen3-VL'ye İKİ görüntü (yakın kırpıntı + geniş görüntü: altında kapı/vitrin var mı) ve iki soru:
 #   1) NESNE ne?  2) her yazının ROLÜ ne?  -> v2_karar() yalnız "dükkân cephesi/büfe" + "dükkân adı" olanları alır.
-# 2026-12-01: model d.MODEL = model_ayar.MODEL_AD_OKUMA (30B), ortak sunucu (d.OLLAMA); kayıtta "model" alanı.
+# 2026-12-01: model d.MODEL = model_ayar.MODEL_AD_OKUMA (8B, yerel; d.OLLAMA); kayıtta "model" alanı.
 
 import base64
 import io

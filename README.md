@@ -332,22 +332,28 @@ python tests\otomatik_mod_test.py
 - İkinci okuyucu (sunucu) okuması yoksa `ad_guven` hiçbir zaman `yuksek` olmaz.
 
 ## Model seçimi ve ortak sunucu (OPERASYON, 2026-12-01)
-**Tek model 30B; model seçimi `model_ayar.py`'den; ortak sunucu ≤2 eşzamanlı; 8B kullanılmıyor.**
-- Ad okuma (`dukkan_oku`, `okuma_v2`, `tabela_sunucu_oku`), kova (`kova_yerel`), tür (`dukkan_tur`, `tur_cephe`),
-  web/LLM (`app.LLM_MODEL`), `arac\yolo_hakem_ai` model adını `model_ayar.py`'den okur: `qwen3-vl:30b`, ortak sunucuda
-  (`model_ayar.SUNUCU`). Model adı başka dosyaya yazılmaz; `tests\model_ayar_test.py` AST ile tarar.
+**AD OKUMA 8B (yerel Ollama); tür / kova / yol / LLM 30B (ortak sunucu). Model seçimi `model_ayar.py`'den; ortak sunucu ≤2 eşzamanlı.**
+- "Her şey 30B" hedefi VERİYLE ÇÜRÜTÜLDÜ: 50 kırpıntıda 30B ad okuma 8B'den iyi çıkmadı (boş dönmeyen 35 kayıtta tam
+  %46 vs %54, p=0,25: ayırt edilemiyor); boş dönme %20-30 (`done_reason: length`), ~3x yavaş. Karar: ad okuma 8B'ye döndü
+  (`_egitim\ad_okuma_8b_karar_*.md`). Eski "8B kullanılmıyor" iddiası artık geçersiz.
+- Ad okuma (`dukkan_oku`, `okuma_v2`): `model_ayar.MODEL_AD_OKUMA = qwen3-vl:8b-instruct`, adres `model_ayar.ADRES_AD_OKUMA`
+  (yerel `http://127.0.0.1:11434`; eski ayar 4096/800, okuma_v2 6144/700). Kova (`kova_yerel`): `MODEL_KOVA` 30B, adres
+  `ADRES_KOVA` (ortak sunucu); kova ad okumaya bağlı DEĞİL. Tür (`dukkan_tur`, `tur_cephe`), web/LLM, `arac\yolo_hakem_ai`: 30B.
+  Model adı başka dosyaya yazılmaz; `tests\model_ayar_test.py` AST ile tarar.
 - 30B düşünen modeldir: `model_ayar.secenek()` num_ctx ≥ 8192, num_predict ≥ 1800 gönderir (küçük bütçede içerik boş
-  döner). Ad okuma tabanı `model_ayar.AD_OKUMA_NUM_PREDICT = 2800` (2026-12-01 kullanıcı kararı; 1800'de 10 istekte
-  3 boş). Ölçüm: 2800'de 2/10, 3200'de 3/10 boş (`done_reason: length`); bütçe artışı boşları gidermedi, risk sürüyor.
-- Ortak sunucu kuralı: tek model, en fazla 2 eşzamanlı istek (`model_ayar.eszamanli`), `ollama pull` yok. Sunucu
-  erişilemezse yerele düşülmez (açık hata). > 30 istek ya da sunucuda başka model yüklüyse `--sunucu-onay`.
+  döner). `AD_OKUMA_NUM_PREDICT` (varsayılan 1800) yalnız ad okuma 30B'ye ayarlanırsa (deneme: `MODEL_AD_OKUMA` ortam
+  değişkeni) geçerlidir; 2800 denemesi boşları gidermedi (2800'de 2/10, 3200'de 3/10 boş).
+- Ortak sunucu kuralı (tür, kova): tek model, en fazla 2 eşzamanlı istek (`model_ayar.eszamanli`), `ollama pull` yok.
+  Sunucu erişilemezse yerele düşülmez (açık hata). > 30 istek ya da sunucuda başka model yüklüyse `--sunucu-onay`. Yerel 8B ad
+  okuma bu kontrole takılmaz.
 - `.env`'deki eski 8B satırları (`OLLAMA_BASE_URL` :8003, `OLLAMA_MODEL`) yorum satırına alındı.
 - Bilinçli istisnalar: `isletme_hat` yalnız metinden tür sorusu `gemma3:27b` (`model_ayar.MODEL_ISLETME_METIN`;
-  önbellek model adına bağlı, değiştirmek kullanıcı kararı); ortak sunucudaki eski `envanter-tabela` modeli yalnız
-  `--model=envanter-tabela` ile; `dukkan_tur.ESKI_MODEL` model alanı olmayan eski kayıtların tarihsel etiketidir.
-  `yol_durumu` canlı değildir: modeli config'ten okur, yerel çağrı yolu değişmedi (yerelde 30B yok).
-- Eski 8B okumalar (`dukkan_okuma.json` 5948 kayıt) **henüz yenilenmedi**: `python okuma_yenile.py oku
-  --kaynak=dukkan --sunucu-onay` ara klasöre okur (kaldığı yerden), `takas` ile canlıya geçer. Ayrıntı `docs/DIZIN.md`.
+  önbellek model adına bağlı, değiştirmek kullanıcı kararı); ortak sunucudaki eski `envanter-tabela` modeli ve
+  `tabela_sunucu_oku` (30B tabanlı, ayrı iş) yalnız `--model=envanter-tabela` / sunucu yolu ile; `dukkan_tur.ESKI_MODEL`
+  model alanı olmayan eski kayıtların tarihsel etiketidir. `yol_durumu` canlı değildir: modeli config'ten okur, yerel
+  çağrı yolu değişmedi.
+- Mevcut `dukkan_okuma.json` okumaları (5948) zaten 8B; veri yenileme (B) **ertelendi, önerilmiyor**. `okuma_yenile.py`
+  ad okuma 8B iken çalışmayı reddeder (yalnız bilinçli 30B denemesi: `MODEL_AD_OKUMA=qwen3-vl:30b` + kullanıcı onayı).
 
 ## Çalıştırma
 ```

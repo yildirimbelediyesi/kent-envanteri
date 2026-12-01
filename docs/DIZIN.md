@@ -43,7 +43,7 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 ### Hattın içe aktardığı modüller
 | Dosya | Rol |
 |---|---|
-| `model_ayar.py` | **Tek model ayar noktası** (2026-12-01, "her şey 30B"): `MODEL_AD_OKUMA`, `MODEL_TUR`, `MODEL_KOVA`, `MODEL_YOL` (hepsi `qwen3-vl:30b`), ortak sunucu adresi `SUNUCU`, `ESZAMANLI_UST=2`, `ONAY_ESIK=30`, düşünen model jeton ayarı `secenek()`. Model adı başka dosyada sabit yazılmaz (`tests/model_ayar_test.py` AST taraması). **Bilinçli istisnalar:** `MODEL_ISLETME_METIN="gemma3:27b"` (`isletme_hat` yalnız metinden tür; önbellek model adına bağlı, değiştirmek kullanıcı kararı); `dukkan_tur.ESKI_MODEL` (model alanı olmayan eski kayıtlar için tarihsel 8B etiketi, çağrı değil); `envanter-tabela` (ortak sunucudaki eski önbellekli model, yalnız `--model=envanter-tabela` ile). `yol_durumu` canlı değil: modeli buradan okur ama yerel çağrı yolu değişmedi. Yalnız stdlib |
+| `model_ayar.py` | **Tek model ayar noktası** (2026-12-01; "her şey 30B" veriyle çürütüldü, ad okuma 8B'ye döndü): `MODEL_AD_OKUMA` (`qwen3-vl:8b-instruct`, yerel, `ADRES_AD_OKUMA`), `MODEL_TUR`, `MODEL_KOVA` (`ADRES_KOVA`), `MODEL_YOL` (hepsi `qwen3-vl:30b`), ortak sunucu adresi `SUNUCU`, `ESZAMANLI_UST=2`, `ONAY_ESIK=30`, düşünen model jeton ayarı `secenek()`. Model adı başka dosyada sabit yazılmaz (`tests/model_ayar_test.py` AST taraması). **Bilinçli istisnalar:** `MODEL_ISLETME_METIN="gemma3:27b"` (`isletme_hat` yalnız metinden tür; önbellek model adına bağlı, değiştirmek kullanıcı kararı); `dukkan_tur.ESKI_MODEL` (model alanı olmayan eski kayıtlar için tarihsel 8B etiketi, çağrı değil); `envanter-tabela` (ortak sunucudaki eski önbellekli model, yalnız `--model=envanter-tabela` ile). `yol_durumu` canlı değil: modeli buradan okur ama yerel çağrı yolu değişmedi. Yalnız stdlib |
 | `ilce_ayar.py` | İlçe seçimi; çalışma klasörü (`_canli/yildirim_v2`) ve önbellek yolu buradan |
 | `cikti_kapisi.py` | Çıktı kapısı (regresyon testi + denetim FAIL + sayı koruma) |
 | `karar_deposu.py` | `claude_*.json` / `kova_karar.json` için tek güvenli yazıcı (elle de çalışır) |
@@ -77,7 +77,7 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 `isletme_hakem`, `tabela_hakem` (+ `tabela_okuma_test`), `net_kirp`, `sam3_ayar` + `yolo_uzlasma`,
 `canli_zenginlestir` (eski çalışmalar için adres/link; `canli_yollari.calisma`), `colmap_tabela` (COLMAP denemesi),
 `kova_coklu`, `kova_sam3`, `kova_egitim`, `elle_etiket`, `okuma_v2_test`,
-`okuma_yenile` (2026-12-01, "her şey 30B" Adım B: eski 8B okumaları 30B ile ortak sunucuda yeniden okur; sonuç
+`okuma_yenile` (2026-12-01, "her şey 30B" Adım B, ERTELENDİ; ad okuma 8B iken reddeder, yalnız bilinçli 30B denemesi: eski 8B okumaları 30B ile ortak sunucuda yeniden okur; sonuç
 `_canli/<ilçe>/_yenileme_30b/` ara klasörüne, kaldığı yerden; boş içerik kayda geçmez; canlıya yalnız `takas` komutuyla,
 eski dosya `_onceki/<zaman>/`'a kopyalanır, yalnız 8B kayıtlar değişir),
 `otomatik_suzme_egit` (otomatik süzme modelini eğitir/değerlendirir: `egit` → `_modeller/otomatik_suzme/model.json`,

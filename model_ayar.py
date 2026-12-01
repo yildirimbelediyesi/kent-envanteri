@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-# TEK MODEL AYAR NOKTASI (2026-12-01, kullanıcı kararı "her şey 30B")
+# TEK MODEL AYAR NOKTASI (2026-12-01). KARAR REVİZYONU (2026-12-01): "her şey 30B" hedefi veriyle ÇÜRÜTÜLDÜ;
+# AD OKUMA 8B'ye döndü (30B boş-hariç analizinde anlamlı fark yok, boş dönme %20-30, ~3x yavaş): _egitimd_okuma_8b_karar_*.md
 # --------------------------------------------------------------------
 # Görüntü/dil modeli adları YALNIZ burada yazılır; çağıran dosyalar buradan okur:
-#   ad okuma   : dukkan_oku.MODEL (+ okuma_v2, kova_yerel aynı sunucu adresini kullanır), tabela_sunucu_oku
+#   ad okuma   : dukkan_oku.MODEL (+ okuma_v2) = 8B, YEREL Ollama (ADRES_AD_OKUMA); kova ayrı: MODEL_KOVA = 30B, ortak sunucu
 #   tür        : dukkan_tur, tur_cephe (dukkan_oku.TUR_MODEL_30B)
 #   kova       : kova_yerel
 #   yol        : yol_durumu (yerel çağrı yolu DEĞİŞMEDİ: canlı değil), arac/yolo_hakem_ai
 #   web / LLM  : app.LLM_MODEL (LLM_SAGLAYICI=ollama), isletme_hat (görüntü okuma), kova_dogrula
-# 8B (qwen3-vl:8b-instruct, qwen3-vl-8b) artık kullanılmaz. Tek model: qwen3-vl:30b, ORTAK SUNUCUDA.
+# Ad okumada 8B (qwen3-vl:8b-instruct, yerel); tür / kova / yol / LLM: qwen3-vl:30b, ORTAK SUNUCUDA.
 #
 # Ortak sunucu (desktop-gsmrabl) kuralı: tek model, en fazla ESZAMANLI_UST eşzamanlı istek, `ollama pull` YOK,
 # sunucu erişilemezse yerele DÜŞÜLMEZ (açık hata). Toplu iş (> ONAY_ESIK istek) ya da sunucuda başka model
@@ -18,8 +19,9 @@
 import os
 
 MODEL_30B = "qwen3-vl:30b"
+MODEL_8B = "qwen3-vl:8b-instruct"      # ad okuma (yerel Ollama); 8B "instruct": düşünmez, boş dönme yok
 
-MODEL_AD_OKUMA = os.getenv("MODEL_AD_OKUMA", MODEL_30B)
+MODEL_AD_OKUMA = os.getenv("MODEL_AD_OKUMA", MODEL_8B)
 MODEL_TUR = os.getenv("MODEL_TUR", MODEL_30B)
 MODEL_KOVA = os.getenv("MODEL_KOVA", MODEL_30B)
 MODEL_YOL = os.getenv("MODEL_YOL", MODEL_30B)
@@ -31,6 +33,7 @@ MODEL_LLM = MODEL_30B            # app.LLM_MODEL varsayılanı (LLM_SAGLAYICI=ol
 MODEL_ISLETME_METIN = "gemma3:27b"
 
 SUNUCU = os.getenv("MODEL_SUNUCU", "https://desktop-gsmrabl.taild17752.ts.net:11434")
+OLLAMA_YEREL = "http://127.0.0.1:11434"
 ESZAMANLI_UST = 2
 ONAY_ESIK = 30
 
@@ -41,11 +44,15 @@ def dusunen_model(model):
     return m.startswith("qwen3-vl") and "instruct" not in m
 
 
-# AD OKUMA jeton bütçesi (2026-12-01, kullanıcı kararı 1): 1800 ad okumada 10 istekte 3 kez yetmedi
-# (done_reason=length, içerik boş) -> 2800. Ad okuma çağrı yerleri (dukkan_oku._sor, okuma_v2.sor,
-# tabela_sunucu_model.oku) bunu düşünen model tabanı olarak geçer; tür/kova 1800 tabanında kaldı.
-AD_OKUMA_NUM_PREDICT = int(os.getenv("AD_OKUMA_NUM_PREDICT", "2800"))
 DUSUNEN_NUM_PREDICT = 1800
+# AD OKUMA jeton bütçesi: 8B (instruct) için gönderilen eski değerler aynen (dukkan_oku 800, okuma_v2 700); bu sabit
+# YALNIZ ad okuma 30B'ye ayarlanırsa (MODEL_AD_OKUMA=qwen3-vl:30b, deneme) düşünen model tabanıdır. 2800 denemesi
+# (2026-12-01) boş dönmeyi çözmedi: 2800'de 2/10, 3200'de 3/10 boş -> 8B'ye dönüldü; varsayılan eski 1800.
+AD_OKUMA_NUM_PREDICT = int(os.getenv("AD_OKUMA_NUM_PREDICT", str(DUSUNEN_NUM_PREDICT)))
+
+# Ad okuma adresi: 8B (düşünmeyen) YEREL Ollama; düşünen (30B) yalnız ortak sunucuda. OKUMA_SUNUCU ile geçersiz kılınır.
+ADRES_AD_OKUMA = os.getenv("OKUMA_SUNUCU", SUNUCU if dusunen_model(MODEL_AD_OKUMA) else OLLAMA_YEREL)
+ADRES_KOVA = SUNUCU          # kova 30B: ortak sunucu (ad okuma yerele döndü; kova ona bağlı DEĞİL)
 
 
 def secenek(model, num_predict, num_ctx=4096, *, dusunen_predict=DUSUNEN_NUM_PREDICT, **ek):

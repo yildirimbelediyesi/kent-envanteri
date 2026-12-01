@@ -14,7 +14,7 @@
 #   tekil  : aynı adlı dükkân 30 m içinde iki yerde çıktıysa tek kayda indirilir (haritada tekrar yok).
 #
 #   python dukkan_oku.py yerler | oku [--limit=N] [--sunucu-onay] [--model=<ad>] | tekil | ozet
-# 2026-12-01 "her şey 30B": okuma modeli model_ayar.MODEL_AD_OKUMA (qwen3-vl:30b), ORTAK SUNUCUDA (yerelde 30B yok).
+# 2026-12-01: okuma modeli model_ayar.MODEL_AD_OKUMA = qwen3-vl:8b-instruct, YEREL Ollama ("her şey 30B" denendi, ad okumada geri alındı).
 # Çıktı: _canli/yildirim_v2/dukkan_yerleri.json, dukkan_okuma.json, dukkanlar.geojson
 
 import base64
@@ -40,13 +40,13 @@ GEOJSON_YOL = os.path.join(KLASOR, "dukkanlar.geojson")
 YER_M = 8.0
 TEKIL_M = 50.0
 KUCUK_PX = 80        # 2026-11-24: bu genişliğin altındaki tek kanıt -> 'kucuk_kirpinti' bayrağı (yalnız işaret, eleme yok)
-# 2026-12-01: okuma/kova/okuma_v2 isteği ORTAK SUNUCUYA (model_ayar.SUNUCU) gider; erişilemezse yerele DÜŞÜLMEZ.
-# Yerel deneme yalnız açıkça: OKUMA_SUNUCU=http://127.0.0.1:11434 (+ --model=). Eski 8B varsayılanı kaldırıldı.
-OLLAMA = os.getenv("OKUMA_SUNUCU", ma.SUNUCU)
+# 2026-12-01: ad okuma + okuma_v2 = 8B, YEREL Ollama (model_ayar.ADRES_AD_OKUMA). Düşünen model (30B) seçilirse
+# adres otomatik ortak sunucu olur ve tur_sunucu_kontrol korumaları geçerlidir. Kova bu adrese BAĞLI DEĞİL (ma.ADRES_KOVA).
+OLLAMA = ma.ADRES_AD_OKUMA
 MODEL = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--model=")), ma.MODEL_AD_OKUMA)
 # 2026-11-23 --sunucu: ortak sunucudaki önbellekli "envanter-tabela" modeli (tabela_sunucu_model.py; tabanı eski
 # qwen3.8). 2026-12-01: yalnız --model=envanter-tabela ile AÇIKÇA seçilirse kısa istem yolu kullanılır; --sunucu
-# bayrağı artık model seçmez (varsayılan zaten ortak sunucuda 30B).
+# bayrağı artık model seçmez (ad okuma varsayılanı yerel 8B).
 SUNUCU = MODEL == "envanter-tabela"
 if "--sunucu" in sys.argv:
     OLLAMA = os.getenv("OLLAMA_SUNUCU", ma.SUNUCU)

@@ -20,7 +20,7 @@ import requests
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import model_ayar as ma  # noqa: E402
 SUNUCU = os.getenv("OLLAMA_SUNUCU", ma.SUNUCU)
-TABAN = ma.MODEL_AD_OKUMA   # 2026-12-01 (eski: qwen3.8:latest). Sunucudaki envanter-tabela "olustur" yeniden koşmadan DEĞİŞMEZ
+TABAN = ma.MODEL_30B   # sunucudaki tabela modeli 30B tabanlı (ad okuma yerel 8B'ye döndü; bu yol AYRI İŞ)   # 2026-12-01 (eski: qwen3.8:latest). Sunucudaki envanter-tabela "olustur" yeniden koşmadan DEĞİŞMEZ
 AD = "envanter-tabela"
 BEKLE = "15m"          # boşta kalınca 15 dk sonra VRAM bırakılır (arkadaşın işi için)
 AYAR = {"temperature": 0, "num_ctx": 4096, "num_predict": 800, "top_k": 20, "top_p": 0.95, "repeat_penalty": 1}

@@ -54,7 +54,7 @@ def hedefler(kaynak, canli):
     """Yeniden okunacak anahtarlar: dukkan -> yalnız 8B kayıtlar; v2 / sunucu -> hepsi (model alanı yok/eski)."""
     if kaynak == "dukkan":
         return [k for k, v in canli.items() if v.get("model") == ESKI_8B]
-    return [k for k, v in canli.items() if v.get("model") != ma.MODEL_AD_OKUMA]
+    return [k for k, v in canli.items() if v.get("model") != ma.MODEL_30B]
 
 
 def sor(kaynak, k, eski):
@@ -70,8 +70,9 @@ def sor(kaynak, k, eski):
 
 
 def oku():
-    if d.SUNUCU or d.MODEL != ma.MODEL_AD_OKUMA:
-        sys.exit(f"model {d.MODEL}: yenileme yalnız model_ayar.MODEL_AD_OKUMA ({ma.MODEL_AD_OKUMA}) ile")
+    if d.SUNUCU or d.MODEL != ma.MODEL_30B:
+        sys.exit(f"model {d.MODEL}: yenileme (Adım B, ERTELENDİ) yalnız 30B ile; ad okuma 8B'ye döndü. Bilinçli deneme: "
+                 f"MODEL_AD_OKUMA={ma.MODEL_30B} ortam değişkeni ve kullanıcı onayı")
     canli = d._oku_json(os.path.join(d.KLASOR, KAYNAK[SECIM]))
     os.makedirs(ARA, exist_ok=True)
     yol, gunluk = os.path.join(ARA, KAYNAK[SECIM]), os.path.join(ARA, f"gunluk_{SECIM}.jsonl")

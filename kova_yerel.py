@@ -19,7 +19,7 @@ sys.path.insert(0, _KOKIN)
 import dukkan_oku as d  # noqa: E402
 import model_ayar as ma  # noqa: E402
 
-MODEL = ma.MODEL_KOVA          # 2026-12-01: kova da 30B, ortak sunucuda (d.OLLAMA); eskiden d.MODEL (8B, yerel)
+MODEL = ma.MODEL_KOVA          # kova 30B, ortak sunucuda (ma.ADRES_KOVA); ad okuma yerel 8B'ye dönse de kova değişmez
 
 CIKTI = os.path.join(d.KLASOR, "kova_qwen_yerel.json")
 
@@ -48,7 +48,7 @@ def _sor(yol, istem):
     govde = {"model": MODEL, "stream": False, "format": "json", "think": False,
              "options": ma.secenek(MODEL, 300),
              "messages": [{"role": "user", "content": istem, "images": [base64.b64encode(b.getvalue()).decode()]}]}
-    r = requests.post(d.OLLAMA + "/api/chat", json=govde, timeout=300)
+    r = requests.post(ma.ADRES_KOVA + "/api/chat", json=govde, timeout=300)
     r.raise_for_status()
     m = r.json()["message"]["content"]
     try:
@@ -69,8 +69,8 @@ def main():
     istem = _istem()
     sonuc = d._oku_json(CIKTI)
     isler = [f["properties"]["kirp"] for f in adaylar() if f["properties"]["kirp"] not in sonuc]
-    d.tur_sunucu_kontrol(d.OLLAMA, MODEL, len(isler))
-    print(f"{len(isler)} kova sorulacak ({MODEL} @ {d.OLLAMA}, sıralı tek istek)", flush=True)
+    d.tur_sunucu_kontrol(ma.ADRES_KOVA, MODEL, len(isler))
+    print(f"{len(isler)} kova sorulacak ({MODEL} @ {ma.ADRES_KOVA}, sıralı tek istek)", flush=True)
     t0, hata = time.time(), 0
     for n, k in enumerate(isler, 1):
         try:
