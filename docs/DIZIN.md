@@ -95,7 +95,7 @@ Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği
 | `_web_onbellek/` | dışı | Web önizleme (WebP) önbelleği ve `yedek/<ad>/nesneler_zengin.geojson` (+`.sha256`) web'in PostGIS yedeği (türev; 2026-12-01'den beri web `_canli/`'ya yazmaz); silinebilir |
 | `arac/` | izlenir | Kullanılmayan eski hat/eğitim araçları; `python arac\x.py` kökten |
 | `deneme/` | dışı | Tek seferlik denemeler; `python deneme\x.py` kökten |
-| `tests/` | izlenir | `python tests\hepsi.py` (web: `tests/web_test.py` TestClient, PostGIS sahte; otomatik mod: bant sınırları, kapalıyken sıfır fark, açıkken silme yok, kapı — `tests/otomatik_mod_test.py`; içe aktarma, ad regresyonu, kapı, uçtan uca, temiz klon: içe aktarılan yerel modüller git'te mi, karakterizasyon: büyük modüllerin dış adları/imzaları/örnek çıktıları, altın `tests/veri/karakter_altin.json`, bilerek yenileme `--yaz`); fikstür `tests/veri/` |
+| `tests/` | izlenir | `python tests\hepsi.py` (web: `tests/web_test.py` TestClient, PostGIS sahte; karar deposu kesinti/kurtarma/geri yükleme: `tests/karar_kurtar_test.py`; otomatik mod: bant sınırları, kapalıyken sıfır fark, açıkken silme yok, kapı — `tests/otomatik_mod_test.py`; içe aktarma, ad regresyonu, kapı, uçtan uca, temiz klon: içe aktarılan yerel modüller git'te mi, karakterizasyon: büyük modüllerin dış adları/imzaları/örnek çıktıları, altın `tests/veri/karakter_altin.json`, bilerek yenileme `--yaz`); fikstür `tests/veri/` |
 | `web/` | izlenir | Web uygulamasının statik dosyaları |
 | `docs/` | izlenir | Belgeler |
 

@@ -79,7 +79,14 @@ python karar_deposu.py denetle     # biçim hatası ya da yazıcı dışı deği
 python karar_deposu.py gunluk 20   # son 20 değişiklik
 python karar_deposu.py geri _canli/<ilçe>/_karar_yedek/claude_karar.<zaman>.json   # yedeğe dön
 python karar_deposu.py onayla [--dosya=claude_tur.json]   # elle yapılmış, incelenmiş değişikliği kabul et
+python karar_deposu.py kurtar [--dosya=...]   # yarıda kalmış yazımı tamamla
 ```
+Yazım aşamalıdır ve atomiktir (2026-12-01): yedek, sonra `karar_checkpoint.json` işareti "yaziliyor", sonra
+geçici dosya + `os.replace` + sha256 doğrulaması, sonra özet ve günlük, en sonda işaret "tamam". Bir kesintiden
+sonra bir sonraki yazım (ya da `kurtar`) işareti okur. Dosya hedef hâlindeyse eksik günlük satırlarını bir kez
+ekler, eski hâlindeyse yalnız işareti kapatır. Başka bir hâlde durur ve elle bakılmasını ister. `geri` önce yedeğin
+biçimini denetler (UTF-8 JSON sözlük, her giriş geçerli); bozuk yedek reddedilir. Sınama:
+`python tests\karar_kurtar_test.py`.
 Kova kararları da aynı yazıcıdan geçer: `--dosya=kova_karar.json` (`kontrol_sayfa.py uygula kova` bunu kullanır).
 `denetle` üç dosyayı da (claude_karar, claude_tur, kova_karar) yazıcı dışı değişikliğe karşı denetler.
 

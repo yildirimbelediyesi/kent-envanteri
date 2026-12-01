@@ -15,7 +15,9 @@
 #   python karar_deposu.py yaz girdi.json --kaynak=AD [--dosya=claude_tur.json] [--ustune-yaz] [--kuru]
 #        girdi.json: {"kirp/X.jpg|okunan ad": {"sil": true, "neden": "..."}, "__birlestir__": [["kirp/a.jpg", "kirp/b.jpg"]]}
 #   python karar_deposu.py gunluk [N]                      son N günlük satırı
-#   python karar_deposu.py geri <yedek.json> [--dosya=...] yedekten geri yükle (o da yedeklenir + günlüğe yazılır)
+#   python karar_deposu.py geri <yedek.json> [--dosya=...] yedekten geri yükle (o da yedeklenir + günlüğe yazılır;
+#        2026-12-01: önce biçim denetimi, sonra atomik bayt kopyası + sha256; bozuk yedek reddedilir)
+#   python karar_deposu.py kurtar [--dosya=...]            yarıda kalmış yazımı tamamla (karar_checkpoint.json)
 #   python karar_deposu.py onayla [--dosya=...]            elle yapılmış değişikliği gözden geçirdikten sonra özeti yenile
 import datetime
 import glob
@@ -41,6 +43,11 @@ KOVA_KORU = ("birlestir", "bicim")      # yeni kova kararı bunları vermezse es
 YEDEK_KLASOR = "_karar_yedek"
 GUNLUK = "karar_gunluk.jsonl"
 OZET = "karar_ozet.json"
+# 2026-12-01 (A5-1/A5-2): aşama sınırı işareti. Her yazımda önce "yaziliyor" (beklenen günlük satırları + önceki
+# sha256), karar dosyası atomik yazılıp (geçici + fsync + os.replace + sha256 doğrulama) özet ve günlük yazılınca
+# "tamam". Yarıda kesilen yazım bir sonraki yazımda (ya da `kurtar`) tamamlanır; günlük satırları islem_id ile
+# tekilleştirilir: tekrar çalıştırmada çift kayıt olmaz.
+CHECKPOINT = "karar_checkpoint.json"
 YEDEK_TUT = 40
 EK_ALAN = {"neden", "kaynak", "not"}
 
@@ -195,6 +202,106 @@ def _ozet_yaz(dosya):
     d._yaz_json(_yol(OZET), oz)
 
 
+# ---------------- atomik yazım + aşama işareti (checkpoint) ----------------
+def _json_bayt(veri):
+    """dukkan_oku._yaz_json ile BAYT BAYT aynı biçim (metin kipi: satır sonu os.linesep)."""
+    return json.dumps(veri, ensure_ascii=False, indent=0).replace("\n", os.linesep).encode("utf-8")
+
+
+def _atomik_yaz(yol, bayt):
+    """Geçici dosya + fsync + os.replace; ardından hedefin sha256'sı yazılan baytlarla karşılaştırılır.
+    Herhangi bir adımda hata: hedef eski hâliyle kalır, geçici dosya silinir. -> sha256"""
+    beklenen = hashlib.sha256(bayt).hexdigest()
+    gecici = f"{yol}.{os.getpid()}.tmp"
+    try:
+        with open(gecici, "wb") as f:
+            f.write(bayt)
+            f.flush()
+            os.fsync(f.fileno())
+        for deneme in range(10):                  # Windows: antivirüs / dizinleyici kısa süre kilitler
+            try:
+                os.replace(gecici, yol)
+                break
+            except PermissionError:
+                if deneme == 9:
+                    raise
+                time.sleep(1 + deneme)
+    except BaseException:
+        if os.path.exists(gecici):
+            os.remove(gecici)
+        raise
+    if _sha(yol) != beklenen:
+        raise KararHatasi(f"atomik yazım doğrulanamadı (sha256 farklı): {yol}")
+    return beklenen
+
+
+def _checkpoint_oku():
+    return d._oku_json(_yol(CHECKPOINT))
+
+
+def _checkpoint_yaz(dosya, kayit):
+    c = _checkpoint_oku()
+    c[dosya] = kayit
+    _atomik_yaz(_yol(CHECKPOINT), _json_bayt(c))
+
+
+def _gunlukteki_idler():
+    if not os.path.exists(_yol(GUNLUK)):
+        return set()
+    out = set()
+    with open(_yol(GUNLUK), encoding="utf-8") as f:
+        for s in f:
+            if '"islem_id"' in s:
+                try:
+                    out.add(json.loads(s).get("islem_id"))
+                except ValueError:
+                    pass
+    return out
+
+
+def kurtar(dosya, sessiz=True):
+    """Yarıda kalmış yazımı tamamla (kilit ALTINDA çağrılmalı). -> durum metni.
+    'yok' | 'tamam' (işaret zaten tamam) | 'yazilmamis' (karar dosyası eski hâlinde: yalnız işaret kapatılır) |
+    'tamamlandi' (karar yazılmış; özet + eksik günlük satırları eklendi). Beklenmeyen sha -> KararHatasi."""
+    c = _checkpoint_oku().get(dosya)
+    if not c:
+        return "yok"
+    if c.get("asama") == "tamam":
+        return "tamam"
+    simdi = _sha(_yol(dosya))
+    if simdi == c.get("sha_hedef"):
+        _ozet_yaz(dosya)
+        if c["islem_id"] not in _gunlukteki_idler():
+            _gunluge(c.get("gunluk", []))
+        durum = "tamamlandi"
+    elif simdi == c.get("sha_once"):
+        durum = "yazilmamis"
+    else:
+        raise KararHatasi(f"{dosya}: yarım yazım işareti var ama dosya ne önceki ne hedef hâlinde "
+                          f"(yazıcı dışı değişiklik?); {CHECKPOINT} ve günlüğe bakın")
+    _checkpoint_yaz(dosya, {"islem_id": c["islem_id"], "asama": "tamam", "zaman": _simdi(),
+                            "kaynak": c.get("kaynak"), "sha_hedef": simdi, "kurtarma": durum})
+    if not sessiz:
+        print(f"kurtarma {dosya}: {durum}")
+    return durum
+
+
+def _asamali_yaz(dosya, bayt, gun, kaynak):
+    """Bir yazım aşaması: yedek -> işaret 'yaziliyor' -> atomik karar -> özet -> günlük -> işaret 'tamam'."""
+    islem_id = f"{datetime.datetime.now().strftime('%Y%m%dT%H%M%S%f')}-{os.getpid()}"
+    gun = [dict(g, islem_id=islem_id) for g in gun]
+    yedek = yedekle(dosya)
+    _checkpoint_yaz(dosya, {"islem_id": islem_id, "asama": "yaziliyor", "zaman": _simdi(), "kaynak": kaynak,
+                            "sha_once": _sha(_yol(dosya)), "sha_hedef": hashlib.sha256(bayt).hexdigest(),
+                            "gunluk": gun})
+    sha = _atomik_yaz(_yol(dosya), bayt)
+    _ozet_yaz(dosya)
+    _gunluge(gun)
+    _checkpoint_yaz(dosya, {"islem_id": islem_id, "asama": "tamam", "zaman": _simdi(), "kaynak": kaynak,
+                            "sha_hedef": sha})
+    return yedek
+
+
 # ---------------- toplu yazım ----------------
 class Toplu:
     """Kararları biriktir, sonra tek seferde güvenli yaz.
@@ -289,6 +396,8 @@ class Toplu:
         yol = _yol(self.dosya)
         rapor = {"ekle": [], "ayni": [], "degistir": [], "korundu": [], "birlestir": [], "yedek": None}
         with _Kilit(yol):
+            if not kuru:
+                rapor["kurtarma"] = kurtar(self.dosya)   # önceki yarım yazım varsa önce tamamla (idempotent)
             K = d._oku_json(yol)
             gun = []
             for k, (v, kim) in self.yeni.items():
@@ -332,11 +441,34 @@ class Toplu:
             if kuru:
                 return rapor
             if rapor["ekle"] or rapor["degistir"] or rapor["birlestir"]:
-                rapor["yedek"] = yedekle(self.dosya)
-                d._yaz_json(yol, K)
-                _ozet_yaz(self.dosya)
-            _gunluge(gun)
+                rapor["yedek"] = _asamali_yaz(self.dosya, _json_bayt(K), gun, self.kaynak)
+            else:
+                _gunluge(gun)                        # yalnız 'korundu' satırları (dosya değişmedi)
         return rapor
+
+
+def geri_yukle(kaynak, dosya=KARAR):
+    """Yedekten geri yükleme (2026-12-01, A5-1): kaynak UTF-8 JSON sözlük olmalı ve HER giriş biçim denetiminden
+    (deger_hatasi) geçmeli; değilse KararHatasi, hiçbir şey yazılmaz. Yazım aşamalı ve atomik (_asamali_yaz):
+    önceki hâl yedeklenir, kaynak BAYT BAYT kopyalanır (sha256 doğrulanır), özet + günlük yazılır. -> önceki hâlin yedeği"""
+    if dosya not in DOSYALAR:
+        raise KararHatasi(f"desteklenmeyen dosya {dosya}")
+    try:
+        with open(kaynak, "rb") as f:
+            bayt = f.read()
+        veri = json.loads(bayt.decode("utf-8"))
+    except (OSError, ValueError) as e:
+        raise KararHatasi(f"yedek okunamadı/JSON değil: {kaynak}: {e}")
+    if not isinstance(veri, dict):
+        raise KararHatasi(f"yedek sözlük değil ({type(veri).__name__}): {kaynak}")
+    hatalar = [f"{k}: {h}" for k, v in veri.items() for h in [deger_hatasi(dosya, k, v)] if h]
+    if hatalar:
+        raise KararHatasi(f"yedekte biçim hatası {len(hatalar)}, geri yüklenmedi:\n  " + "\n  ".join(hatalar[:30]))
+    with _Kilit(_yol(dosya)):
+        kurtar(dosya)
+        gun = [{"zaman": _simdi(), "dosya": dosya, "kaynak": "geri", "islem": "geri", "anahtar": "*",
+                "eski": _sha(_yol(dosya)), "yeni": kaynak, "adet": len(veri)}]
+        return _asamali_yaz(dosya, bayt, gun, "geri")
 
 
 def rapor_yaz(rapor):
@@ -368,6 +500,10 @@ def denetle(sessiz=False):
         elif oz[dosya]["sha256"] != s:
             uyari.append(f"{dosya}: son güvenli yazımdan ({oz[dosya]['zaman']}) sonra YAZICI DIŞINDA değişti "
                          f"(adet {oz[dosya]['adet']} -> {len(K)}); gözden geçirip: python karar_deposu.py onayla --dosya={dosya}")
+        c = _checkpoint_oku().get(dosya)
+        if c and c.get("asama") != "tamam":
+            uyari.append(f"{dosya}: yarıda kalmış yazım ({c.get('zaman')}, {c.get('kaynak')}): "
+                         f"python karar_deposu.py kurtar --dosya={dosya}")
     if not sessiz:
         for x in hata[:30]:
             print("  HATA", x)
@@ -427,15 +563,14 @@ def main():
             for s in open(_yol(GUNLUK), encoding="utf-8").readlines()[-n:]:
                 print(s.rstrip())
     elif komut == "geri":
-        kaynak = a[1]
-        json.load(open(kaynak, encoding="utf-8"))           # okunabilir mi
+        try:
+            y = geri_yukle(a[1], dosya)
+        except KararHatasi as e:
+            sys.exit(f"GERİ YÜKLENMEDİ: {e}")
+        print(f"geri yüklendi: {a[1]} -> {dosya} (önceki hali: {y})")
+    elif komut == "kurtar":
         with _Kilit(_yol(dosya)):
-            y = yedekle(dosya)
-            shutil.copy2(kaynak, _yol(dosya))
-            _ozet_yaz(dosya)
-            _gunluge([{"zaman": _simdi(), "dosya": dosya, "kaynak": "geri", "islem": "geri", "anahtar": "*",
-                       "eski": y, "yeni": kaynak}])
-        print(f"geri yüklendi: {kaynak} -> {dosya} (önceki hali: {y})")
+            kurtar(dosya, sessiz=False)
     elif komut == "onayla":
         _gunluge([{"zaman": _simdi(), "dosya": dosya, "kaynak": "onayla", "islem": "dis_onay", "anahtar": "*",
                    "yeni": {"sha256": _sha(_yol(dosya)), "adet": len(d._oku_json(_yol(dosya)))}}])

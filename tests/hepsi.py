@@ -21,7 +21,8 @@ LISTE = [("içe aktarma", os.path.join(TESTLER, "import_test.py")),
          ("otomatik süzme", os.path.join(TESTLER, "otomatik_suzme_test.py")),
          ("otomatik mod", os.path.join(TESTLER, "otomatik_mod_test.py")),
          ("web (canlıya yazmaz/güvenlik)", os.path.join(TESTLER, "web_test.py")),
-         ("kapı boş girdi", os.path.join(TESTLER, "kapi_bos_test.py"))]
+         ("kapı boş girdi", os.path.join(TESTLER, "kapi_bos_test.py")),
+         ("karar kesinti/kurtarma", os.path.join(TESTLER, "karar_kurtar_test.py"))]
 
 
 # kapi_test.py kapıyı sınarken canlı klasördeki bu iki rapor dosyasını (sahte senaryo sayılarıyla) yeniden yazar;
@@ -44,9 +45,13 @@ def main():
     try:
         return _kos(env)
     finally:
-        for yol, b in yedek.items():
-            with open(yol, "wb") as f:
+        for yol, b in yedek.items():           # atomik geri koyma (2026-12-01, A5-5): yarım dosya kalmaz
+            gecici = f"{yol}.{os.getpid()}.hepsi.tmp"
+            with open(gecici, "wb") as f:
                 f.write(b)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(gecici, yol)
 
 
 def _kos(env):
