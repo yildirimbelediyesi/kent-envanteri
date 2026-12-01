@@ -283,9 +283,65 @@ def canli_k7():
     bak(_sha_klasor(CANLI_OTO) == once, "otomatik klasör bayt bayt aynı (salt okuma)")
 
 
+CANLI_CLAUDE = os.path.join(KOK, "_canli", "yildirim_v2")
+
+
+def _gpkg_tur_kaynak(yol, tablo):
+    import sqlite3
+    from collections import Counter
+    con = sqlite3.connect(f"file:{yol}?mode=ro", uri=True)
+    try:
+        return Counter(dict(con.execute(f'SELECT tur_kaynak, count(*) FROM "{tablo}" GROUP BY 1').fetchall()))
+    finally:
+        con.close()
+
+
+def canli_cikti_k7():
+    """2026-12-01 (kapanış D): yeniden üretilmiş otomatik ÇIKTI DOSYALARINDA claude_aday_kumesi sayısı (salt okuma);
+    Claude'lu canlı hat (yildirim_v2) etkilenmedi: etiket orada yok, görüntü etiketi duruyor, klasör bayt bayt aynı."""
+    from collections import Counter
+    print("== K7 canlı çıktı dosyaları (salt okuma)")
+    gj = os.path.join(CANLI_OTO, "nesneler_zengin.geojson")
+    gp = os.path.join(CANLI_OTO, "yildirim_v2_otomatik_envanter.gpkg")
+    if not (os.path.exists(gj) and os.path.exists(gp)):
+        print("  ATLANDI: otomatik çıktı yok")
+        return
+    import envanter_cikti as ec
+    def _ust(k):                      # canlı klasörün yalnız üst düzey dosyaları (çıktılar burada; 14 bin kırpıntı değil)
+        out = {}
+        for a in sorted(os.listdir(k)):
+            y = os.path.join(k, a)
+            if os.path.isfile(y):
+                with open(y, "rb") as f:
+                    out[a] = hashlib.sha256(f.read()).hexdigest()
+        return out
+    once_oto, once_cl = _sha_klasor(CANLI_OTO), _ust(CANLI_CLAUDE)
+    with open(gj, encoding="utf-8") as f:
+        pr = [x["properties"] for x in json.load(f)["features"]]
+    c = Counter(p.get("tur_kaynak") for p in pr)
+    print(f"  geojson tur_kaynak {dict(c)}")
+    bak(c.get(om.KAYNAK_CLAUDE_ADAY, 0) == CANLI_BEKLENEN, f"nesneler_zengin.geojson: {CANLI_BEKLENEN} kayıt "
+        f"claude_aday_kumesi (ölçülen {c.get(om.KAYNAK_CLAUDE_ADAY, 0)})")
+    bak(ec.KAYNAK_GORUNTU not in c and ec.KAYNAK_GOZ not in c, "otomatik çıktıda görüntü/göz (Claude) etiketi 0")
+    bak(all(p.get("tur_guven") == "orta" for p in pr if p.get("tur_kaynak") == om.KAYNAK_CLAUDE_ADAY),
+        "claude_aday_kumesi kayıtlarının tür güveni 'orta'")
+    g = _gpkg_tur_kaynak(gp, "dukkanlar")
+    bak(g.get(om.KAYNAK_CLAUDE_ADAY, 0) == CANLI_BEKLENEN and ec.KAYNAK_GORUNTU not in g,
+        f"gpkg dukkanlar: {CANLI_BEKLENEN} claude_aday_kumesi, görüntü 0 ({dict(g)})")
+    cg = os.path.join(CANLI_CLAUDE, "nesneler_zengin.geojson")
+    if os.path.exists(cg):
+        with open(cg, encoding="utf-8") as f:
+            cc = Counter(x["properties"].get("tur_kaynak") for x in json.load(f)["features"])
+        bak(om.KAYNAK_CLAUDE_ADAY not in cc and cc.get(ec.KAYNAK_GORUNTU, 0) > 0,
+            f"canlı Claude'lu hat etiketi değişmedi (claude_aday 0, görüntü {cc.get(ec.KAYNAK_GORUNTU, 0)})")
+    bak(_sha_klasor(CANLI_OTO) == once_oto and _ust(CANLI_CLAUDE) == once_cl,
+        "otomatik ve canlı klasörler bayt bayt aynı (salt okuma)")
+
+
 def main():
     birim()
     canli_k7()
+    canli_cikti_k7()
     uctan_uca()
     print(f"\n{'HEPSİ GEÇTİ' if not HATA else f'{len(HATA)} KALDI: ' + '; '.join(HATA)}")
     return 1 if HATA else 0
