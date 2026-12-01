@@ -59,6 +59,7 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 | `kova_turu.py`, `kova_dogrula.py`, `cm_bakis.py`, `tabela_metin.py` | Eski kova türü / doğrulama / CycloMedia bakış / tabela OCR; başka modüller içe aktarır |
 | `canli_yollari.py` | Canlı çalışma yolları (yalnız stdlib): `calisma(ad)` → `_canli/<ad>` ya da arşivdeki `_arsiv/canli_eski/<ad>`; önbellek yolları `MLY_KARELER`, `ADRES_ONBELLEK`. `canli_hat`, `canli_ilce`, `canli_zenginlestir`, `colmap_tabela`, `arac\kova_hakem`, `arac\yolo_egit`, `arac\yolo_hakem` kullanır |
 | `otomatik_suzme.py` | GoPro sahte/mükerrer süzmenin otomatik katmanı (Claude göz kararını damıtan LR; mükerrer birleştirme + dükkân mı üç bandı). `dukkan_tekil.tekil()` sonunda kancayla çağrılır; **varsayılan KAPALI** (`OTOMATIK_SUZME=1` ya da `--otomatik-suzme` ile açılır), model yoksa yine kapalı. Açıkken `oto_suzme.json` günlüğü yazar. Yalnız stdlib (DINOv2 özelliği için numpy, isteğe bağlı) |
+| `otomatik_mod.py` | **Otomatik mod** (yeni veri, Claude'suz/insansız; 2026-12-01). Varsayılan KAPALI: `OTOMATIK_MOD=1`, `envanter_cikti.py --otomatik` ya da doğrudan `python otomatik_mod.py`. Claude'suz girdileri `_canli/<kaynak>_otomatik/` klasörüne kopyalar, tekil→teyit→kova hattını orada çalıştırır, hiçbir kaydı silmez/birleştirmez; satır başına varlık/ad/tür güven bandı, tam liste + yüksek güven süzgeci + dükkân dışı katmanı, bütünlük kapısı. **Doğruluğu ölçmez, güveni gösterir.** Kaynağa, karar_deposu'na, PostGIS'e, Ollama'ya dokunmaz |
 | `kova_test.py` | Kova birleştirme yardımcıları; `kova_son.py` içe aktarır (izlenir; genel `*_test.py` ignore kuralı 2026-11-30 kaldırıldı) |
 
 ### Web
@@ -81,6 +82,7 @@ Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği
 | Klasör | Git | Amaç |
 |---|---|---|
 | `_canli/yildirim_v2/` | çıktı dosyaları izlenir, alt klasörler değil; `nesneler_zengin.geojson` (web/çıktı yedeği, üretilen) izlenmez | **Güncel çalışma**: kararlar, geojson, xlsx/gpkg |
+| `_canli/<ad>_otomatik/` | dışı | Otomatik mod çıktısı (`otomatik_mod.py`): Claude'suz girdi kopyası + envanter, `_onceki/` son 10 çıktı. Kaynak klasörden ayrıdır. `nesneler.geojson` içerdiği için web listesinde çalışma olarak görünür |
 | `_arsiv/canli_eski/{yildirim,eflak,eflak_tam}/` | dışı | Eski canlı hat çalışmaları (2026-11-30'da `_canli/`'dan taşındı: 19734 + 123 + 566 dosya, 291 + 1,8 + 11 MB; silinmedi). Web listesinde görünmez; `arac\kova_hakem`, `arac\yolo_egit`, `arac\yolo_hakem`, `colmap_tabela`, `canli_zenginlestir --ad=`, `canli_ilce --ad=yildirim` `canli_yollari.calisma()` ile buradan okur |
 | `_canli/mly_kareler/` | dışı | `canli_hat.py` panorama önbelleği (`net_kirp` çevrimdışı test de kullanır). **Yerinde bırakıldı**: taşınırsa ~565 MB yeniden indirilir |
 | `_canli/adres.json` | dışı | `canli_zenginlestir.py` adres önbelleği. **Yerinde bırakıldı** (taşınırsa adresler dakikada 60 sorguyla yeniden çekilir) |
@@ -93,7 +95,7 @@ Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği
 | `_web_onbellek/` | dışı | Web önizleme (WebP) önbelleği; silinebilir |
 | `arac/` | izlenir | Kullanılmayan eski hat/eğitim araçları; `python arac\x.py` kökten |
 | `deneme/` | dışı | Tek seferlik denemeler; `python deneme\x.py` kökten |
-| `tests/` | izlenir | `python tests\hepsi.py` (içe aktarma, ad regresyonu, kapı, uçtan uca, temiz klon: içe aktarılan yerel modüller git'te mi, karakterizasyon: büyük modüllerin dış adları/imzaları/örnek çıktıları, altın `tests/veri/karakter_altin.json`, bilerek yenileme `--yaz`); fikstür `tests/veri/` |
+| `tests/` | izlenir | `python tests\hepsi.py` (otomatik mod: bant sınırları, kapalıyken sıfır fark, açıkken silme yok, kapı — `tests/otomatik_mod_test.py`; içe aktarma, ad regresyonu, kapı, uçtan uca, temiz klon: içe aktarılan yerel modüller git'te mi, karakterizasyon: büyük modüllerin dış adları/imzaları/örnek çıktıları, altın `tests/veri/karakter_altin.json`, bilerek yenileme `--yaz`); fikstür `tests/veri/` |
 | `web/` | izlenir | Web uygulamasının statik dosyaları |
 | `docs/` | izlenir | Belgeler |
 

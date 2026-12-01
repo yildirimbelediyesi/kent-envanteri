@@ -176,6 +176,63 @@ python tests\otomatik_suzme_test.py
   aynı cephedeki başka yazılardır.
 - Altın set seçim yanlıdır: Claude'un daha önce baktığı kayıtlardan seçilmiştir.
 
+### Otomatik mod (yeni veri: GoPro, yeni ilçeler; 2026-12-01; varsayılan KAPALI)
+> **Uyarı: bu mod doğruluğu ölçmez, güveni gösterir.** Claude göz kararı ve insan denetimi yoktur. Bantlar
+> "ne kadar emin" sorusunu yanıtlar; "ne kadar doğru" sorusunu yalnız etiketli bir örnek yanıtlar.
+
+**Amaç.** Kullanıcı kararıyla (2026-12-01) yeni veride hat Claude'suz ve insansız, tamamen otomatik çalışır.
+**Hiçbir kayıt silinmez ya da birleştirilmez** (karar C, A üzerine kurulu):
+- Tam liste: her tekil okuma bir satırdır. "Yüksek güven" sayfası/katmanı bu listenin yalnız süzgecidir.
+- "Dükkân dışı" katmanı: kuralla kesin dükkân değil türü alanlar (belediye/kurum, ATM, ilan, kiralık). Kamu türü dışarı alınmaz.
+- Her satırda üç güven bandı (`yuksek`/`orta`/`dusuk`) ve gerekçe vardır:
+  - `varlik_guven`: dükkân mı? `otomatik_suzme` modelinin puanından gelir. Model yoksa açıklanabilir basit puan kullanılır.
+  - `ad_guven`: ikinci okuyucu aynı mı, kesik ya da şüpheli okuma var mı?
+  - `tur_guven`: tür kuraldan mı, görüntüden mi geldi, yoksa belirsiz mi?
+- `olasi_mukerrer`: çift modeli p≥0,5 olan komşu kayıtlar. Yalnız işarettir, birleştirilmez.
+- Sayı tek bir rakam olarak verilmez. N tam liste olup üst sınırdır; ayrıca bant dağılımı ve beklenen sayı
+  `E = Σp − Σ(olası mükerrer düzeltmesi)` verilir.
+
+**Kapı (yanlış alarm yok, gerçek alarm kalır).**
+- Engeller (çıkış 2):
+  - Bütünlük bozulursa. Korunum `tam + dışı = teyit` sağlanmalı. Ayrıca kimlik tekrarı, geçersiz bant/puan ya da ilçe dışı nokta olmamalı.
+  - Aynı girdi imzasıyla sayı eşikten fazla değişirse (gerileme). `--kapi-gec="neden"` ile geçilir.
+- Engellemez:
+  - Girdi değiştiğinde (yeni veri) yalnız uyarı verir.
+  - `envanter_kontrol` sonuçları ve Claude ad regresyon seti bilgi olarak yazılır.
+
+**Nereye yazar.**
+- Yalnız `_canli/<kaynak>_otomatik/` klasörüne yazar.
+- Claude dosyaları kopyalanmaz: `claude_*`, `karar_*`, `kova_karar*` ve `dukkan_okuma.json` içindeki `claude_ek` okumaları.
+- Kaynak klasör salt okunur. Kaynak değişirse çıkış 3 olur.
+- karar_deposu, PostGIS ve Ollama kullanılmaz.
+- Çıktılar:
+  - `<ad>_envanter.xlsx`: Dükkânlar (tam), Yüksek güven, Dükkân dışı, Kovalar, Sayı özeti ve Denetim sayfaları.
+  - `.gpkg`
+  - `nesneler_zengin.geojson`
+  - `otomatik_ozet.json`, `otomatik_kayit.json`, `otomatik_kapi.json`
+- Önceki çıktılar `_onceki/<zaman>/` altına taşınır; son 10 tutulur.
+- Kapalıyken Claude'lu hat bayt bayt aynıdır.
+
+**Komutlar.**
+```
+python otomatik_mod.py [--kuru] [--kapi-gec="neden"]      # ya da: python envanter_cikti.py --otomatik / OTOMATIK_MOD=1
+python tests\otomatik_mod_test.py
+```
+**Ölçüm (Yıldırım, altın set; kaynak `deneme\otomatik_mod_altin.py`).**
+- Varlık bandı:
+  - "Yüksek" banttaki gerçek dükkânlarda ad tam doğru oranı %48 [41-56]. Diğer bantlarda %26 [18-37].
+  - Tür doğru oranı yüksek bantta %63, diğerlerinde %21.
+  - Gerçek dükkânların %33'ü yüksek bandın dışında kalır. Yüksek bant tek başına envanter değildir.
+- `ad_guven` kuralı altın setin geliştirme yarısında seçildi. Test yarısında ad tam doğru oranları:
+  yüksek %68, orta %52, düşük %0.
+
+**Sınırlar.**
+- Sessiz hata riski: yanlış okuma yüksek banda girebilir, çünkü bunu yakalayacak bir göz yoktur.
+- Sahte kayıt ayırma ölçülemedi: altın set Claude'lu listeden örneklendi ve yalnız 2 sahte kayıt içerir.
+- Yeni ilçe ya da kamerada eşikler yeniden doğrulanmadı.
+- `envanter_kontrol` mesajları hâlâ "Claude bakmalı" der. Bu modda bunlar yalnız bilgidir.
+- İkinci okuyucu (sunucu) okuması yoksa `ad_guven` hiçbir zaman `yuksek` olmaz.
+
 ## Çalıştırma
 ```
 pip install fastapi uvicorn
