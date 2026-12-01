@@ -28,6 +28,11 @@ KOK = os.path.dirname(os.path.abspath(__file__))
 MODEL_KL = os.path.join(KOK, "_modeller", "otomatik_suzme")
 MODEL_YOL = os.path.join(MODEL_KL, "model.json")
 SURUM = 1
+# K1 (kullanıcı kararı, 2026-12-01): model.json SİLİNMEZ, "legacy_claude" olarak işaretlenir. Etiketleri Claude'lu son
+# listeden gelir (Claude'dan damıtılmış) -> Claude'lu canlı hatta varsayılan KAPALI (acik() yalnız açık istekle).
+# Dosya baytlarına dokunulmaz: eski model.json'da alan yoksa model_yukle bellekte ekler; egit yeni dosyaya yazar.
+ETIKET_KAYNAK = "claude_offline"
+LEGACY_CLAUDE = True
 DINO_YOL = os.path.join(KOK, "_modeller", "siniflandirici", "ozellik.npz")   # DINOv2 kırpıntı gömmeleri (salt okuma)
 KOMSU_M = 60.0           # birleştirme adayı çift: bu mesafe içinde
 SON = {}                 # son uygula() çağrısının günlüğü (yalnız bellekte; tekil_kancasi dosyaya yazar)
@@ -47,6 +52,8 @@ def model_yukle(yol=MODEL_YOL):
         if m.get("surum") != SURUM or "dukkan_mi" not in m or "birlestir" not in m:
             print(f"uyarı: otomatik süzme modeli sürüm/biçim uyumsuz ({yol}); katman kapalı")
             return None
+        m.setdefault("etiket_kaynak", ETIKET_KAYNAK)      # eski dosyada alan yok: hepsi Claude etiketlidir
+        m.setdefault("legacy_claude", LEGACY_CLAUDE)
         return m
     except (OSError, ValueError) as e:
         if os.path.exists(yol):

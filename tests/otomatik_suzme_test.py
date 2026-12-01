@@ -115,7 +115,39 @@ oto.MODEL_YOL = eski
 oto.model_yukle.__defaults__ = (eski,)
 os.environ.pop("OTOMATIK_SUZME", None)
 
+# 8) K1 (2026-12-01): model.json legacy_claude işaretli, SİLİNMEDİ, Claude'lu canlı hatta varsayılan KAPALI
+import ast  # noqa: E402
+import hashlib  # noqa: E402
+import subprocess  # noqa: E402
+bak(oto.LEGACY_CLAUDE is True and oto.ETIKET_KAYNAK == "claude_offline", "kod: LEGACY_CLAUDE=True, etiket claude_offline")
+if os.path.exists(oto.MODEL_YOL):
+    sha0 = hashlib.sha256(open(oto.MODEL_YOL, "rb").read()).hexdigest()
+    m = oto.model_yukle(oto.MODEL_YOL)
+    bak(m is not None and m.get("legacy_claude") is True and m.get("etiket_kaynak") == "claude_offline",
+        "gerçek model.json yüklenince legacy_claude/etiket_kaynak meta'sı taşır")
+    bak(hashlib.sha256(open(oto.MODEL_YOL, "rb").read()).hexdigest() == sha0, "model_yukle model.json baytlarını değiştirmez")
+else:
+    bak(True, "model.json yok (temiz klon): meta testi atlandı")
+    bak(True, "model.json yok: bayt testi atlandı")
+temiz = {k: v for k, v in os.environ.items() if k not in ("OTOMATIK_SUZME", "OTOMATIK_MOD")}
+r = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import otomatik_suzme as o, "
+                    "otomatik_mod as m; print(o.acik(), m.acik())", KOK], capture_output=True, text=True, env=temiz,
+                   cwd=KOK)
+bak(r.stdout.strip() == "False False", f"ortam/argv bayraksız yeni süreçte acik() ikisi de False ({r.stdout.strip()!r})")
+L = [kayit("Y", 0)]
+bak(os.path.exists(oto.MODEL_YOL) is False or oto.tekil_kancasi(L, [], {}, None) is L,
+    "model.json VARKEN de kapalıyken tekil_kancasi listeyi aynen döndürür")
+# model_yukle yalnız iki yerden çağrılır, ikisi de açık istek bayrağının arkasında
+cagiran = []
+for ad in ("otomatik_suzme.py", "otomatik_mod.py", "dukkan_tekil.py", "envanter_cikti.py", "dukkan_oku.py"):
+    for d in ast.walk(ast.parse(open(os.path.join(KOK, ad), encoding="utf-8").read())):
+        if isinstance(d, ast.FunctionDef) and any(isinstance(c, ast.Call) and getattr(c.func, "attr", getattr(
+                c.func, "id", "")) == "model_yukle" for c in ast.walk(d)):
+            cagiran.append(f"{ad}:{d.name}")
+bak(sorted(cagiran) == ["otomatik_mod.py:kanca", "otomatik_suzme.py:tekil_kancasi"],
+    f"model_yukle çağıranları yalnız tekil_kancasi (OTOMATIK_SUZME) ve otomatik_mod.kanca (OTOMATIK_MOD): {cagiran}")
+
 if HATA:
     print("FAIL:", len(HATA), "test:", HATA)
     sys.exit(1)
-print("SONUÇ: otomatik süzme 14/14 birim testi geçti")
+print("SONUÇ: otomatik süzme 20/20 birim testi geçti")

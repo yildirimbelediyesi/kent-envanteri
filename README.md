@@ -172,6 +172,20 @@ regresyondur, bağımsız bir doğruluk kaynağı değildir. Etiketler Claude'un
 yalnız `_modeller/otomatik_suzme/model.json` varsa çalışır. Kapalıyken `dukkan_tekil.tekil()` çıktısı bit bit
 aynıdır. `tests\hepsi.py` değişkeni temizler. Açıkken ret alan kayıtlar `oto_suzme.json` günlüğüne yazılır.
 
+**legacy_claude (K1, 2026-12-01).** `model.json` silinmedi. Model "Claude'dan damıtılmış"tır: etiketleri Claude'lu
+son listeden gelir.
+- İşaret:
+  - Kodda `otomatik_suzme.LEGACY_CLAUDE=True` ve `ETIKET_KAYNAK="claude_offline"`.
+  - `model_yukle` eski dosyaya bu alanları yalnız bellekte ekler; dosya baytları değişmez.
+  - `egit` yeni dosyaya yazar.
+  - Otomatik mod özetinin `model` alanı `legacy_claude` taşır.
+- Varsayılan KAPALI kanıtı (`tests\otomatik_suzme_test.py` 20/20):
+  - Bayraksız yeni süreçte `otomatik_suzme.acik()` ve `otomatik_mod.acik()` ikisi de False.
+  - model.json varken bile `tekil_kancasi` listeyi aynen döndürür.
+  - `model_yukle`'yi yalnız `tekil_kancasi` (OTOMATIK_SUZME) ve `otomatik_mod.kanca` (OTOMATIK_MOD) çağırır.
+- Açık kalan nokta: otomatik mod AÇIKKEN `varlik_guven` bandı bu modelden gelir. Mod kayıt silmez; model yoksa
+  basit puan kullanılır. Kaldırmak ya da tutmak kullanıcı kararıdır.
+
 **Komutlar.**
 ```
 python otomatik_suzme_egit.py degerlendir   # iç içe dizi-GroupKFold; rapor _egitim/otomatik_suzme_rapor.md + denetim örneği

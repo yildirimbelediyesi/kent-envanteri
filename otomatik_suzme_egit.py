@@ -873,6 +873,7 @@ def egit():
     out = {"surum": oto.SURUM, "tarih": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
            "veri_sha256": veri_sha(), "tohum": TOHUM, "kaynak": "python otomatik_suzme_egit.py egit",
            "etiket": "Claude'lu son liste (Claude'u damıtma); altın set kırpıntılı kayıtlar eğitim dışı",
+           "etiket_kaynak": oto.ETIKET_KAYNAK, "legacy_claude": oto.LEGACY_CLAUDE,   # K1 (2026-12-01)
            "dukkan_mi": {"secim": SECIM}}
     tr = ~altin
     for ad, (oz, dino) in ALT_B.items():

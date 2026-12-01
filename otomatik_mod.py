@@ -347,9 +347,10 @@ def kanca(birlesik, kayit, karar, goz):
     for b in birlesik:
         b.pop("_yer", None)
     TEKIL.update({"okuma": len(kayit), "tekil": len(birlesik),
-                  "model": {k: model.get(k) for k in ("surum", "tarih", "veri_sha256")} if model else None})
+                  "model": {k: model.get(k) for k in ("surum", "tarih", "veri_sha256", "etiket_kaynak",
+                                                       "legacy_claude")} if model else None})
     print(f"otomatik mod puanlama: {len(birlesik)} kayıt (silinen 0), olası mükerrer çift {len(CIFT)}, "
-          f"{'model' if model else 'MODEL YOK -> basit puan'}")
+          f"{'model (legacy_claude: Claude etiketinden damıtılmış)' if model else 'MODEL YOK -> basit puan'}")
     return birlesik
 
 
