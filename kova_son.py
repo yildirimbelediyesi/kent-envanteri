@@ -50,6 +50,8 @@ def main():
     puan, esik = puan_v.get("kova", {}), (puan_v.get("esik") or {}).get("kova", {})
     say = Counter()
     kayit = []
+    import haiku_sinyal                       # yalnız dosyayı okur; HAIKU_ACIK=1 değilse {}
+    haiku_kova = haiku_sinyal.kova_oku_sinyal()
     for f in g:
         p = f["properties"]
         if p["sinif"] != "kova":
@@ -59,6 +61,7 @@ def main():
             say["ilce_disi"] += 1
             continue
         k = p["kirp"]
+        haiku_not = False
         kr, q = karar.get(k) or {}, qwen.get(k) or {}
         if kr.get("sil"):
             say["claude_sildi"] += 1
@@ -81,11 +84,13 @@ def main():
             teyit = "qwen_kova"
         elif q:
             teyit = "supheli"                      # goremiyorum / bozuk yanıt
+            haiku_not = haiku_sinyal.kova_pozitif(haiku_kova.get(k))   # üçüncü sinyal NOTU (tek kare tek başına kabul/atma YAPMAZ)
         else:
             teyit = "sorulmadi"
         kayit.append({"kirp": k, "lat": lat, "lon": lon, "gozlem": int(p.get("gozlem") or 1),
                       "foto_id": p.get("foto_id"), "bicim": kr.get("bicim") or q.get("bicim"),
-                      "kategori": q.get("category"), "teyit": teyit, "birlestir": kr.get("birlestir")})
+                      "kategori": q.get("category"), "teyit": teyit, "birlestir": kr.get("birlestir"),
+                      "haiku": haiku_not})
 
     # tekrar sayım: Claude birleştirmesi + aynı biçim BIRLESTIR_M içinde (union-find)
     gom = _gommeler()
@@ -119,10 +124,14 @@ def main():
     gruplar = {}
     for i, r in enumerate(kayit):
         gruplar.setdefault(bul(i), []).append(r)
-    oncelik = {"claude_gozle": 0, "model_kova": 1, "qwen_kova": 1, "supheli": 2, "sorulmadi": 3}
+    oncelik = {"claude_gozle": 0, "model_kova": 1, "qwen_kova": 1, "supheli": 2, "haiku_coklu_kare": 2, "sorulmadi": 3}
     ozellik = []
     for grp in gruplar.values():
         en = min(grp, key=lambda r: (oncelik[r["teyit"]], -r["gozlem"]))
+        # 2026-12-02 haiku_coklu_kare: DINOv2+konum grubunda >= 2 FARKLI Mapillary foto_id'de Haiku "çöp kovası" dediyse
+        # (güven >= 0.6) ve grup başka kanıtla teyitli değilse. Tek kare = yalnız not (teyit "supheli" kalır).
+        if en["teyit"] == "supheli" and len({r["foto_id"] for r in grp if r.get("haiku") and r["foto_id"]}) >= 2:
+            en = dict(en, teyit="haiku_coklu_kare")
         lat = sum(r["lat"] for r in grp) / len(grp)
         lon = sum(r["lon"] for r in grp) / len(grp)
         bicim = Counter(r["bicim"] for r in grp if r["bicim"] not in (None, "diger")).most_common(1)
