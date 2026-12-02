@@ -321,6 +321,8 @@ class Toplu:
     def __init__(self, kaynak, dosya=KARAR):
         if dosya not in DOSYALAR:
             raise KararHatasi(f"desteklenmeyen dosya {dosya}")
+        if "haiku" in str(kaynak).lower():       # 2026-12-02: Haiku üçüncü sinyaldir; karar dosyalarına YAZILMAZ (sinyal dosyalarında kalır)
+            raise KararHatasi(f"kaynak '{kaynak}' reddedildi: Haiku sonucu {dosya} dosyasına yazılamaz (yalnız haiku sinyal dosyası)")
         self.kaynak, self.dosya = kaynak, dosya
         self.yeni = {}            # anahtar -> (deger, kim)
         self.cakisma = {}         # anahtar -> [(kim, deger), ...]

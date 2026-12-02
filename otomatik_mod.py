@@ -42,8 +42,10 @@ SURUM = 1
 EK = "_otomatik"
 # Claude/insan kararı taşıyan dosyalar: otomatik moda HİÇ girmez (ön ek kuralı yeni dosyaları da yakalar)
 CLAUDE_DOSYA = {"claude_karar.json", "claude_tur.json", "kova_karar.json", "kanit_kirp.json", "karar_gunluk.jsonl",
-                "karar_ozet.json"}
-CLAUDE_ONEK = ("claude_", "karar_", "kova_karar")
+                "karar_ozet.json",
+                # 2026-12-02: Haiku (harici API, Anthropic Claude) sinyalleri: otomatik moda HİÇ kopyalanmaz
+                "dukkan_tur_haiku.json", "kova_haiku.json", "haiku_sayac.json", "haiku_tur.json"}
+CLAUDE_ONEK = ("claude_", "karar_", "kova_karar", "haiku_")
 # Adı Claude'u anmayan ama Claude kararından TÜRETİLMİŞ (Claude etiketiyle eğitilmiş modelin çıktısı) dosyalar:
 # otomatik moda girmez (2026-12-01, Aşama A bulgusu A4-1). dukkan_ad_puan.json = dukkan_model.py puanla çıktısı;
 # model claude_karar.json etiketleriyle eğitilir (etiket kaynağı "claude_offline", legacy_claude). Otomatik modda

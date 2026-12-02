@@ -49,7 +49,7 @@ ALTER TABLE yol_hasar ADD COLUMN IF NOT EXISTS kirp text, ADD COLUMN IF NOT EXIS
 -- 2026-11-23 anahtar: elle düzeltme eşleşmesi için TEKİL kimlik (kirp tekil değil: bir kırpıntıda birden çok dükkân,
 -- bir noktada aynı türden birden çok hasar). dükkân = kirp|ad, kova = kirp, hasar = foto|tür|kutu.
 ALTER TABLE dukkanlar ADD COLUMN IF NOT EXISTS anahtar text;
--- 2026-11-24: tür kararının kaynağı: 'kural kararı' | 'görüntü tahmini (düşük güven)' | 'göz kararı (Claude)' | 'belirsiz'
+-- 2026-11-24: tür kararının kaynağı: 'kural kararı' | 'görüntü tahmini (düşük güven)' | 'haiku tahmini (düşük güven, harici API)' | 'göz kararı (Claude)' | 'belirsiz'
 ALTER TABLE dukkanlar ADD COLUMN IF NOT EXISTS tur_kaynak text;
 -- 2026-11-24 KANIT GÖRÜNTÜSÜ DÜZELTMESİ: kirp (anahtarın parçası) DEĞİŞMEZ; kirp karesi komşu dükkânı gösteriyorsa ya da
 -- daha iyi kare bulunduysa gösterilecek kare kanit_kirp ('kirp_duzeltme/<dosya>.jpg', _canli/<çalışma>/ altında),
