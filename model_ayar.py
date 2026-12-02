@@ -68,3 +68,39 @@ def secenek(model, num_predict, num_ctx=4096, *, dusunen_predict=DUSUNEN_NUM_PRE
 def eszamanli(istenen):
     """Ortak sunucuya giden eşzamanlı istek sayısı: en fazla ESZAMANLI_UST."""
     return max(1, min(int(istenen), ESZAMANLI_UST))
+
+
+# --------------------------------------------------------------------
+# HAIKU (harici API, Anthropic Claude Haiku) — 2026-12-02, tasarım: _egitim/haiku_entegrasyon_tasarim_20261202.md
+# ÜÇÜNCÜ SİNYAL: yalnız 30B'nin "belirsiz" bıraktığı dükkân türü / kova kararları için. VARSAYILAN KAPALI.
+# "Sıfır Claude" iddiası Haiku canlı zincire girerse GEÇERSİZdir; raporda "harici API (Anthropic Claude Haiku)".
+# Fiyat (DOĞRULA): 100K altı istekte girdi $0.10/MTok, çıktı $0.50/MTok.
+MODEL_HAIKU = "claude-haiku-5-5"
+ADRES_HAIKU = None               # Anthropic SDK varsayılan adresi; base_url verilmez, ortam değişkeniyle DEĞİŞMEZ
+HAIKU_NUM_PREDICT = 512          # max_tokens
+HAIKU_ESZAMANLI = 2
+HAIKU_ONAY_ESIK = 30             # bu sayıdan fazla istek için --haiku-onay
+HAIKU_ISTEK_TAVAN = 200          # tek çalıştırmada en fazla istek
+HAIKU_TOPLAM_TAVAN = 600         # birikimli (tüm çalıştırmalar) en fazla istek
+HAIKU_ORAN_UST = 0.25            # hedef küme / toplam kayıt oranı bunu aşarsa iş başlamaz (tahmin)
+HAIKU_TOKEN_TAVAN = 500_000      # K8: toplam Haiku jetonu (girdi+çıktı), kümülatif; aşılamaz; tavan istek tavanlarından ÖNCE gelir
+HAIKU_TOKEN_UYARI = 450_000      # %90'da uyarı
+HAIKU_GUVEN_ESIK = 0.6
+HAIKU_FIYAT_GIRDI, HAIKU_FIYAT_CIKTI = 0.10, 0.50    # $/MTok (DOĞRULA, ölçülmedi)
+
+
+def eszamanli_haiku(istenen):
+    """Haiku'ya giden eşzamanlı istek sayısı: en fazla HAIKU_ESZAMANLI."""
+    return max(1, min(int(istenen), HAIKU_ESZAMANLI))
+
+
+def haiku_anahtar():
+    """HAIKU_API_KEY (ortam ya da .env, çağrı anında; mevcut ortam ezilmez). Yoksa None -> Haiku devre dışı.
+    ANTHROPIC_API_KEY'e ASLA düşülmez. Değer yazdırılmaz."""
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"), override=False)
+    except Exception:
+        pass
+    a = (os.environ.get("HAIKU_API_KEY") or "").strip()
+    return a or None
