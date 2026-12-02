@@ -25,7 +25,8 @@ LISTE = [("içe aktarma", os.path.join(TESTLER, "import_test.py")),
          ("karar kesinti/kurtarma", os.path.join(TESTLER, "karar_kurtar_test.py")),
          ("yedek kökü (K4)", os.path.join(TESTLER, "yedek_kok_test.py")),
          ("PostGIS şema göçü (K6)", os.path.join(TESTLER, "postgis_migrate_test.py")),
-         ("model ayarı (ad okuma 8B, tür/kova 30B)", os.path.join(TESTLER, "model_ayar_test.py"))]
+         ("model ayarı (ad okuma 8B, tür/kova 30B)", os.path.join(TESTLER, "model_ayar_test.py")),
+         ("Haiku sinyali (sahte istemci, gerçek istek yok)", os.path.join(TESTLER, "haiku_sinyal_test.py"))]
 
 
 # kapi_test.py kapıyı sınarken canlı klasördeki bu iki rapor dosyasını (sahte senaryo sayılarıyla) yeniden yazar;

@@ -21,7 +21,8 @@ KOK = os.path.dirname(TESTLER)
 sys.path.insert(0, KOK)
 sys.argv = [sys.argv[0]]
 for _k in ("MODEL_AD_OKUMA", "MODEL_TUR", "MODEL_KOVA", "MODEL_YOL", "MODEL_SUNUCU", "OKUMA_SUNUCU", "OLLAMA_SUNUCU",
-           "TUR_SUNUCU", "TUR_MODEL", "TUR_CEPHE_MODEL", "TUR_SUNUCU_ONAY", "AD_OKUMA_NUM_PREDICT"):
+           "TUR_SUNUCU", "TUR_MODEL", "TUR_CEPHE_MODEL", "TUR_SUNUCU_ONAY", "AD_OKUMA_NUM_PREDICT",
+           "HAIKU_API_KEY", "HAIKU_ACIK", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL"):
     os.environ.pop(_k, None)
 
 import requests  # noqa: E402
@@ -202,7 +203,7 @@ def yenileme():
 
 
 SEKIZ_B = re.compile(r"8b(\b|-|_)|qwen3\.8", re.I)
-MODEL_AD = re.compile(r"^(qwen[\w.\-]*|gemma[\w.\-]*|llama[\w.\-]*|llava[\w.\-]*|mistral[\w.\-]*)(:[\w.\-]+)$", re.I)
+MODEL_AD = re.compile(r"^((qwen[\w.\-]*|gemma[\w.\-]*|llama[\w.\-]*|llava[\w.\-]*|mistral[\w.\-]*)(:[\w.\-]+)|claude-[\w.\-]+)$", re.I)
 # tarihsel ETİKET (çağrı değil): model alanı olmayan eski kayıtların hangi modelle yazıldığını gösterir
 IZINLI_8B = {("dukkan_tur.py", "qwen3-vl:8b-instruct")}
 
