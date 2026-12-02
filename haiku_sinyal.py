@@ -293,11 +293,20 @@ def _cagri(istemci, sayac, anahtar, istem, resim_yolu, genislik, sema, cikti=pri
         return "kesildi", {}, jeton
     try:
         metin = next(b.text for b in yanit.content if getattr(b, "type", None) == "text")
-        j = json.loads(metin)
+        m = metin.strip()
+        if m.startswith("```"):                      # proxy (LiteLLM) yapılandırılmış çıktıyı uygulamayabilir: ```json ... ``` çitini soy
+            m = m.split("\n", 1)[1] if "\n" in m else ""
+            m = m.rsplit("```", 1)[0]
+        a, b = m.find("{"), m.rfind("}")
+        if a >= 0 and b > a:                         # çevresinde açıklama metni varsa yalnız JSON gövdesini al
+            m = m[a:b + 1]
+        j = json.loads(m.strip())
         if not isinstance(j, dict):
             raise ValueError("sözlük değil")
-    except Exception:
-        return "hata", {"hata": "bozuk yanıt"}, jeton
+    except Exception as e:
+        ham = locals().get("metin")
+        ornek = _temiz(ham[:100], anahtar) if isinstance(ham, str) else "metin yok"
+        return "hata", {"hata": "bozuk yanıt: " + type(e).__name__ + " | " + ornek.replace("\n", " ")}, jeton
     return "tamam", j, jeton
 
 
