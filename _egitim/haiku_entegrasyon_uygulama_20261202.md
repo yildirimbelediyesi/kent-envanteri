@@ -36,6 +36,14 @@ Riskli türler (akaryakıt, banka, tasarruf_finansman, ATM) ve DUKKAN_DEGIL Haik
 - Claude'suz kova (407 "goremiyorum") ≈ 1,5 M jeton → 500K'yı AŞAR, parçalanmadan başlamaz; ≈$0,18. Kapsam dışı, ayrı onay.
 - 500K sınırı canlı dükkân turuna yeter (≈62%); tamamı bu işe harcanırsa Claude'suz kova için yetmez.
 
+## Kuru çalıştırma doğrulaması (anahtar ve URL .env'de, `--gercek` YOK)
+- `python haiku_sinyal.py dukkan` → hedef **81/1547** (%5,2), bekleyen 81, istek 162, tahmini ≈308.610 jeton, ≈$0,056 (fiyat DOĞRULA). İstek atılmadı, anahtar okunmadı, istemci kurulmadı.
+- `python haiku_sinyal.py kova` → hedef **0/1121**. Bu hata değil, tanım gereği: canlıdaki 1121 kovanın tamamında Claude göz kararı (`dogru`/`sil`) var ya da 30B kararı açık. "Claude kararı yok" koşulu canlıda hiç kova bırakmıyor. Beklenen ≈407, Claude kararı **yok sayılınca** çıkıyor (259 `sil` + 148 `dogru` içindeki "goremiyorum"); kuru çalıştırma bunu ayrıca basıyor: **407 kova ≈ 614.570 jeton** (kova başına tahmin 1.510). Önceki rapordaki "≈1,5 M" yanlıştı (1.510 jeton/istek ile karıştırılmış); doğrusu ≈615K ve yine 500K'yı AŞAR. Bu senaryo kapsam dışı, ayrı onay.
+- Düzeltilen: dükkân hedefi önce 0 çıkıyordu (`bilinmiyor` türü yanlışlıkla "riskli" sayılıyordu); sınıflandırıcı puanı olan kova artık kümeden çıkarılıyor (kova_son ile aynı mantık).
+- Testler artık `.env`'deki gerçek anahtarı görmez (boş değer .env'i ezmez); 66/66, `tests/hepsi.py` 16/16, `_canli` SHA256 önce/sonra 927 dosya, fark 0.
+- Anahtar sızıntısı: gerçek anahtar değeri için git deposu, test çıktısı, rapor, `*.py`, `tests/*.py`, canlı Haiku dosyaları tarandı: 0 eşleşme.
+- `HAIKU_BASE_URL`: `.env`'deki adres `HAIKU_API_KEY` ile birlikte yalnız `--haiku --gercek` yolunda kullanılır; ANTHROPIC_BASE_URL'e düşülmez, https zorunlu.
+
 ## Commitler
 9e84ba7 model_ayar · c4c4c02 haiku_sinyal · f0d561d envanter_cikti · d5740f3 kova_son · 91334c7 otomatik_mod/karar_deposu/postgis · 298a007 haiku_olcum · f2df8e1 testler · 1487e10 docs/DIZIN
 

@@ -21,7 +21,9 @@ TESTLER = os.path.dirname(os.path.abspath(__file__))
 KOK = os.path.dirname(TESTLER)
 sys.path.insert(0, KOK)
 sys.argv = [sys.argv[0]]
-for _k in ("HAIKU_API_KEY", "HAIKU_BASE_URL", "HAIKU_ACIK", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "MODEL_KOVA", "MODEL_TUR"):
+# .env'deki GERÇEK anahtar/adres teste sızmasın: boş değer .env'i ezmez (load_dotenv override=False) -> anahtar yok sayılır
+os.environ["HAIKU_API_KEY"] = os.environ["HAIKU_BASE_URL"] = ""
+for _k in ("HAIKU_ACIK", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "MODEL_KOVA", "MODEL_TUR"):
     os.environ.pop(_k, None)
 
 import requests  # noqa: E402
@@ -186,7 +188,7 @@ def t2_cagri_bicimi():
         except hs.HaikuHata:
             ok = True
         bak(ok, "T2 https olmayan uzak HAIKU_BASE_URL reddedilir")
-        os.environ.pop("HAIKU_BASE_URL")
+        os.environ["HAIKU_BASE_URL"] = ""
     finally:
         sys.modules.pop("anthropic", None)
         for k in ("HAIKU_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL"):
@@ -205,7 +207,7 @@ def _kayit(c1, c2, riskli=False):
     try:
         r, _ = calis(n=1, haiku=True, gercek=True)
     finally:
-        os.environ.pop("HAIKU_API_KEY")
+        os.environ["HAIKU_API_KEY"] = ""
     return json.load(open(os.path.join(TMP, hs.DUKKAN_DOSYA), encoding="utf-8"))
 
 
@@ -250,7 +252,7 @@ def t5_riskli_atlama():
         k = hs._sor_dukkan(SahteIstemci(api_key="x"), sayac, "x", a, hedef, rk)
         bak(k["durum"] == "atlandi_riskli" and not SahteIstemci.ISTEKLER and k["tur"] is None, "T5 riskli aday: Haiku'ya HİÇ gitmez (katman 1)")
     finally:
-        os.environ.pop("HAIKU_API_KEY")
+        os.environ["HAIKU_API_KEY"] = ""
 
 
 def t8_hatalar():
@@ -275,7 +277,7 @@ def t8_hatalar():
         r, c = calis(n=12, haiku=True, gercek=True)
         bak(r["durum"] == "durdu_ardisik_hata" and len(SahteIstemci.ISTEKLER) < 24, f"T8 5 ardışık hatada durur ({len(SahteIstemci.ISTEKLER)} istek)")
     finally:
-        os.environ.pop("HAIKU_API_KEY")
+        os.environ["HAIKU_API_KEY"] = ""
 
 
 def t9_eszamanli_onay():
@@ -292,7 +294,7 @@ def t9_eszamanli_onay():
         r, c = calis(n=20, haiku=True, gercek=True, onay=True)
         bak(r["durum"] == "tamam" and len(SahteIstemci.ISTEKLER) == 40, "T9 --haiku-onay ile çalışır")
     finally:
-        os.environ.pop("HAIKU_API_KEY")
+        os.environ["HAIKU_API_KEY"] = ""
 
 
 def t10_sizinti():
@@ -306,7 +308,7 @@ def t10_sizinti():
         print(*c)
     finally:
         sys.stdout, sys.stderr = eski
-        os.environ.pop("HAIKU_API_KEY")
+        os.environ["HAIKU_API_KEY"] = ""
     dosyalar = ""
     for f in os.listdir(TMP):
         if f.endswith(".json"):
@@ -363,7 +365,7 @@ def t17_tavan():
         bak(r["durum"] == "durdu" and "birikimli" in r["gerekce"] and not SahteIstemci.ISTEKLER, "T17 600 birikimli tavan aşılırsa iş başlamaz (kısmi çalışma yok)")
         os.remove(yol)
     finally:
-        os.environ.pop("HAIKU_API_KEY")
+        os.environ["HAIKU_API_KEY"] = ""
 
 
 def t18_kuru():
@@ -445,7 +447,7 @@ def t_token():
         bak(sy2.toplam <= ma.HAIKU_TOKEN_TAVAN + 1000 and gonderilen <= 1 and sy2.durdu, f"K8f tavan yakınında istek sayısı sınırlı ({gonderilen}), toplam {sy2.toplam:,}")
         os.remove(yol)
     finally:
-        os.environ.pop("HAIKU_API_KEY")
+        os.environ["HAIKU_API_KEY"] = ""
 
 
 def t_otomatik_mod():
@@ -478,7 +480,7 @@ def t_olcum():
         del d_eski
         os.remove(yol)
     finally:
-        os.environ.pop("HAIKU_API_KEY")
+        os.environ["HAIKU_API_KEY"] = ""
 
 
 def t_envanter():

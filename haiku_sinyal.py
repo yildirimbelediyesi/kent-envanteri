@@ -189,8 +189,9 @@ def dukkan_baglam():
     return hedef, riskli, len(dk)
 
 
-def kova_baglam():
-    """Kova: 30B 'goremiyorum'/bozuk bıraktı, Claude kararı yok. -> (hedef, {}, toplam)"""
+def kova_baglam(claude_siz=False):
+    """Kova: 30B 'goremiyorum'/bozuk bıraktı, Claude kararı yok, sınıflandırıcı puanı yok. -> (hedef, {}, toplam)
+    claude_siz=True yalnız RAPOR içindir ("Claude kararı olmasaydı" senaryosu; kapsam dışı, ayrı onay): Claude kararı yok sayılır."""
     g = d._oku_json(_yol("nesneler.geojson"))["features"]
     karar = d._oku_json(_yol("kova_karar.json"))
     qwen = d._oku_json(_yol("kova_qwen_yerel.json"))
@@ -202,10 +203,10 @@ def kova_baglam():
             continue
         k = p["kirp"]
         kr, q = karar.get(k) or {}, qwen.get(k) or {}
-        if kr.get("sil"):
+        if kr.get("sil") and not claude_siz:
             continue
         toplam += 1
-        if kr.get("dogru") or k in puan or not q or q.get("sonuc") in ("cop_kovasi", "baska_nesne"):
+        if (kr.get("dogru") and not claude_siz) or k in puan or not q or q.get("sonuc") in ("cop_kovasi", "baska_nesne"):
             continue
         hedef[k] = {"kirp": k, "foto_id": p.get("foto_id")}
     return hedef, {}, toplam
@@ -383,13 +384,17 @@ def calistir(tip, haiku=False, gercek=False, onay=False, en_cok=None, istemci_fa
     tahmin = _tahmin(len(bekleyen), tip)
     sayac = Sayac(yaz=gercek)
     maliyet = tahmin * 0.8 / 1e6 * ma.HAIKU_FIYAT_GIRDI + tahmin * 0.2 / 1e6 * ma.HAIKU_FIYAT_CIKTI
+    ek = ""
+    if tip == "kova":
+        cs = len(kova_baglam(claude_siz=True)[0])
+        ek = f" · Claude kararı OLMASAYDI (kapsam dışı, ayrı onay): {cs} kova ≈ {cs * TAHMIN_JETON['kova']:,} jeton"
     rapor = {"tip": tip, "gercek": bool(gercek), "toplam_kayit": toplam, "hedef": len(hedef), "bekleyen": len(bekleyen),
              "riskli_atlanan": len(riskli), "istek": istek, "tahmini_jeton": tahmin, "tahmini_dolar": round(maliyet, 4),
              "sayac": {"istek": sayac.istek, "jeton": sayac.toplam}, "durum": "kuru", "gerekce": "", "fiyat": "DOĞRULA"}
     oran = len(hedef) / toplam if toplam else 0
     cikti(f"Haiku [{tip}] hedef {len(hedef)}/{toplam} (%{oran * 100:.1f}), bekleyen {len(bekleyen)}, istek {istek}, "
           f"tahmini jeton {tahmin:,}, tahmini ≈${maliyet:.3f} (fiyat DOĞRULA); sayaç {sayac.istek} istek / {sayac.toplam:,} jeton "
-          f"(sınır {ma.HAIKU_TOKEN_TAVAN:,})")
+          f"(sınır {ma.HAIKU_TOKEN_TAVAN:,})" + ek)
 
     def dur(neden):
         rapor.update(durum="durdu", gerekce=neden)
