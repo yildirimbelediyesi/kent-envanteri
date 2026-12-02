@@ -77,6 +77,7 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 `isletme_hakem`, `tabela_hakem` (+ `tabela_okuma_test`), `net_kirp`, `sam3_ayar` + `yolo_uzlasma`,
 `canli_zenginlestir` (eski çalışmalar için adres/link; `canli_yollari.calisma`), `colmap_tabela` (COLMAP denemesi),
 `kova_coklu`, `kova_sam3`, `kova_egitim`, `elle_etiket`, `okuma_v2_test`,
+`haiku_sinyal` (2026-12-02, ÜÇÜNCÜ SİNYAL, harici API Anthropic Claude Haiku; VARSAYILAN KAPALI: `--haiku --gercek` ve `HAIKU_API_KEY` ister, aksi hâlde kuru çalıştırma / devre dışı; yalnız 30B'nin belirsiz bıraktığı dükkân türü / kova kümesi; 500K jeton sınırı; sonuç `dukkan_tur_haiku.json` / `kova_haiku.json`, karar dosyalarına yazılmaz) ve `haiku_olcum` (ölçüm betiği, kuru çalıştırma varsayılan; gerçek ölçüm ayrı onay). Tasarım: `_egitim/haiku_entegrasyon_tasarim_20261202.md`.
 `okuma_yenile` (2026-12-01, "her şey 30B" Adım B, ERTELENDİ; ad okuma 8B iken reddeder, yalnız bilinçli 30B denemesi: eski 8B okumaları 30B ile ortak sunucuda yeniden okur; sonuç
 `_canli/<ilçe>/_yenileme_30b/` ara klasörüne, kaldığı yerden; boş içerik kayda geçmez; canlıya yalnız `takas` komutuyla,
 eski dosya `_onceki/<zaman>/`'a kopyalanır, yalnız 8B kayıtlar değişir),
