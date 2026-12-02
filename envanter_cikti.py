@@ -30,6 +30,7 @@ KAYNAK_KURAL = "kural kararı"
 KAYNAK_GORUNTU = "görüntü tahmini (düşük güven)"
 KAYNAK_GOZ = "göz kararı (Claude)"
 KAYNAK_YOK = "belirsiz"
+KAYNAK_HAIKU = "haiku tahmini (düşük güven, harici API)"   # 2026-12-02: üçüncü sinyal, varsayılan KAPALI (HAIKU_ACIK=1)
 
 
 def gpkg_yaz(yol, katmanlar):
@@ -128,6 +129,8 @@ def kayitlar():
     # tur DUKKAN_DEGIL'de (reklam_panosu, belediye_kurulus, ilan_afis...) ise kayıt atılır (haritada da yok).
     goz = d._oku_json(os.path.join(d.KLASOR, "claude_tur.json"))
     kanit = kanit_kirp_oku()
+    import haiku_sinyal                                          # yalnız dosyayı OKUR; HAIKU_ACIK=1 değilse {} (Haiku'suz hatla aynı çıktı)
+    haiku_tur = haiku_sinyal.dukkan_oku_sinyal()
     dukkan, atilan, atm_nokta, tur_supheli, tur_celiski = [], Counter(), [], [], []
     SON["atm"], SON["tur_supheli"] = atm_nokta, tur_supheli     # yan ürünler: kapıdan sonra yazılır / D11 okur
     SON["tur_celiski"] = tur_celiski                            # kural(kesin) ≠ göz: yalnız bellekte, kural bakımı için
@@ -144,6 +147,7 @@ def kayitlar():
         tur = kk_["tur"] if kk_["durum"] == "kesin" else None
         tur_kaynak = KAYNAK_KURAL if tur else KAYNAK_YOK
         gerekce = kk_["gerekce"]
+        tur_kaynak_haiku = False
         if not tur:
             # 2026-11-24: EK KAYNAK (kullanıcı: "yeni yöntemi eskinin yerine koymayın"): kural karar vermediyse önce
             # cephe sorusu (tur_cephe.py: görüntü + kanıt-önce), o dosyada kayıt yoksa eski dukkan_tur.json.
@@ -158,6 +162,11 @@ def kayitlar():
                 tur = t1 if _otuzb(cp) and _otuzb(ai) and t1 and t1 == t2 else None
                 if not tur and (t1 or t2):
                     gerekce += f" | 30B istemler uyuşmadı (cephe {t1 or '-'}, metin {t2 or '-'})"
+                    # 2026-12-02 ÜÇÜNCÜ SİNYAL (harici API): yalnız 30B'nin belirsiz bıraktığı kayıtta; sıkı kabul + 30B birleşme kuralı
+                    ht = haiku_sinyal.dukkan_kabul(haiku_tur.get(anahtar), {t1, t2} - {None, ""})
+                    if ht:
+                        tur, tur_kaynak_haiku = ht, True
+                        gerekce += f" | haiku: {ht} (30B: {t1 or '-'}/{t2 or '-'})"
             elif cp and cp.get("tur") not in (None, "", "bilinmiyor"):
                 tur = cp["tur"]
             else:
@@ -170,7 +179,7 @@ def kayitlar():
                 gerekce += f" | model '{tur}' aday dışı, reddedildi"
                 tur = None
             if tur:
-                tur_kaynak = KAYNAK_GORUNTU
+                tur_kaynak = KAYNAK_HAIKU if tur_kaynak_haiku else KAYNAK_GORUNTU
                 gerekce += f" | model: {tur}"
         # 2026-11-24 (Opus): birleşme sonrası kanit[0] kayabilir -> goz_bul diğer kanıt kırpıntılarına da bakar
         g = d.goz_bul(goz, p["kanit"], p["ad"]) or {}
@@ -214,7 +223,7 @@ def kayitlar():
                      "mahalle": p.get("mahalle") or "", "lat": round(lat, 6), "lon": round(lon, 6),
                      "teyit": p["teyit"], "gozlem": p["gozlem"], "google_maps": p["google_maps"],
                      "mapillary": p.get("mapillary") or "", "kirp": p["kanit"][0],
-                     "guven": GUVEN_AD["yuksek" if p["teyit"] not in ("supheli", "sorulmadi") else "dusuk"]})
+                     "guven": GUVEN_AD["yuksek" if p["teyit"] not in ("supheli", "sorulmadi", "haiku_coklu_kare") else "dusuk"]})
     return dukkan, kova, atilan
 
 
