@@ -41,3 +41,19 @@ Kullanılan 496.455, kalan 3.545 (fiilen 0). `haiku_sayac.json`: istek 170, uyar
 
 ## Bilinen sınırlar
 Yapılandırılmış çıktı proxy'de uygulanmıyor (ayrıştırma metin tabanlı; şema doğrulaması bizde). `anthropic` paketi Windows uzun yol sorunu nedeniyle `C:\hl` altında (çalıştırma için `PYTHONPATH=C:\hl`). 14 kabulün doğruluğu bilinmiyor; 64 kayıtlık örnek küçük. Maliyet varsayılan fiyatlarla, sağlayıcı faturası ölçülmedi.
+
+---
+## EK — tamamlama turu (tavan 800K, kalan 17 dükkân)
+Kullanıcı kararı: `HAIKU_TOKEN_TAVAN` 500.000 → **800.000** (uyarı 720.000). Eski `durdu` bayrağı yeni tavanda otomatik sıfırlanır (kod düzeltildi). Önce yanıt ayrıştırma çevrimdışı 8 yanıt biçimiyle (düz, çitli, çitsiz, öncesi/sonrası metinli, boşluklu) sınandı: hepsi doğru okundu; kesik/boş/JSON'suz yanıt hata olarak ayrıldı. Sonra yalnız bekleyen 17 dükkân (34 istek) soruldu.
+
+| Ölçü | Değer |
+|---|---|
+| Bu tur | 34 istek, **0 hata**, 100.282 jeton (≈2.950/istek) |
+| Toplam (tüm turlar) | 204 istek, **596.737 jeton** (girdi 563.285 + çıktı 33.452), tavan 800.000; kalan ≈203K |
+| Maliyet (varsayılan fiyat, DOĞRULA) | ≈ **$0,073** (tahmin 162 istek için ≈$0,056) |
+| Sonuç | **81/81 dükkân tamam**; kabul **16**, belirsiz **65**; ret/kesildi/hata 0 |
+| Kabul dağılımı | telefon_elektronik 3, ayakkabı_çanta 3, giyim 2, yeme_içme 2, diğer_dükkân 1, emlak 1, oto_servis 1, mobilya_ev 1, fırın_pastane 1, hırdavat_yapı 1 |
+
+Sapma: 81 dükkân (162 istek) hatasız ≈ 478K jeton tutardı (tahmin 308K'nın ≈%55 üstü); ayrıştırma hataları ve 2 teşhis isteği ≈ 119K boşa jeton ekledi (toplam 596.737). Kabul edilenlerin doğruluğu hâlâ ÖLÇÜLMEDİ; ortalama güven düşük.
+
+Kanıt: testler `tests\hepsi.py` 16/16, haiku_sinyal 66/66 (500K sabitleri tavan sabitine bağlandı); `_canli` SHA256 927 dosya aynı, yalnız 2 yeni Haiku dosyası; **sıfır Claude: HAYIR** (sinyal var, çıktıya katılmadı, `HAIKU_ACIK` açılmadı).

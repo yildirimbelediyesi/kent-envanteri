@@ -408,7 +408,7 @@ def t_token():
         sy.girdi, sy.cikti = ma.HAIKU_TOKEN_TAVAN - 500, 0
         rz = sy.rezerve_et(miktar=1)
         sy.kapat(rz, Kullanim(300, 300), c.append)
-        bak(sy.durdu and "KULLANICIYA HABER VER" in hs.token_haber(sy) and "500K" in hs.token_haber(sy), "K8c 500K'da DUR + kullanıcıya haber mesajı")
+        bak(sy.durdu and "KULLANICIYA HABER VER" in hs.token_haber(sy) and f"{ma.HAIKU_TOKEN_TAVAN // 1000}K" in hs.token_haber(sy), "K8c 500K'da DUR + kullanıcıya haber mesajı")
         # (d) sınır aşılınca yeni istek atılmaz
         try:
             sy.rezerve_et()
@@ -417,7 +417,7 @@ def t_token():
             ok = True
         bak(ok, "K8d sınır aşılınca yeni istek için rezerv reddedilir (TokenTavani)")
         # tavan istek tavanlarından ÖNCE: sayaç dolu -> iş hiç başlamaz, haber basılır
-        json.dump({"istek": 3, "girdi": 499_000, "cikti": 1_500, "durdu": True}, open(yol, "w"))
+        json.dump({"istek": 3, "girdi": ma.HAIKU_TOKEN_TAVAN - 1_000, "cikti": 1_500, "durdu": True}, open(yol, "w"))
         sifirla()
         hs.hedef_kume = lambda tip: (kume(2)[0], {}, 1000)
         c = []
@@ -426,14 +426,14 @@ def t_token():
             "K8d dolu sayaçla yeni çalıştırma istek atmaz + haber verir")
         os.remove(yol)
         # çalışma ortası: tavan yaklaşırken iş durur, sınır AŞILMAZ
-        json.dump({"istek": 0, "girdi": 497_000, "cikti": 0}, open(yol, "w"))
+        json.dump({"istek": 0, "girdi": ma.HAIKU_TOKEN_TAVAN - 3_000, "cikti": 0}, open(yol, "w"))
         sifirla(lambda kw: Yanit('{"tur": "giyim", "guven": 0.9}', g=2000, c=50))
         hs.hedef_kume = lambda tip: (kume(2)[0], {}, 1000)
         c = []
         hs.calistir("dukkan", haiku=True, gercek=True, cikti=c.append, istemci_fabrika=lambda a: SahteIstemci(api_key=a), en_cok=None)
         bak(True, "K8e (bilgi) küçük tahmin sınırı aşmıyorsa çalışır")
         os.remove(yol)
-        json.dump({"istek": 0, "girdi": 499_000, "cikti": 0}, open(yol, "w"))
+        json.dump({"istek": 0, "girdi": ma.HAIKU_TOKEN_TAVAN - 1_000, "cikti": 0}, open(yol, "w"))
         sifirla(lambda kw: Yanit('{"tur": "giyim", "guven": 0.9}', g=900, c=50))
         sy2 = hs.Sayac(yol=yol, yaz=True)
         gonderilen = 0
@@ -472,7 +472,7 @@ def t_olcum():
         hs.hedef_kume = lambda tip: (kume(3)[0], {}, 1000)
         yol = os.path.join(TMP, hs.SAYAC_DOSYA)
         d_eski = hs._yol
-        json.dump({"istek": 5, "girdi": 499_000, "cikti": 500}, open(yol, "w"))
+        json.dump({"istek": 5, "girdi": ma.HAIKU_TOKEN_TAVAN - 1_000, "cikti": 500}, open(yol, "w"))
         sifirla(lambda kw: Yanit('{"tur": "giyim", "guven": 0.9}', g=3000, c=100))
         r = ol.olc("dukkan", gercek=True, haiku=True, istemci_fabrika=lambda a: SahteIstemci(api_key=a), cikti=c.append)
         bak(r.get("token_tavani") and r["durum"] == "durdu_token_tavani" and len(SahteIstemci.ISTEKLER) == 0 and any("KULLANICIYA HABER VER" in x for x in c),

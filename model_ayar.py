@@ -83,8 +83,8 @@ HAIKU_ONAY_ESIK = 30             # bu sayıdan fazla istek için --haiku-onay
 HAIKU_ISTEK_TAVAN = 200          # tek çalıştırmada en fazla istek
 HAIKU_TOPLAM_TAVAN = 600         # birikimli (tüm çalıştırmalar) en fazla istek
 HAIKU_ORAN_UST = 0.25            # hedef küme / toplam kayıt oranı bunu aşarsa iş başlamaz (tahmin)
-HAIKU_TOKEN_TAVAN = 500_000      # K8: toplam Haiku jetonu (girdi+çıktı), kümülatif; aşılamaz; tavan istek tavanlarından ÖNCE gelir
-HAIKU_TOKEN_UYARI = 450_000      # %90'da uyarı
+HAIKU_TOKEN_TAVAN = 800_000      # K8: toplam Haiku jetonu (girdi+çıktı), kümülatif; aşılamaz; tavan istek tavanlarından ÖNCE gelir
+HAIKU_TOKEN_UYARI = 720_000      # %90'da uyarı
 HAIKU_GUVEN_ESIK = 0.6
 HAIKU_FIYAT_GIRDI, HAIKU_FIYAT_CIKTI = 0.10, 0.50    # $/MTok (DOĞRULA, ölçülmedi)
 

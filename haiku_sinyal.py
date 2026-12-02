@@ -83,6 +83,10 @@ class Sayac:
         v = d._oku_json(self.yol) if os.path.exists(self.yol) else {}
         self.istek, self.girdi, self.cikti = int(v.get("istek", 0)), int(v.get("girdi", 0)), int(v.get("cikti", 0))
         self.uyari, self.durdu, self.rezerv = bool(v.get("uyari")), bool(v.get("durdu")), 0
+        if self.durdu and self.toplam + ISTEK_REZERV <= ma.HAIKU_TOKEN_TAVAN:    # tavan yükseltildi: eski durdu bayrağı artık geçerli değil
+            self.durdu = False
+        if self.uyari and self.toplam < ma.HAIKU_TOKEN_UYARI:
+            self.uyari = False
 
     @property
     def toplam(self):
@@ -128,7 +132,7 @@ class Sayac:
 
 def token_haber(sayac):
     """K8: tavana ulaşılınca KULLANICIYA açık mesaj."""
-    return (f"*** HAIKU 500K TOKEN SINIRI: {sayac.toplam:,}/{ma.HAIKU_TOKEN_TAVAN:,} jeton kullanıldı "
+    return (f"*** HAIKU {ma.HAIKU_TOKEN_TAVAN // 1000}K TOKEN SINIRI: {sayac.toplam:,}/{ma.HAIKU_TOKEN_TAVAN:,} jeton kullanıldı "
             f"({sayac.istek} istek) — DURULDU, devam edilmedi. KULLANICIYA HABER VER: yeni istek ancak sınır değişince atılır. ***")
 
 
@@ -417,7 +421,7 @@ def calistir(tip, haiku=False, gercek=False, onay=False, en_cok=None, istemci_fa
         if sayac.durdu or sayac.toplam >= ma.HAIKU_TOKEN_TAVAN:
             cikti(token_haber(sayac))
             rapor["token_tavani"] = True
-        return dur(f"500K jeton sınırı: kullanılan {sayac.toplam:,} + tahmin {tahmin:,} > {ma.HAIKU_TOKEN_TAVAN:,} (--en-cok=N ile parçala)")
+        return dur(f"jeton sınırı: kullanılan {sayac.toplam:,} + tahmin {tahmin:,} > {ma.HAIKU_TOKEN_TAVAN:,} (--en-cok=N ile parçala)")
     # 2) K6: istek tavanları, oran, onay
     if istek > ma.HAIKU_ISTEK_TAVAN:
         return dur(f"istek tavanı: {istek} > {ma.HAIKU_ISTEK_TAVAN} (çalıştırma başına); iş başlamadı")
