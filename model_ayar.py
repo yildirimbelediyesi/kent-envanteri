@@ -94,6 +94,18 @@ def eszamanli_haiku(istenen):
     return max(1, min(int(istenen), HAIKU_ESZAMANLI))
 
 
+def haiku_adres():
+    """HAIKU_BASE_URL (ortam ya da .env; kullanıcının AÇIKÇA verdiği adres). Yoksa None -> SDK varsayılan adresi.
+    ANTHROPIC_BASE_URL'e ASLA düşülmez. Yalnız https:// (yerel deneme için http://localhost / 127.0.0.1) kabul edilir, değilse ValueError."""
+    haiku_anahtar()            # .env'i yükler
+    u = (os.environ.get("HAIKU_BASE_URL") or "").strip().rstrip("/")
+    if not u:
+        return None
+    if not (u.startswith("https://") or u.startswith("http://localhost") or u.startswith("http://127.0.0.1")):
+        raise ValueError("HAIKU_BASE_URL https:// ile başlamalı")
+    return u
+
+
 def haiku_anahtar():
     """HAIKU_API_KEY (ortam ya da .env, çağrı anında; mevcut ortam ezilmez). Yoksa None -> Haiku devre dışı.
     ANTHROPIC_API_KEY'e ASLA düşülmez. Değer yazdırılmaz."""

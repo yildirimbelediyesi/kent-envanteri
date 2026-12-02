@@ -257,11 +257,17 @@ def istem_kova():
 
 
 def istemci_kur(anahtar):
-    """Anthropic istemcisi: api_key AÇIKÇA verilir (ANTHROPIC_API_KEY'e düşmez); base_url VERİLMEZ ve ortamdan DEĞİŞTİRİLEMEZ."""
-    if os.environ.get("ANTHROPIC_BASE_URL"):
-        raise HaikuHata("ANTHROPIC_BASE_URL tanımlı: Haiku adresi değiştirilemez, reddedildi")
+    """Anthropic istemcisi: api_key AÇIKÇA verilir (ANTHROPIC_API_KEY'e düşmez). Adres yalnız kullanıcının .env'deki
+    HAIKU_BASE_URL'inden gelir (yoksa SDK varsayılanı); ANTHROPIC_BASE_URL (ortam) tanımlıysa ve HAIKU_BASE_URL yoksa reddedilir."""
+    try:
+        adres = ma.haiku_adres()
+    except ValueError as e:
+        raise HaikuHata(str(e))
+    if not adres and os.environ.get("ANTHROPIC_BASE_URL"):
+        raise HaikuHata("ANTHROPIC_BASE_URL tanımlı: Haiku adresi yalnız HAIKU_BASE_URL ile verilir, reddedildi")
     import anthropic
-    return anthropic.Anthropic(api_key=anahtar, max_retries=2, timeout=60)
+    kw = {"base_url": adres} if adres else {}
+    return anthropic.Anthropic(api_key=anahtar, max_retries=2, timeout=60, **kw)
 
 
 def _cagri(istemci, sayac, anahtar, istem, resim_yolu, genislik, sema, cikti=print):

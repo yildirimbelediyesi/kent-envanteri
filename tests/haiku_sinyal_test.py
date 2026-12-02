@@ -21,7 +21,7 @@ TESTLER = os.path.dirname(os.path.abspath(__file__))
 KOK = os.path.dirname(TESTLER)
 sys.path.insert(0, KOK)
 sys.argv = [sys.argv[0]]
-for _k in ("HAIKU_API_KEY", "HAIKU_ACIK", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "MODEL_KOVA", "MODEL_TUR"):
+for _k in ("HAIKU_API_KEY", "HAIKU_BASE_URL", "HAIKU_ACIK", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "MODEL_KOVA", "MODEL_TUR"):
     os.environ.pop(_k, None)
 
 import requests  # noqa: E402
@@ -174,7 +174,19 @@ def t2_cagri_bicimi():
             ok = False
         except hs.HaikuHata:
             ok = True
-        bak(ok, "T2 ANTHROPIC_BASE_URL tanımlıysa istemci kurulmaz")
+        bak(ok, "T2 ANTHROPIC_BASE_URL tanımlıysa (HAIKU_BASE_URL yokken) istemci kurulmaz")
+        os.environ["HAIKU_BASE_URL"] = "https://ornek-ag-gecidi.test/"
+        sifirla()
+        hs.istemci_kur("a")
+        bak(SahteIstemci.KURULUM[-1].get("base_url") == "https://ornek-ag-gecidi.test", "T2 HAIKU_BASE_URL verilirse base_url olarak geçer (ANTHROPIC_BASE_URL'e değil)")
+        os.environ["HAIKU_BASE_URL"] = "http://uzak.test"
+        try:
+            hs.istemci_kur("a")
+            ok = False
+        except hs.HaikuHata:
+            ok = True
+        bak(ok, "T2 https olmayan uzak HAIKU_BASE_URL reddedilir")
+        os.environ.pop("HAIKU_BASE_URL")
     finally:
         sys.modules.pop("anthropic", None)
         for k in ("HAIKU_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL"):
