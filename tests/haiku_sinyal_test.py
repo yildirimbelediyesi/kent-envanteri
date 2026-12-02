@@ -22,7 +22,7 @@ KOK = os.path.dirname(TESTLER)
 sys.path.insert(0, KOK)
 sys.argv = [sys.argv[0]]
 # .env'deki GERÇEK anahtar/adres teste sızmasın: boş değer .env'i ezmez (load_dotenv override=False) -> anahtar yok sayılır
-os.environ["HAIKU_API_KEY"] = os.environ["HAIKU_BASE_URL"] = ""
+os.environ["HAIKU_API_KEY"] = os.environ["HAIKU_BASE_URL"] = os.environ["HAIKU_MODEL"] = ""
 for _k in ("HAIKU_ACIK", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "MODEL_KOVA", "MODEL_TUR"):
     os.environ.pop(_k, None)
 
@@ -162,7 +162,7 @@ def t2_cagri_bicimi():
         bak(k.get("api_key") == SIZINTI and "base_url" not in k, "T2 Anthropic(api_key=<HAIKU anahtarı> açıkça), base_url verilmez")
         bak(len(SahteIstemci.ISTEKLER) == 2, f"T2 kayıt başına 2 istek (metin+cephe): {len(SahteIstemci.ISTEKLER)}")
         q = SahteIstemci.ISTEKLER[0]
-        bak(q["model"] == ma.MODEL_HAIKU and q["max_tokens"] == 512 and q["thinking"] == {"type": "disabled"}, "T2 model/max_tokens/thinking kapalı")
+        bak(q["model"] == ma.haiku_model() and q["max_tokens"] == 512 and q["thinking"] == {"type": "disabled"}, "T2 model/max_tokens/thinking kapalı")
         bak("temperature" not in q and q["output_config"]["effort"] == "low", "T2 temperature gönderilmez, effort low")
         icerik = q["messages"][0]["content"]
         bak(icerik[0]["type"] == "image" and icerik[0]["source"]["media_type"] == "image/jpeg" and icerik[0]["source"]["data"], "T2 görüntü base64 image/jpeg")

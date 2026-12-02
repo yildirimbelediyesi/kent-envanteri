@@ -106,6 +106,21 @@ def haiku_adres():
     return u
 
 
+def haiku_model():
+    """HAIKU_MODEL (ortam ya da .env); boşsa MODEL_HAIKU. Yalnız güvenli karakterler kabul edilir (ValueError)."""
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"), override=False)
+    except Exception:
+        pass
+    m = (os.environ.get("HAIKU_MODEL") or "").strip()
+    if not m:
+        return MODEL_HAIKU
+    if not all(c.isalnum() or c in "-_.:/@" for c in m):
+        raise ValueError("HAIKU_MODEL geçersiz karakter içeriyor")
+    return m
+
+
 def haiku_anahtar():
     """HAIKU_API_KEY (ortam ya da .env, çağrı anında; mevcut ortam ezilmez). Yoksa None -> Haiku devre dışı.
     ANTHROPIC_API_KEY'e ASLA düşülmez. Değer yazdırılmaz."""

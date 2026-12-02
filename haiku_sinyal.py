@@ -122,7 +122,7 @@ class Sayac:
     def _yaz(self):
         if self.yaz:
             d._yaz_json(self.yol, {"istek": self.istek, "girdi": self.girdi, "cikti": self.cikti, "uyari": self.uyari,
-                                   "durdu": self.durdu, "tavan": ma.HAIKU_TOKEN_TAVAN, "model": ma.MODEL_HAIKU,
+                                   "durdu": self.durdu, "tavan": ma.HAIKU_TOKEN_TAVAN, "model": ma.haiku_model(),
                                    "zaman": time.strftime("%Y-%m-%dT%H:%M:%S")})
 
 
@@ -276,7 +276,7 @@ def _cagri(istemci, sayac, anahtar, istem, resim_yolu, genislik, sema, cikti=pri
     rezerv = sayac.rezerve_et(cikti=cikti)           # 500K'yı AŞMAMAK için gönderme öncesi (TokenTavani fırlatabilir)
     try:
         yanit = istemci.messages.create(
-            model=ma.MODEL_HAIKU, max_tokens=ma.HAIKU_NUM_PREDICT, thinking={"type": "disabled"},
+            model=ma.haiku_model(), max_tokens=ma.HAIKU_NUM_PREDICT, thinking={"type": "disabled"},
             output_config={"effort": "low", "format": {"type": "json_schema", "schema": sema}},
             messages=[{"role": "user", "content": [
                 {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": _goruntu_b64(resim_yolu, genislik)}},
@@ -312,7 +312,7 @@ def _guven(j):
 def _sor_dukkan(istemci, sayac, anahtar_api, anahtar, hedef, riskli, cikti=print):
     """Üyelik filtresi: anahtar hedef kümede değilse HedefDisi (API çağrısı YOK). Riskli -> atlandi_riskli (çağrı YOK)."""
     if anahtar in riskli:
-        return {"kaynak": "haiku", "harici_api": True, "model": ma.MODEL_HAIKU, "surum": SURUM, "durum": "atlandi_riskli",
+        return {"kaynak": "haiku", "harici_api": True, "model": ma.haiku_model(), "surum": SURUM, "durum": "atlandi_riskli",
                 "tur": None, "guven": 0.0, "jeton": {"girdi": 0, "cikti": 0}}
     if anahtar not in hedef:
         raise HedefDisi(f"hedef küme dışı kayıt: {anahtar[:60]}")
@@ -323,11 +323,14 @@ def _sor_dukkan(istemci, sayac, anahtar_api, anahtar, hedef, riskli, cikti=print
     durum1, j1, t1 = _cagri(istemci, sayac, anahtar_api, istem_dukkan(c["ad"], c["metin"]), kirp, 640, sem, cikti)
     durum2, j2, t2 = _cagri(istemci, sayac, anahtar_api, istem_cephe(c["ad"]), tur_cephe.goruntu_yolu(c["kirp"]), 640, sem, cikti)
     jeton = {"girdi": t1["girdi"] + t2["girdi"], "cikti": t1["cikti"] + t2["cikti"]}
-    kayit = {"kaynak": "haiku", "harici_api": True, "model": ma.MODEL_HAIKU, "surum": SURUM,
+    kayit = {"kaynak": "haiku", "harici_api": True, "model": ma.haiku_model(), "surum": SURUM,
              "zaman": time.strftime("%Y-%m-%dT%H:%M:%S"), "jeton": jeton, "istem": {}}
     hata = [x for x in (durum1, durum2) if x != "tamam"]
     if hata:
         kayit.update(durum=hata[0], tur=None, guven=0.0)
+        ayr = [str(j.get("hata")) for j in (j1, j2) if isinstance(j, dict) and j.get("hata")]
+        if ayr:
+            kayit["hata"] = ayr[0][:160]                    # sınıf + maskelenmiş ileti (anahtar _temiz ile temizlenmiş)
         return kayit
     izin = set(izinli_turler())
     gecerli = {}
@@ -358,7 +361,7 @@ def _sor_kova(istemci, sayac, anahtar_api, anahtar, hedef, riskli, cikti=print):
         raise HedefDisi(f"hedef küme dışı kova: {anahtar[:60]}")
     durum, j, jeton = _cagri(istemci, sayac, anahtar_api, istem_kova(), os.path.join(d.KLASOR, hedef[anahtar]["kirp"]),
                              448, _sema_kova(), cikti)
-    kayit = {"kaynak": "haiku", "harici_api": True, "model": ma.MODEL_HAIKU, "surum": SURUM, "durum": durum, "jeton": jeton,
+    kayit = {"kaynak": "haiku", "harici_api": True, "model": ma.haiku_model(), "surum": SURUM, "durum": durum, "jeton": jeton,
              "zaman": time.strftime("%Y-%m-%dT%H:%M:%S"), "gorsel": hedef[anahtar]["kirp"]}
     if durum == "tamam":
         sonuc = j.get("sonuc") if j.get("sonuc") in ("cop_kovasi", "baska_nesne", "goremiyorum") else "goremiyorum"
@@ -427,7 +430,12 @@ def calistir(tip, haiku=False, gercek=False, onay=False, en_cok=None, istemci_fa
         rapor.update(durum="devre_disi", gerekce="anahtar yok")
         cikti("Haiku devre dışı (anahtar yok)")
         return rapor
-    istemci = (istemci_fabrika or istemci_kur)(anahtar_api)
+    try:
+        istemci = (istemci_fabrika or istemci_kur)(anahtar_api)
+    except (ImportError, HaikuHata) as e:                   # K6: anahtar/adres/paket hatası AÇIK hata (sessiz devre dışı yok)
+        rapor.update(durum="hata", gerekce=_temiz(e, anahtar_api), acik_hata=True)
+        cikti("HATA: Haiku istemcisi kurulamadı: " + _temiz(e, anahtar_api))
+        return rapor
     sor = _sor_dukkan if tip == "dukkan" else _sor_kova
     kilit, ardisik, yazilan = threading.Lock(), [0], {"n": 0}
     durdur = threading.Event()
@@ -507,7 +515,7 @@ def main():
         sys.exit("kullanım: python haiku_sinyal.py dukkan|kova [--haiku] [--gercek] [--haiku-onay] [--en-cok=N]")
     en_cok = next((int(x.split("=", 1)[1]) for x in a if x.startswith("--en-cok=")), None)
     r = calistir(a[0], haiku="--haiku" in a, gercek="--gercek" in a, onay="--haiku-onay" in a, en_cok=en_cok)
-    sys.exit(3 if r.get("token_tavani") else 0)
+    sys.exit(3 if r.get("token_tavani") else (2 if r.get("acik_hata") or r.get("durum") == "durdu_ardisik_hata" else 0))
 
 
 if __name__ == "__main__":
