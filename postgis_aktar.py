@@ -138,14 +138,61 @@ def _nokta_ekle(cur, tablo, alanlar, t, satirlar, anahtar):
                     [[t, a] + [r.get(x) for x in alanlar] + [r["lon"], r["lat"]] for r, a in zip(satirlar, an)])
 
 
-def envanter_yukle(dukkan, kova):
+HAT_KAYNAK = "mapillary_envanter"
+KORUNAN_KAYNAK = {"mapillary_envanter", "yol_durumu"}
+
+
+def _kaynaga_gore(satirlar):
+    """2026-12-03: satır '_kaynak' alanı (ek_kayit.yayin_satiri) -> {kaynak: [satır]}; alanı olmayan = hat."""
+    out = {}
+    for r in satirlar:
+        out.setdefault(r.get("_kaynak") or HAT_KAYNAK, []).append(r)
+    return out
+
+
+def envanter_yukle(dukkan, kova, ek_kaynaklar=None):
+    """Hat satırları -> tarama 'mapillary_envanter'; ek satırlar (ek_kayitlar.json) -> kendi kaynak taramaları
+    (her kaynak tek işlemde yenilenir: aynı anahtar ikinci kez yazılmaz, tekrar çalıştırma yinelenme üretmez).
+    ek_kaynaklar: ek dosyasının bildirdiği kaynaklar (satırı kalmayan kaynak da boşaltılır). Tabloda satırı olan
+    ama ne hat ne ek dosyasınca bilinen kaynak varsa HİÇBİR ŞEY yazılmaz (sessiz eski kayıt yayımı yok)."""
+    if ek_kaynaklar is None:
+        import ek_kayit
+        veri, hata = ek_kayit.oku()
+        if hata:
+            sys.exit(f"ek_kayitlar.json geçersiz, PostGIS'e yazılmadı: {hata[:3]}")
+        ek_kaynaklar = ek_kayit.kaynaklar(veri)
+    dk, kv = _kaynaga_gore(dukkan), _kaynaga_gore(kova)
+    ek = sorted((set(ek_kaynaklar) | set(dk) | set(kv)) - {HAT_KAYNAK})
+    yasak = [k for k in ek if k in KORUNAN_KAYNAK]
+    if yasak:
+        sys.exit(f"ek kaynak hat kaynağıyla aynı olamaz: {yasak}")
     with _baglan() as con, con.cursor() as cur:
         _hat_modu(cur)
-        t = _tarama(cur, "mapillary_envanter", "dükkân + kova (Mapillary 360°, Claude gözle doğrulama)",
+        bilinen = {HAT_KAYNAK} | set(ek)
+        tablodaki = {r[0] for r in cur.execute(
+            "SELECT DISTINCT s.kaynak FROM tarama s WHERE EXISTS (SELECT 1 FROM dukkanlar t WHERE t.tarama_id = s.id) "
+            "OR EXISTS (SELECT 1 FROM kovalar t WHERE t.tarama_id = s.id)")}
+        bilinmeyen = sorted(tablodaki - bilinen)
+        if bilinmeyen:
+            con.rollback()
+            sys.exit(f"PostGIS'te tanımsız tarama kaynağı {bilinmeyen}: ek_kayitlar.json'a ekleyin ya da bilinçli "
+                     "kaldırın (hiçbir şey yazılmadı)")
+        t = _tarama(cur, HAT_KAYNAK, "dükkân + kova (Mapillary 360°, Claude gözle doğrulama)",
                     ("dukkanlar", "kovalar"))
-        _nokta_ekle(cur, "dukkanlar", DUKKAN_ALAN, t, dukkan, lambda r: f"{r['kirp']}|{r['ad']}")
-        _nokta_ekle(cur, "kovalar", KOVA_ALAN, t, kova, lambda r: r["kirp"])
-        print(f"PostGIS <- dükkân {len(dukkan)} · kova {len(kova)} (tarama {t})")
+        _nokta_ekle(cur, "dukkanlar", DUKKAN_ALAN, t, dk.get(HAT_KAYNAK, []), lambda r: f"{r['kirp']}|{r['ad']}")
+        _nokta_ekle(cur, "kovalar", KOVA_ALAN, t, kv.get(HAT_KAYNAK, []), lambda r: r["kirp"])
+        print(f"PostGIS <- dükkân {len(dk.get(HAT_KAYNAK, []))} · kova {len(kv.get(HAT_KAYNAK, []))} (tarama {t})")
+        for k in ek:
+            te = _tarama(cur, k, f"ek kayıtlar (ek_kayitlar.json, kaynak {k})", ("dukkanlar", "kovalar"))
+            _nokta_ekle(cur, "dukkanlar", DUKKAN_ALAN, te, dk.get(k, []), lambda r: f"{r['kirp']}|{r['ad']}")
+            _nokta_ekle(cur, "kovalar", KOVA_ALAN, te, kv.get(k, []), lambda r: r["kirp"])
+            print(f"PostGIS <- ek '{k}': dükkân {len(dk.get(k, []))} · kova {len(kv.get(k, []))} (tarama {te})")
+        for tablo in ("dukkanlar", "kovalar"):        # aynı anahtar iki kez (hat + ek) yazılmamalı
+            cift = cur.execute(f"SELECT anahtar, count(*) FROM {tablo} WHERE durum = 'aktif' GROUP BY 1 "
+                               "HAVING count(*) > 1 LIMIT 5").fetchall()
+            if cift:
+                con.rollback()
+                sys.exit(f"PostGIS {tablo}: yinelenen anahtar {cift} — hiçbir şey yazılmadı")
         duzeltme_uygula(cur, ("dukkanlar", "kovalar"))
 
 
@@ -192,8 +239,8 @@ def ozet():
 def main():
     import envanter_cikti as ec
     import cikti_kapisi as kapi
-    dukkan, kova, _ = ec.kayitlar()
-    if not kapi.denetle(dukkan, kova)[0]:        # 2026-11-25: kapı kapalıysa PostGIS'e yazma (önceki veri korunur)
+    dukkan, kova, _ = ec.yayin_kayitlari()        # 2026-12-03: hat + ek_kayitlar.json
+    if not kapi.denetle(dukkan, kova, hat_dukkan=ec.SON["hat_dukkan"])[0]:        # 2026-11-25: kapı kapalıysa PostGIS'e yazma (önceki veri korunur)
         sys.exit(2)
     envanter_yukle(dukkan, kova)
     # 2026-11-25: yol hasarı projeden kaldırıldı (yedek: _arsiv/yol_hasari_20261125/); geri açmak için True yap

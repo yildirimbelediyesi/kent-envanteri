@@ -227,6 +227,51 @@ def kayitlar():
     return dukkan, kova, atilan
 
 
+def yayin_kayitlari():
+    """2026-12-03 (Opus): YAYIN KÜMESİ = hat kayıtları (kayitlar(), değişmedi) + ek_kayitlar.json (ek_kayit.py).
+    Ek kayıt hatta zaten varsa (aynı anahtar / ortak kanıt / yakın+aynı ad) 'birlesti' sayılır, ikinci kez eklenmez.
+    Ek dosyası geçersizse ek EKLENMEZ ve SON['ek_hata'] dolar -> çıktı kapısı engel yazar (sessiz kayıp yok).
+    kayitlar() modül değişkeninden çağrılır (kapi_test sahte kayitlar() verebilir)."""
+    import ek_kayit
+    dukkan, kova, atilan = kayitlar()
+    SON["hat_dukkan"] = dukkan                     # regresyon seti yalnız hattı ölçer
+    veri, hata = ek_kayit.oku()
+    SON["ek_hata"] = hata
+    if hata or not veri:
+        SON["ek"] = {}
+        return dukkan, kova, atilan
+    dukkan, kova, sonuc = ek_kayit.birlestir(dukkan, kova, veri)
+    SON["ek"] = sonuc
+    return dukkan, kova, atilan
+
+
+def _ek_sayfa(wb, dukkan, kova, kalin):
+    """Excel 'Ek kayıtlar' sayfası: her ek kaydın doğrulama + yayın durumu (birleşen / kaldırılan dahil, veri korunur)."""
+    import ek_kayit
+    veri, hata = ek_kayit.oku()
+    if not veri or hata:
+        return
+    sonuc, _ = ek_kayit.siniflandir(dukkan, kova, veri)
+    ws = wb.create_sheet("Ek kayıtlar")
+    ws.append(["Ek kimliği", "Varlık", "Durum", "Yayın", "Birleştiği kayıt", "Sınıf", "Ad / biçim", "Tür", "Mahalle",
+               "Enlem", "Boylam", "Doğrulama notu", "Öneri", "Eski karar", "Kaynak", "Oluşturma", "Kaldırma nedeni",
+               "Mapillary"])
+    for c in ws[1]:
+        c.font = kalin
+    for e in veri["kayitlar"]:
+        r, dg, b = e["kayit"], e.get("dogrulama") or {}, sonuc.get(e["ek_id"], {})
+        eski = "; ".join(f"{(v or {}).get('neden')}" for v in ((e.get("eslesme") or {}).get("eski_karar") or {}).values())
+        ws.append([e["ek_id"], e["varlik"], e["durum"], b.get("durum"), b.get("hedef") or "", dg.get("sinif"),
+                   r.get("ad") if e["varlik"] == "dukkan" else r.get("bicim"), r.get("tur_ad") or "",
+                   r.get("mahalle"), r.get("lat"), r.get("lon"), dg.get("not") or "",
+                   ", ".join(f"{k}: {v}" for k, v in (dg.get("oneri") or {}).items()), eski, e["kaynak"],
+                   e["olusturma"], (e.get("kaldirma") or {}).get("neden", ""), r.get("mapillary")])
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+    for col, w in (("A", 30), ("E", 40), ("G", 30), ("L", 60), ("M", 40), ("N", 30)):
+        ws.column_dimensions[col].width = w
+
+
 def yaz(dukkan, kova, atilan=None):
     """Web haritası geojson + Excel + GeoPackage. --postgis ile kayıtlar PostGIS'ten okunmuş olarak gelir.
     Doğrudan çağırmayın: main() önce çıktı kapısını çalıştırır."""
@@ -319,7 +364,8 @@ def yaz(dukkan, kova, atilan=None):
     ws.append([])
     ws.append(["Genel", den.get("genel", "?"), "Otomatik denetim garanti değildir. Güven 'Düşük' satırlar sarıdır: sistem emin değil, fotoğraf bağlantısıyla bakılabilir."])
     ws.column_dimensions["A"].width, ws.column_dimensions["C"].width = 18, 110
-    xlsx = os.path.join(d.KLASOR, f"{os.path.basename(d.KLASOR)}_envanter.xlsx")
+    _ek_sayfa(wb, dukkan, kova, kalin)       # 2026-12-03: ek kayıtlar (dosya yoksa sayfa yok)
+    xlsx =os.path.join(d.KLASOR, f"{os.path.basename(d.KLASOR)}_envanter.xlsx")
     wb.save(xlsx + ".tmp")                 # 2026-11-25: yarım dosya bırakmamak için önce geçici, sonra yer değiştir
     os.replace(xlsx + ".tmp", xlsx)
     # GeoPackage: ana CBS çıktısı (QGIS / belediye CBS). Excel bundan türeyen rapordur.
@@ -346,16 +392,16 @@ def main():
     if otomatik_mod.acik():
         sys.exit(otomatik_mod.alt_surec())
     import cikti_kapisi as kapi
-    dukkan, kova, atilan = kayitlar()
+    dukkan, kova, atilan = yayin_kayitlari()      # 2026-12-03: hat + ek_kayitlar.json (kalıcı ek kaynak)
     if "--sadece-cikti" in sys.argv:          # QGIS'te PostGIS'e yapılan düzeltmeleri çıktılara yansıt (hat çalışmaz)
         import postgis_aktar as pa
         pg_dk, pg_kv = pa.envanter_oku()
-        acik, rapor = kapi.denetle(pg_dk, pg_kv, hat_dukkan=dukkan)
+        acik, rapor = kapi.denetle(pg_dk, pg_kv, hat_dukkan=SON["hat_dukkan"])
         if "--kuru" in sys.argv or not acik:
             sys.exit(0 if acik else 2)
         yaz(pg_dk, pg_kv)
         return kapi.kaydet(rapor, "sadece-cikti")
-    acik, rapor = kapi.denetle(dukkan, kova)
+    acik, rapor = kapi.denetle(dukkan, kova, hat_dukkan=SON["hat_dukkan"])
     if "--kuru" in sys.argv:
         print("(--kuru: hiçbir dosya / PostGIS yazılmadı)")
         sys.exit(0 if acik else 2)

@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 # KAPI SINAMASI (2026-11-25, Opus): koruma mekanizmalarının kendisi çalışıyor mu? Kapıları BİLEREK tetikler.
 # Gerçek karar/çıktı dosyalarına YAZMAZ: karar deposu sınaması geçici klasörde, çıktı sınaması sahte
-# PostGIS/Excel yazıcılarıyla yapılır. (envanter_kontrol yine denetim.json'u yeniler; bu normaldir.)
+# PostGIS/Excel yazıcılarıyla yapılır. 2026-12-03: tüm sınama ilçe klasörünün GEÇİCİ KOPYASINDA ayrı süreçte koşar
+# (denetim.json, kapi_rapor.json, nesneler_zengin.geojson... yalnız kopyaya yazılır; asıl klasör SHA256 ile denetlenir).
+# Standart koşu (ek_kayitlar.json dahil tam veri): sh gelistirme_pg/kos.sh tests/hepsi.py
 #   python kapi_test.py          -> her madde GEÇTİ olmalı (biri kalırsa çıkış 1)
 import copy
 import json
@@ -214,8 +216,32 @@ def uctan_uca_sinama():
         d._yaz_json = _yaz
         sys.argv = ["envanter_cikti.py", "--dosya"]
         dk, kv, at = gercek_kayitlar()
-        acik, _ = kapi.denetle(dk, kv)
-        bak("bugünkü hat kapıdan geçer (calisma_gecmisi tabanı)", acik)        # (b) MERCAN SIGORTA kaybolursa (ortak kırpıntı ezilmesi) test 16 kalır -> kapı kapalı, hiçbir şey yazılmaz
+        # 2026-12-03 (Opus): yayımlanan küme = hat + ek_kayitlar.json (ek_kayit.py). "Bugünkü hat" artık bu kümedir;
+        # regresyon seti yalnız hattı ölçer. Ek dosyası varken YALNIZ hat yayımlanırsa kapı kapanmalı (ek kaybı).
+        ydk, ykv, _ = ec.yayin_kayitlari()
+        acik, _ = kapi.denetle(ydk, ykv, hat_dukkan=ec.SON["hat_dukkan"])
+        bak("bugünkü yayın kümesi (hat + ek kayıtlar) kapıdan geçer (calisma_gecmisi tabanı)", acik)
+        import ek_kayit
+        veri, _h = ek_kayit.oku()
+        # 2026-12-03 (Opus): ek kaybı senaryosu ZORUNLU test verisi ister. Eskiden ek_kayitlar.json yoksa (ya da
+        # hiç etkin ek kayıt yoksa) bu kontrol sessizce atlanıyor, toplam kontrol sayısı düşüyor ve kalan 31 kontrol
+        # "geçti" görünüyordu. Artık kontrol her zaman sayılır; sınanamıyorsa nedeniyle KALDI yazılır.
+        ek_yol = ek_kayit.yol()
+        etkin_ek = [e for e in (veri or {}).get("kayitlar", []) if e.get("durum") != "kaldirildi"]
+        ek_ad = "ek kayıtlar düşerse (yalnız hat) kapı kapanır: ek kaybı"
+        if not os.path.isfile(ek_yol):
+            bak(ek_ad, False, f"ZORUNLU TEST VERİSİ YOK: {ek_yol} — senaryo sınanamadı (atlanmadı, başarısız sayıldı). "
+                              "Standart koşu: sh gelistirme_pg/kos.sh tests/hepsi.py")
+        elif veri is None or _h:
+            bak(ek_ad, False, f"{ek_yol} okunamadı/geçersiz: {_h[:3]}")
+        elif not etkin_ek:
+            bak(ek_ad, False, f"{ek_yol} içinde etkin (kaldirildi olmayan) ek kayıt yok — ek kaybı senaryosu sınanamadı")
+        else:
+            acik2, r2 = kapi.denetle(dk, kv)
+            bak(ek_ad, not acik2 and any(
+                "ek kayıt KAYBI" in x for x in r2["engel"]), str(r2["engel"])[:300])
+        # (b) MERCAN SIGORTA kaybolursa (ortak kırpıntı ezilmesi) test 16 kalır -> kapı kapalı, hiçbir şey yazılmaz.
+        # NOT: bu senaryoda çıktıda görünen "[KALDI] 16. ... MERCAN SIGORTA 0 kez" satırı BEKLENENDİR (bilerek bozuldu).
         bozuk = [r for r in dk if d._norm(r["ad"]) != d._norm("MERCAN SIGORTA")]
         ec.kayitlar = lambda: (bozuk, kv, at)
         yazildi.clear()
@@ -243,9 +269,13 @@ def uctan_uca_sinama():
         # (d) aynı düşüş --kapi-gec ile bilinçli geçilir (yazıcılar çağrılır, geçmişe not düşülür)
         sys.argv = ["envanter_cikti.py", "--dosya", "--kapi-gec=sinama"]
         yazildi.clear()
-        ec.main()
-        bak("--kapi-gec ile bilinçli geçiş yazar ve geçmişe kaydeder", "excel" in yazildi and "gecmis" in yazildi,
-            str(yazildi))
+        try:
+            ec.main()
+            bak("--kapi-gec ile bilinçli geçiş yazar ve geçmişe kaydeder", "excel" in yazildi and "gecmis" in yazildi,
+                str(yazildi))
+        except SystemExit as e:      # 2026-12-03: geçilemeyen engel (ör. ek dosyası yok) süreci sayısız bitirmesin
+            bak("--kapi-gec ile bilinçli geçiş yazar ve geçmişe kaydeder", False,
+                f"kapı --kapi-gec ile de kapalı kaldı (çıkış {e.code}); yazılan {yazildi}")
     finally:
         pa.envanter_yukle, ec.yaz, ec.kayitlar, kapi.kaydet, d._yaz_json, sys.argv = asil
         if sy_yedek is not None:
@@ -253,7 +283,74 @@ def uctan_uca_sinama():
                 f.write(sy_yedek)
 
 
+# 2026-12-03 (Opus): TEST VERİSİ KORUMA. uctan_uca_sinama gerçek kayıtlarla ec.main()'i çağırır; envanter_kontrol,
+# çıktı kapısı ve çıktı kodu ilçe klasörüne YAZAR (denetim.json, dukkan_supheli.json, kapi_rapor.json,
+# nesneler_zengin.geojson, ...). Yalnız atm/PostGIS/Excel/geçmiş sahteydi. KLASOR ve türetilmiş yollar (YER_YOL...)
+# içe aktarma anında okunduğu için yama yerine: ilçe klasörü GEÇİCİ dizine kopyalanır, sınama ayrı süreçte
+# ENVANTER_KLASOR=<kopya> ile koşar, geçici dizin sonunda silinir. Asıl klasörün tüm dosyalarının SHA256'sı
+# önce/sonra karşılaştırılır; fark (ya da kopya kurulamaması) ayrı bir KALDI kontrolüdür (sessiz geçiş yok).
+KUM_ORTAM = "KAPI_TEST_GECICI_VERI"
+
+
+def _klasor_ozet(kok):
+    import hashlib
+    oz = {}
+    for k, _dz, dosyalar in os.walk(kok):
+        for ad in dosyalar:
+            yol = os.path.join(k, ad)
+            h = hashlib.sha256()
+            with open(yol, "rb") as f:
+                for parca in iter(lambda: f.read(1 << 20), b""):
+                    h.update(parca)
+            oz[os.path.relpath(yol, kok)] = h.hexdigest()
+    return oz
+
+
+def _kum_kos():
+    import re
+    import subprocess
+    kaynak = os.path.abspath(d.KLASOR)
+    print(f"— test verisi koruma: asıl klasör {kaynak} -> geçici kopya (asıl klasöre yazılmaz)")
+    once = _klasor_ozet(kaynak)
+    tmp = tempfile.mkdtemp(prefix="kapi_sinama_veri_")
+    kopya = os.path.join(tmp, os.path.basename(kaynak.rstrip("\\/")))
+    try:
+        shutil.copytree(kaynak, kopya)
+        env = {**os.environ, "ENVANTER_KLASOR": kopya, KUM_ORTAM: kopya, "PYTHONIOENCODING": "utf-8"}
+        r = subprocess.run([sys.executable, os.path.abspath(__file__)], cwd=os.path.dirname(os.path.abspath(__file__)),
+                           env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        print(r.stdout, end="")
+        if r.stderr:
+            print(r.stderr[-3000:], file=sys.stderr)
+        m = re.search(r"KAPI SINAMASI: (\d+)/(\d+) geçti\s*$", r.stdout)
+        gecen, toplam = (int(m.group(1)), int(m.group(2))) if m else (0, 1)
+        alt_ok = r.returncode == 0 and m is not None and gecen == toplam
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    sonra = _klasor_ozet(kaynak)
+    fark = sorted(k for k in set(once) | set(sonra) if once.get(k) != sonra.get(k))
+    temiz = not os.path.exists(tmp)
+    print("— test verisi koruma (önce/sonra SHA256)")
+    ok_veri = not fark
+    print(f"  [{'GEÇTİ' if ok_veri else 'KALDI'}] asıl test verisi değişmedi ({len(once)} dosya SHA256 önce=sonra)"
+          + ("" if ok_veri else f"  :: DEĞİŞEN {len(fark)}: {fark[:10]}"))
+    print(f"  [{'GEÇTİ' if temiz else 'KALDI'}] geçici veri kopyası silindi" + ("" if temiz else f"  :: {tmp}"))
+    if m is None:
+        print(f"  [KALDI] alt süreç sonucu okunamadı (çıkış {r.returncode})")
+    gecen += ok_veri + temiz
+    toplam += 2
+    print(f"KAPI SINAMASI: {gecen}/{toplam} geçti")
+    return 0 if (alt_ok and ok_veri and temiz) else 1
+
+
 if __name__ == "__main__":
+    kum = os.environ.get(KUM_ORTAM)
+    if not kum:
+        sys.exit(_kum_kos())
+    if os.path.normcase(os.path.abspath(d.KLASOR)) != os.path.normcase(os.path.abspath(kum)):
+        print(f"  [KALDI] geçici kopya etkin değil: KLASOR={d.KLASOR} beklenen {kum}")
+        print("KAPI SINAMASI: 0/1 geçti")
+        sys.exit(1)
     karar_deposu_sinama()
     sayi_sinama()
     yan_dukkan_sinama()
