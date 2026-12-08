@@ -127,6 +127,20 @@ def test_csv_uc(c):
             adlar)
 
 
+def test_kaynak_etiketi(c):
+    """2026-12-08: tek liste + kaynak etiketi. teyit 'claude_gozle' -> claude_teyitli; diğer her şey -> otomatik (türetilir, DB'ye yazılmaz)."""
+    kontrol("kaynak: claude_gozle -> claude_teyitli", w._kaynak("claude_gozle") == "claude_teyitli")
+    kontrol("kaynak: diğer/boş teyit -> otomatik", all(w._kaynak(t) == "otomatik" for t in (None, "", "supheli", "qwen_kova", "mapillary_coklu")))
+    sahte = [{**SAHTE[0], "id": "d1", "teyit": "claude_gozle"}, {**SAHTE[0], "id": "d2", "teyit": "mapillary_coklu"}]
+    w._pg_onbellekli = lambda anahtar, uret: ("imza-kaynak", (sahte, None))
+    w._ONBELLEK.clear() if hasattr(w, "_ONBELLEK") else None
+    v = c.get(f"/api/noktalar/{w.PG_CALISMA}").json()
+    oto = v["alanlar"].index("oto")
+    kontrol("noktalar: 'oto' sütunu (claude=0, otomatik=1)", [s[oto] for s in v["satirlar"]] == [0, 1], [s[oto] for s in v["satirlar"]])
+    k = [c.get(f"/api/kayit/{w.PG_CALISMA}/{i}").json().get("kaynak") for i in ("d1", "d2")]
+    kontrol("kayit: popup 'kaynak' alanı", k == ["claude_teyitli", "otomatik"], k)
+
+
 def test_xlsx_uc(c):
     import io
     import openpyxl
@@ -281,6 +295,7 @@ def main():
         test_csv_kacis()
         test_csv_uc(c)
         test_xlsx_uc(c)
+        test_kaynak_etiketi(c)
         test_host_ve_baslik(c)
         test_sql_parametreli(c)
         test_yol_gecisi(c)

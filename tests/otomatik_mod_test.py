@@ -50,13 +50,33 @@ def birim():
     bak(p == 0.5 and n == [], "basit puan: sinyal yoksa 0.5")
     p, _ = om.basit_puan({"ilan": 1, "ayirt_yok": 1, "kesik_oran": 1, "sunucu_var": 1, "sunucu_bos": 1, "f_okuma_farki": 1})
     bak(p == 0.0, "basit puan: alt sınır 0'da kırpılır")
-    print("== kova bandı (üçlü varsayılan KAPALI)")
-    bak(not om.kova_uclu({}) and not om.kova_uclu({"OTOMATIK_KOVA_BANT": "ikili"}) and om.kova_uclu({"OTOMATIK_KOVA_BANT": "UCLU"}),
-        "kova üçlü bant yalnız OTOMATIK_KOVA_BANT=uclu ile")
+    print("== kova bandı (üçlü varsayılan AÇIK; ikili ile kapatılır)")
+    bak(om.kova_uclu({}) and not om.kova_uclu({"OTOMATIK_KOVA_BANT": "ikili"}) and om.kova_uclu({"OTOMATIK_KOVA_BANT": "UCLU"}),
+        "kova üçlü bant varsayılan açık; OTOMATIK_KOVA_BANT=ikili ile kapanır")
     bak([om.kova_bant(t, e) for t in ("qwen_kova", "supheli", "sorulmadi") for e in (True, False)]
         == ["yuksek", "yuksek", "dusuk", "dusuk", "dusuk", "dusuk"], "ikili: eşleşme yok sayılır (eski davranış)")
     bak([om.kova_bant(t, e, True) for t in ("qwen_kova", "supheli", "sorulmadi") for e in (True, False)]
         == ["yuksek", "orta", "orta", "dusuk", "orta", "dusuk"], "üçlü: Qwen kova × Mapillary eşleşmesi")
+    print("== kova Haiku bandı (varsayılan AÇIK; yalnız qwen_kova x eşleşmedi yükselir)")
+    ok = {"durum": "tamam", "sonuc": "cop_kovasi", "guven": 0.6}
+    bak(om.kova_haiku_acik({}) and not om.kova_haiku_acik({"OTOMATIK_KOVA_HAIKU": "0"})
+        and not om.kova_haiku_acik({"OTOMATIK_KOVA_BANT": "ikili"}) and om.kova_haiku_acik({"OTOMATIK_KOVA_BANT": "uclu", "OTOMATIK_KOVA_HAIKU": "1"}),
+        "Haiku bandı varsayılan açık (üçlü bantta); HAIKU=0 ya da ikili ile kapanır")
+    bak(om.haiku_pozitif(ok) and not om.haiku_pozitif(dict(ok, guven=0.59)) and not om.haiku_pozitif(dict(ok, sonuc="baska_nesne"))
+        and not om.haiku_pozitif(dict(ok, sonuc="goremiyorum")) and not om.haiku_pozitif(dict(ok, durum="hata"))
+        and not om.haiku_pozitif(dict(ok, guven=None)) and not om.haiku_pozitif(None) and not om.haiku_pozitif({}),
+        "haiku_pozitif: yalnız tamam + cop_kovasi + güven>=0.6")
+    bak(om.kova_bant("qwen_kova", False, True, ok) == "yuksek", "qwen_kova x eşleşmedi + Haiku olumlu -> yüksek")
+    bak(all(om.kova_bant("qwen_kova", False, True, h) == "orta" for h in (None, {}, dict(ok, sonuc="baska_nesne"), dict(ok, guven=0.5))),
+        "Haiku olumsuz/belirsiz/yok -> orta kalır (düşürmez)")
+    bak(all(om.kova_bant(t, e, True, ok) == om.kova_bant(t, e, True) for t in ("supheli", "sorulmadi") for e in (True, False))
+        and om.kova_bant("qwen_kova", True, True, ok) == "yuksek", "şüpheli/sorulmadı'ya ve eşleşmişe Haiku etki etmez")
+    bak(all(om.kova_bant(t, e, False, ok) == om.kova_bant(t, e) for t in ("qwen_kova", "supheli", "sorulmadi") for e in (True, False)),
+        "ikili bantta Haiku etkisiz (eski davranış bayt bayt aynı)")
+    bak([om.kova_bant(t, e, True) == om.kova_bant(t, e, True, None) for t in ("qwen_kova", "supheli", "sorulmadi") for e in (True, False)]
+        == [True] * 6, "haiku=None: üçlü tablo değişmedi")
+    bak(om.KOVA_HAIKU_DOSYA.startswith(om.CLAUDE_ONEK) and not om.kopyalanir(om.KOVA_HAIKU_DOSYA),
+        "Haiku bant dosyası otomatik moda KOPYALANMAZ (salt okuma, kaynaktan)")
     with tempfile.TemporaryDirectory() as tmp:
         def yaz_(ad, ozl):
             with open(os.path.join(tmp, ad), "w", encoding="utf-8") as f:

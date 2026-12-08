@@ -6,7 +6,7 @@
 #   ad okuma   : dukkan_oku.MODEL (+ okuma_v2) = 8B, YEREL Ollama (ADRES_AD_OKUMA); kova ayrı: MODEL_KOVA = 30B, ortak sunucu
 #   tür        : dukkan_tur, tur_cephe (dukkan_oku.TUR_MODEL_30B)
 #   kova       : kova_yerel
-#   yol        : yol_durumu (yerel çağrı yolu DEĞİŞMEDİ: canlı değil), arac/yolo_hakem_ai
+#   yol        : (kaldırıldı 2026-12-08), arac/yolo_hakem_ai
 #   web / LLM  : app.LLM_MODEL (LLM_SAGLAYICI=ollama), isletme_hat (görüntü okuma), kova_dogrula
 # Ad okumada 8B (qwen3-vl:8b-instruct, yerel); tür / kova / yol / LLM: qwen3-vl:30b, ORTAK SUNUCUDA.
 #
@@ -72,19 +72,31 @@ def eszamanli(istenen):
 
 # --------------------------------------------------------------------
 # HAIKU (harici API, Anthropic Claude Haiku) — 2026-12-02, tasarım: _egitim/haiku_entegrasyon_tasarim_20261202.md
-# ÜÇÜNCÜ SİNYAL: yalnız 30B'nin "belirsiz" bıraktığı dükkân türü / kova kararları için. VARSAYILAN KAPALI.
+# ÜÇÜNCÜ SİNYAL: yalnız 30B'nin "belirsiz" bıraktığı dükkân türü / kova kararları için. Sinyal OKUMA varsayılan AÇIK (2026-12-08, aşağıya bak); API çağrısı kapılı.
 # "Sıfır Claude" iddiası Haiku canlı zincire girerse GEÇERSİZdir; raporda "harici API (Anthropic Claude Haiku)".
 # Fiyat (DOĞRULA): 100K altı istekte girdi $0.10/MTok, çıktı $0.50/MTok.
 MODEL_HAIKU = "claude-haiku-5-5"
 ADRES_HAIKU = None               # Anthropic SDK varsayılan adresi; base_url verilmez, ortam değişkeniyle DEĞİŞMEZ
+# 2026-12-08 (KULLANICI KARARI): Haiku sinyallerinin OKUNMASI KALICI AÇIK (varsayılan True; ortam değişkeni gerekmez).
+# Kapatmak için HAIKU_ACIK=0. Bu bayrak YALNIZ çıktı hattının hazır sinyal dosyalarını okumasını belirler; API ÇAĞRISI
+# yapmaz: çağrı yine açık bayrak (--haiku --gercek), anahtar, onay ve bütçe tavanları ister (haiku_sinyal.calistir).
+HAIKU_ACIK = True
+
+
+def haiku_acik(env=None):
+    env = os.environ if env is None else env
+    v = str(env.get("HAIKU_ACIK", "")).strip()
+    return False if v == "0" else True if v == "1" else HAIKU_ACIK
+
+
 HAIKU_NUM_PREDICT = 512          # max_tokens
 HAIKU_ESZAMANLI = 2
 HAIKU_ONAY_ESIK = 30             # bu sayıdan fazla istek için --haiku-onay
 HAIKU_ISTEK_TAVAN = 200          # tek çalıştırmada en fazla istek
-HAIKU_TOPLAM_TAVAN = 600         # birikimli (tüm çalıştırmalar) en fazla istek
+HAIKU_TOPLAM_TAVAN = 1500        # birikimli (tüm çalıştırmalar) en fazla istek
 HAIKU_ORAN_UST = 0.25            # hedef küme / toplam kayıt oranı bunu aşarsa iş başlamaz (tahmin)
-HAIKU_TOKEN_TAVAN = 800_000      # K8: toplam Haiku jetonu (girdi+çıktı), kümülatif; aşılamaz; tavan istek tavanlarından ÖNCE gelir
-HAIKU_TOKEN_UYARI = 720_000      # %90'da uyarı
+HAIKU_TOKEN_TAVAN = 3_000_000      # K8: toplam Haiku jetonu (girdi+çıktı), kümülatif; aşılamaz; tavan istek tavanlarından ÖNCE gelir
+HAIKU_TOKEN_UYARI = 2_700_000      # %90'da uyarı
 HAIKU_GUVEN_ESIK = 0.6
 HAIKU_FIYAT_GIRDI, HAIKU_FIYAT_CIKTI = 0.10, 0.50    # $/MTok (DOĞRULA, ölçülmedi)
 

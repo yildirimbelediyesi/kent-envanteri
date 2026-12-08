@@ -136,6 +136,8 @@ function envanterPopup(p) {
   if (kova && p.guven === "Orta") ayrinti.push(`<b>Orta güven: doğrulanmamış, inceleme için.</b> Küçük örnekte Orta kovaların yaklaşık yarısı gerçek kova çıktı (20'de 10, tek etiketçi).`);
   if (p.envanter) ayrinti.push(p.envanter === "eslesti" ? "Envanterde zaten var" : "<b>Yeni bulundu</b> (envanterde yok)");
   if (p.gozlem) ayrinti.push(`${sayi(p.gozlem)} karede görüldü`);
+  ayrinti.push(p.kaynak === "otomatik" ? `<span class="kaynak oto">Kaynak: <b>Otomatik</b> (Claude gözüyle teyit edilmedi)</span>`
+    : `<span class="kaynak">Kaynak: <b>Claude teyitli</b></span>`);
   return `<div class="popup">${baglarHtml(p.mapillary_url, p.google_url)}${fotoHtml(p, alt)}
     <h3>${kacis(baslik)}</h3><div class="rozetler">${rozet}${guvenHtml(p.guven)}</div>
     <div class="k">${kacis(p.tam_adres || "adres bulunamadı")}</div><div class="ayrinti">${ayrinti.join("<br>")}</div></div>`;
@@ -168,7 +170,7 @@ async function envanterGetir(ad) {
     const v = await al(`/api/noktalar/${encodeURIComponent(ad)}`);
     const i = Object.fromEntries(v.alanlar.map((a, n) => [a, n]));
     secili.satir = v.satirlar.map(s => ({ id: s[i.id], kova: s[i.sinif] === "k", lon: s[i.lon], lat: s[i.lat], tur: s[i.tur],
-      etiket: s[i.etiket], mahalle: s[i.mahalle], dusuk: s[i.dusuk] === 1, orta: s[i.orta] === 1, ad: s[i.ad],
+      etiket: s[i.etiket], mahalle: s[i.mahalle], dusuk: s[i.dusuk] === 1, orta: s[i.orta] === 1, oto: s[i.oto] === 1, ad: s[i.ad],
       ara: norm(`${s[i.ad]} ${s[i.etiket]} ${s[i.mahalle]}`) }));
     secili.meta = v.meta; durum.envanter = v.meta;
     secili.ortaN = secili.satir.filter(r => r.orta).length;
@@ -193,12 +195,14 @@ function seciciDoldur(sel, sayim, ilk, ad) {
     .map(([k, n]) => `<option value="${kacis(k)}">${kacis(ad(k))} (${sayi(n)})</option>`).join("");
   sel.value = eski in sayim || eski === "" ? eski : "";
 }
+const OTO_RENK = "#7c3aed";   // kaynak: otomatik (Claude gözüyle teyit edilmemiş) kayıtların kenar rengi
 function isaretRenk(r) { return r.kova ? KOVA_RENK : (ISLETME_TUR[r.tur]?.[1] ?? "#94a3b8"); }
 function isaret(r) {
   const renk = isaretRenk(r), o = r.orta        // Orta güven: BOŞ İÇLİ, renkli kenar, kesiksiz (Düşük: soluk + kesik)
     ? { radius: r.kova ? 6 : 5.5, color: renk, weight: 2, dashArray: null, opacity: 1, fillColor: "#fff", fillOpacity: .9 }
     : { radius: r.kova ? 6 : 5.5, color: r.dusuk ? renk : "#fff", weight: r.dusuk ? 2 : 1,
         dashArray: r.dusuk ? "2 2" : null, opacity: 1, fillColor: renk, fillOpacity: r.dusuk ? .3 : .95 };
+  if (r.oto && !r.orta) { o.color = OTO_RENK; o.weight = 2.5; o.dashArray = null; o.opacity = 1; }   // otomatik kaynak: mor kenar (Claude teyitli: beyaz)
   const m = r.kova ? new KareIsaret([r.lat, r.lon], o) : L.circleMarker([r.lat, r.lon], o);
   return m.on("click", e => noktaAc(r.id, e.latlng));
 }

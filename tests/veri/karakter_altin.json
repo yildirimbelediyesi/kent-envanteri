@@ -305,6 +305,7 @@
    "_json": "islev(request, veri, etiket, durum=200, baslik=None)",
    "_kapsama": "islev(ad)",
    "_kare_url": "islev(ad, r)",
+   "_kaynak": "islev(teyit)",
    "_mahalle_adi": "islev(ad)",
    "_mahalle_sinirlari": "islev()",
    "_norm": "islev(s)",

@@ -68,6 +68,9 @@ button:hover { background: var(--vurgu-acik); }
 .isaret.daire { border-radius: 50%; background: #ea580c; border: 1px solid #fff; box-shadow: 0 0 0 1px #9a3412; }
 .isaret.kare { background: var(--kova); border: 1px solid #fff; box-shadow: 0 0 0 1px #083344; }
 .isaret.orta { background: #fff; border: 2px solid #ea580c; box-shadow: none; }
+.isaret.oto { background: #94a3b8; border: 2.5px solid #7c3aed; box-shadow: none; }
+.popup .kaynak { color: #475569; }
+.popup .kaynak.oto { color: #6d28d9; }
 .isaret.soluk { background: rgba(234, 88, 12, .25); border: 1.5px dashed #9a3412; box-shadow: none; }
 .lejant { list-style: none; margin: 4px 0 0; padding: 0; }
 .lejant li { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 1px 0; }

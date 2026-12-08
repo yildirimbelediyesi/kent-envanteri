@@ -514,7 +514,13 @@ def ozet(request: Request, ad: str = PG_CALISMA):
 
 
 # ─── harita noktaları + popup ayrıntısı ──────────────────────────────────────
-ALANLAR = ["id", "sinif", "lon", "lat", "tur", "etiket", "mahalle", "dusuk", "ad", "orta"]
+ALANLAR = ["id", "sinif", "lon", "lat", "tur", "etiket", "mahalle", "dusuk", "ad", "orta", "oto"]
+
+
+def _kaynak(teyit):
+    """2026-12-08 (kullanıcı kararı, tek liste): kayıt kaynağı TÜRETİLİR (veritabanına yazılmaz): teyit 'claude_gozle' ->
+    'claude_teyitli'; diğer her şey (Claude gözü görmemiş: otomatik mod, ek kayıt, şüpheli...) -> 'otomatik'."""
+    return "claude_teyitli" if teyit == "claude_gozle" else "otomatik"
 
 
 def _satir(r):
@@ -523,7 +529,7 @@ def _satir(r):
             (r.get("kova_bicim") or "belirsiz") if kova else (r.get("tur") or ""),
             (r.get("kova_bicim") or "belirsiz") if kova else (r.get("tur_ad") or "Belirsiz"),
             r.get("mahalle") or "", 1 if r.get("guven") == "Düşük" else 0, "" if kova else (r.get("ad") or ""),
-            1 if r.get("guven") == "Orta" else 0]
+            1 if r.get("guven") == "Orta" else 0, 1 if _kaynak(r.get("teyit")) == "otomatik" else 0]
 
 
 def _bbox(bbox):
@@ -540,9 +546,9 @@ def _pg_bbox(b):
     """Ölçek yolu (çok ilçe / 100 bin+ kayıt): yalnız görünen kutu, GIST indeksiyle (geom && zarf), parametreli."""
     zarf = "geom && ST_MakeEnvelope(%s, %s, %s, %s, 4326)"
     with _baglan() as con:
-        d = _pg(f"SELECT id, ad, tur, tur_ad, mahalle, guven, ST_X(geom) lon, ST_Y(geom) lat FROM dukkanlar "
+        d = _pg(f"SELECT id, ad, tur, tur_ad, mahalle, guven, teyit, ST_X(geom) lon, ST_Y(geom) lat FROM dukkanlar "
                 f"WHERE durum = 'aktif' AND {zarf}", b, con)
-        k = _pg(f"SELECT id, bicim, mahalle, guven, ST_X(geom) lon, ST_Y(geom) lat FROM kovalar "
+        k = _pg(f"SELECT id, bicim, mahalle, guven, teyit, ST_X(geom) lon, ST_Y(geom) lat FROM kovalar "
                 f"WHERE durum = 'aktif' AND {zarf}", b, con)
     return ([_satir({"id": f"d{s['id']}", "sinif": "tabela", **s, "mahalle": _mahalle_adi(s["mahalle"])}) for s in d] +
             [_satir({"id": f"k{s['id']}", "sinif": "kova", "kova_bicim": s["bicim"], **s,
@@ -590,6 +596,7 @@ def kayit(request: Request, ad: str, kid: str):
         raise HTTPException(404, "Kayıt bulunamadı (veri yenilenmiş olabilir; sayfayı yenileyin).")
     p = dict(r)
     p["tam_adres"] = f"{r['mahalle']}, {ILCE_AD}" if r.get("mahalle") else ""
+    p["kaynak"] = _kaynak(r.get("teyit"))
     p["kare_url"] = _kare_url(ad, r)
     p["onizleme_url"] = p["kare_url"] + "?w=400" if p["kare_url"] else None
     return _json(request, p, (imza, kid))
@@ -601,8 +608,10 @@ def canli_liste():
     (yildirim, eflak, eflak_tam) 2026-11-30'da _arsiv/canli_eski/'ye taşındı, burada görünmez."""
     if not os.path.isdir(CANLI_KLASOR):
         return []
+    # 2026-12-08 (kullanıcı kararı): listede TEK çalışma görünsün; otomatik mod çıktısı (<ad>_otomatik) kafa karıştırdığı için
+    # listelenmez. Klasör ve /api/canli/{ad} erişimi duruyor (otomatik_mod.py yazmaya devam eder).
     adlar = [d for d in os.listdir(CANLI_KLASOR)
-             if AD_DESEN.match(d) and os.path.isfile(os.path.join(CANLI_KLASOR, d, "nesneler.geojson"))]
+             if AD_DESEN.match(d) and not d.endswith("_otomatik") and os.path.isfile(os.path.join(CANLI_KLASOR, d, "nesneler.geojson"))]
     return sorted(adlar, key=lambda d: -os.path.getmtime(os.path.join(CANLI_KLASOR, d, "nesneler.geojson")))
 
 

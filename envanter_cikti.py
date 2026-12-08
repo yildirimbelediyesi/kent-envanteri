@@ -30,7 +30,7 @@ KAYNAK_KURAL = "kural kararı"
 KAYNAK_GORUNTU = "görüntü tahmini (düşük güven)"
 KAYNAK_GOZ = "göz kararı (Claude)"
 KAYNAK_YOK = "belirsiz"
-KAYNAK_HAIKU = "haiku tahmini (düşük güven, harici API)"   # 2026-12-02: üçüncü sinyal, varsayılan KAPALI (HAIKU_ACIK=1)
+KAYNAK_HAIKU = "haiku tahmini (düşük güven, harici API)"   # 2026-12-02: üçüncü sinyal, varsayılan AÇIK (2026-12-08; HAIKU_ACIK=0 kapatır)
 
 
 def gpkg_yaz(yol, katmanlar):
@@ -129,7 +129,7 @@ def kayitlar():
     # tur DUKKAN_DEGIL'de (reklam_panosu, belediye_kurulus, ilan_afis...) ise kayıt atılır (haritada da yok).
     goz = d._oku_json(os.path.join(d.KLASOR, "claude_tur.json"))
     kanit = kanit_kirp_oku()
-    import haiku_sinyal                                          # yalnız dosyayı OKUR; HAIKU_ACIK=1 değilse {} (Haiku'suz hatla aynı çıktı)
+    import haiku_sinyal                                          # yalnız dosyayı OKUR; HAIKU_ACIK=0 ise {} (Haiku'suz hatla aynı çıktı)
     haiku_tur = haiku_sinyal.dukkan_oku_sinyal()
     dukkan, atilan, atm_nokta, tur_supheli, tur_celiski = [], Counter(), [], [], []
     SON["atm"], SON["tur_supheli"] = atm_nokta, tur_supheli     # yan ürünler: kapıdan sonra yazılır / D11 okur

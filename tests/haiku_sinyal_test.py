@@ -358,11 +358,11 @@ def t17_tavan():
         bak(r["durum"] == "durdu" and "oran" in r["gerekce"] and not SahteIstemci.ISTEKLER, "T17 %25 oran aşılırsa iş başlamaz")
         yol = os.path.join(TMP, hs.SAYAC_DOSYA)
         hs.calistir  # noqa: B018
-        json.dump({"istek": 590, "girdi": 1000, "cikti": 10}, open(yol, "w"))
+        json.dump({"istek": ma.HAIKU_TOPLAM_TAVAN - 10, "girdi": 1000, "cikti": 10}, open(yol, "w"))
         cikti = []
         hs.hedef_kume = lambda tip: (kume(10)[0], {}, 1000)
         r = hs.calistir("dukkan", haiku=True, gercek=True, onay=True, cikti=cikti.append, istemci_fabrika=lambda a: SahteIstemci(api_key=a))
-        bak(r["durum"] == "durdu" and "birikimli" in r["gerekce"] and not SahteIstemci.ISTEKLER, "T17 600 birikimli tavan aşılırsa iş başlamaz (kısmi çalışma yok)")
+        bak(r["durum"] == "durdu" and "birikimli" in r["gerekce"] and not SahteIstemci.ISTEKLER, "T17 birikimli istek tavanı aşılırsa iş başlamaz (kısmi çalışma yok)")
         os.remove(yol)
     finally:
         os.environ["HAIKU_API_KEY"] = ""
@@ -490,10 +490,10 @@ def t_envanter():
     import importlib
     importlib.reload(hs)
     importlib.reload(ec)
-    os.environ.pop("HAIKU_ACIK", None)
+    os.environ["HAIKU_ACIK"] = "0"                       # 2026-12-08: varsayılan artık AÇIK; Haiku'suz taban için açıkça kapatılır
     dk0, kv0, _ = ec.kayitlar()
     sayi0 = Counter(r["tur_kaynak"] for r in dk0)
-    bak(ec.KAYNAK_HAIKU not in sayi0 and hs.dukkan_oku_sinyal() == {} and hs.kova_oku_sinyal() == {}, f"T14 HAIKU_ACIK yok: Haiku kaynaklı kayıt 0, sinyal okunmaz {dict(sayi0)}")
+    bak(ec.KAYNAK_HAIKU not in sayi0 and hs.dukkan_oku_sinyal() == {} and hs.kova_oku_sinyal() == {}, f"T14 HAIKU_ACIK=0: Haiku kaynaklı kayıt 0, sinyal okunmaz {dict(sayi0)}")
     hedef, _, _ = hs.dukkan_baglam()
     bak(0 < len(hedef) <= 120, f"T14 canlı hedef küme makul ({len(hedef)} dükkân); kova hedefi {len(hs.kova_baglam()[0])}")
     ka = next(iter(hedef))

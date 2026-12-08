@@ -152,23 +152,51 @@ def tur_kaynak_otomatik(tur_kaynak):
     return KAYNAK_CLAUDE_ADAY if tur_kaynak == ec.KAYNAK_GORUNTU else tur_kaynak
 
 
-KOVA_BANT_ENV = "OTOMATIK_KOVA_BANT"     # "uclu" -> üç bant; yoksa eski ikili bant (varsayılan, çıktı aynı)
+KOVA_BANT_ENV = "OTOMATIK_KOVA_BANT"     # varsayılan "uclu" (2026-12-02, kullanıcı kararı); "ikili" -> eski iki bant
 
 
 def kova_uclu(env=None):
     env = os.environ if env is None else env
-    return env.get(KOVA_BANT_ENV, "").strip().lower() == "uclu"
+    return env.get(KOVA_BANT_ENV, "uclu").strip().lower() == "uclu"
 
 
-def kova_bant(teyit, mapillary_eslesti, uclu=False):
+KOVA_HAIKU_ENV = "OTOMATIK_KOVA_HAIKU"   # varsayılan "1" (2026-12-02, kullanıcı kararı; yalnız üçlü bantta); "0" -> kapalı
+KOVA_HAIKU_DOSYA = "haiku_kova_bant_20261202.json"   # kaynak klasörden SALT OKUNUR (ön ek 'haiku_': otomatik moda kopyalanmaz)
+KOVA_HAIKU_GUVEN = 0.6
+
+
+def kova_haiku_acik(env=None):
+    env = os.environ if env is None else env
+    return kova_uclu(env) and env.get(KOVA_HAIKU_ENV, "1").strip() == "1"
+
+
+def haiku_pozitif(h):
+    """Haiku kova teyidi olumlu mu: durum=tamam, sonuç 'cop_kovasi', güven >= 0.6. Başka nesne/göremiyorum/hata/yok -> False."""
+    return bool(h) and h.get("durum") == "tamam" and h.get("sonuc") == "cop_kovasi"         and (h.get("guven") or 0) >= KOVA_HAIKU_GUVEN
+
+
+def kova_bant(teyit, mapillary_eslesti, uclu=False, haiku=None):
     """Kova güveni. İkili (varsayılan): Qwen 'kova' -> yüksek, göremiyorum/sorulmadı -> düşük.
     Üçlü (OTOMATIK_KOVA_BANT=uclu; ölçüm _egitim/kova_otomatik_olcum_20261201.md): ikinci, bağımsız dedektör =
     Mapillary'nin kendi kova tespiti 8 m içinde eşleşti mi (nesneler.geojson 'envanter', canli_ilce; Claude'suz).
-    Qwen kova + eşleşti -> yüksek; ikisi de yok -> düşük; biri -> orta. Silme/birleştirme yok, yalnız işaret."""
+    Qwen kova + eşleşti -> yüksek; ikisi de yok -> düşük; biri -> orta. Silme/birleştirme yok, yalnız işaret.
+    haiku (yalnız üçlü + OTOMATIK_KOVA_HAIKU≠0; varsayılan AÇIK, 2026-12-02 kullanıcı kararı): Qwen kova + Mapillary eşleşmedi (orta) ve Haiku
+    olumlu -> yüksek. Haiku olumsuz/belirsiz/yok -> bant DEĞİŞMEZ (asla düşürmez); şüpheli/sorulmadı'ya bakılmaz."""
     qk = teyit not in ("supheli", "sorulmadi")
     if not uclu:
         return "yuksek" if qk else "dusuk"
+    if qk and not mapillary_eslesti and haiku_pozitif(haiku):
+        return "yuksek"
     return "yuksek" if qk and mapillary_eslesti else "dusuk" if not qk and not mapillary_eslesti else "orta"
+
+
+def kova_haiku_yukle(kaynak):
+    """-> ({kırpıntı: {durum, sonuc, guven, ...}}, sha) ; dosya yoksa ({}, None). Kaynağa yazmaz."""
+    y = os.path.join(kaynak, KOVA_HAIKU_DOSYA)
+    if not os.path.exists(y):
+        return {}, None
+    with open(y, encoding="utf-8") as f:
+        return json.load(f).get("kayit", {}), _sha(y)
 
 
 def kova_eslesme(klasor):
@@ -663,10 +691,19 @@ def main(argv=None):
     engel = butunluk(teyit, tam, disi, sorun, d.ilce_ayar.icinde)
     if kova_uclu():
         esl = kova_eslesme(hedef)
+        hk, hsha = kova_haiku_yukle(kaynak) if kova_haiku_acik() else ({}, None)
         for r in kova:
-            r["guven_bant"] = kova_bant(r["teyit"], esl.get(r["kirp"], False), uclu=True)
+            r["guven_bant"] = kova_bant(r["teyit"], esl.get(r["kirp"], False), uclu=True, haiku=hk.get(r["kirp"]))
             r["guven"] = BANT_AD[r["guven_bant"]]
         bilgi.append("kova güveni ÜÇLÜ (Qwen + Mapillary eşleşmesi; OTOMATIK_KOVA_BANT=uclu)")
+        if kova_haiku_acik():
+            if not hk:
+                bilgi.append(f"{KOVA_HAIKU_DOSYA} yok/boş: Haiku katkısı 0 (üçlü bant Haiku'suz)")
+            yuk = sum(kova_bant(r["teyit"], esl.get(r["kirp"], False), True, hk.get(r["kirp"])) == "yuksek"
+                      and kova_bant(r["teyit"], esl.get(r["kirp"], False), True) != "yuksek" for r in kova)
+            imza[KOVA_HAIKU_DOSYA] = hsha
+            bilgi.append(f"kova Haiku teyidi AÇIK (Claude modeli, harici API; 'Claude yok' ifadesi bu çıktı için GEÇERSİZ): "
+                         f"{yuk} kayıt orta->yüksek ({KOVA_HAIKU_DOSYA} sha {str(hsha)[:12]}); doğruluğu ölçülmedi")
     else:
         for r in kova:
             r["guven_bant"] = "yuksek" if r["guven"] == ec.GUVEN_AD["yuksek"] else "dusuk"

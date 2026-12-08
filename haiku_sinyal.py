@@ -57,8 +57,9 @@ class TokenTavani(HaikuHata):
 
 
 def haiku_acik():
-    """Çıktı hattı Haiku sinyal dosyalarını yalnız HAIKU_ACIK=1 iken okur (varsayılan KAPALI)."""
-    return os.environ.get("HAIKU_ACIK") == "1"
+    """Çıktı hattı Haiku sinyal dosyalarını okur: 2026-12-08 kullanıcı kararıyla varsayılan AÇIK (HAIKU_ACIK=0 kapatır).
+    API çağrısı yapmaz; çağrı için calistir() kapıları geçerlidir."""
+    return ma.haiku_acik()
 
 
 def _yol(ad):
@@ -490,7 +491,7 @@ def calistir(tip, haiku=False, gercek=False, onay=False, en_cok=None, istemci_fa
 
 # ---------------------------------------------------------------- tüketiciler (yalnız dosyayı OKUR; Haiku'yu ÇAĞIRMAZ)
 def dukkan_oku_sinyal():
-    """{anahtar: kayıt} — HAIKU_ACIK=1 değilse BOŞ (çıktı Haiku'suz hatla bayt bayt aynı)."""
+    """{anahtar: kayıt} — HAIKU_ACIK=0 ise BOŞ (çıktı Haiku'suz hatla bayt bayt aynı)."""
     if not haiku_acik():
         return {}
     return d._oku_json(_yol(DUKKAN_DOSYA)) if os.path.exists(_yol(DUKKAN_DOSYA)) else {}

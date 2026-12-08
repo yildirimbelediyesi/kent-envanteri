@@ -50,7 +50,7 @@ def main():
     puan, esik = puan_v.get("kova", {}), (puan_v.get("esik") or {}).get("kova", {})
     say = Counter()
     kayit = []
-    import haiku_sinyal                       # yalnız dosyayı okur; HAIKU_ACIK=1 değilse {}
+    import haiku_sinyal                       # yalnız dosyayı okur; HAIKU_ACIK=0 ise {}
     haiku_kova = haiku_sinyal.kova_oku_sinyal()
     for f in g:
         p = f["properties"]
