@@ -127,6 +127,27 @@ def test_csv_uc(c):
             adlar)
 
 
+def test_xlsx_uc(c):
+    import io
+    import openpyxl
+    sahte = [{**SAHTE[0], "id": "x1", "ad": "=HYPERLINK(\"x\")"}, {**SAHTE[0], "id": "x2", "ad": "Örnek Fırın"}]
+    w._pg_onbellekli = lambda anahtar, uret: ("imza-xlsx", (sahte, None))
+    w._ONBELLEK.clear() if hasattr(w, "_ONBELLEK") else None
+    r = c.get("/api/isletmeler.xlsx")
+    kontrol("XLSX ucu: 200 + xlsx MIME + ek (attachment)", r.status_code == 200 and r.headers["content-type"].startswith(
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") and "attachment" in r.headers.get("content-disposition", ""),
+            (r.status_code, r.headers.get("content-type")))
+    ws = openpyxl.load_workbook(io.BytesIO(r.content)).active
+    rc = c.get("/api/isletmeler.csv")
+    csv_baslik = rc.text.lstrip("﻿").splitlines()[0].split(";")
+    kontrol("XLSX: başlıklar CSV ile aynı", [h.value for h in ws[1]] == csv_baslik, [h.value for h in ws[1]])
+    kontrol("XLSX: satır sayısı CSV ile aynı", ws.max_row - 1 == len(rc.text.splitlines()) - 1 == 2, (ws.max_row, len(rc.text.splitlines())))
+    kontrol("XLSX: formül adı tırnakla kaçışlı, normal ad değişmez", ws["A2"].value.startswith("'") and ws["A3"].value == "Örnek Fırın",
+            (ws["A2"].value, ws["A3"].value))
+    kontrol("XLSX: kalın başlık + otomatik süzgeç + sabit satır", ws["A1"].font.bold and ws.auto_filter.ref and ws.freeze_panes == "A2",
+            (ws.auto_filter.ref, ws.freeze_panes))
+
+
 def test_host_ve_baslik(c):
     r = c.get("/api/canli")
     kontrol("geçerli Host: güvenlik başlıklarının hepsi", r.status_code == 200 and _baslik_tam(r), dict(r.headers))
@@ -224,7 +245,7 @@ def test_yol_gecisi(c):
 
 def test_xss(c):
     yuk = "<script>alert(1)</script>"
-    for y, p in (("/api/isletmeler", {"q": yuk, "mahalle": yuk, "tur": yuk}), ("/api/isletmeler.csv", {"q": yuk}),
+    for y, p in (("/api/isletmeler", {"q": yuk, "mahalle": yuk, "tur": yuk}), ("/api/isletmeler.csv", {"q": yuk}), ("/api/isletmeler.xlsx", {"q": yuk}),
                  (f"/api/noktalar/{yuk}", {}), (f"/api/kayit/{w.PG_CALISMA}/{yuk}", {}), ("/api/ozet", {"ad": yuk})):
         r = c.get(y, params=p)
         tur = r.headers.get("content-type", "")
@@ -259,6 +280,7 @@ def main():
         print("A3 güvenlik:")
         test_csv_kacis()
         test_csv_uc(c)
+        test_xlsx_uc(c)
         test_host_ve_baslik(c)
         test_sql_parametreli(c)
         test_yol_gecisi(c)

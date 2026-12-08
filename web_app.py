@@ -18,7 +18,8 @@
 #   GET /api/kayit/{ad}/{id}           popup ayrıntısı (tıklanınca)
 #   GET /api/canli/{ad}                tam GeoJSON (geriye uyum; arayüz kullanmaz) + meta
 #   GET /api/mahalleler                mahalle sınırları (OSM önbelleği)
-#   GET /api/isletmeler.csv            işletme listesi (CSV, arayüzdeki süzgeçle; UTF-8 BOM + ";" Excel-TR, ?ayirici=virgul eski biçim)
+#   GET /api/isletmeler.xlsx           aynı liste Excel (.xlsx) olarak (CSV ile aynı süzgeç/sütunlar)
+#   GET /api/isletmeler.csv          işletme listesi (CSV, arayüzdeki süzgeçle; UTF-8 BOM + ";" Excel-TR, ?ayirici=virgul eski biçim)
 #   GET /api/isletmeler                KULLANIMDIŞI (arayüz 2026-11-30'dan beri /api/noktalar kullanır); geriye uyum
 #   GET /canli_kare/{ad}/{dosya}[?w=]  kanıt karesi; w=240|400|800 -> WebP küçük resim (diskte önbellek)
 # Kaldırılan (2026-11-30, arayüzde kullanılmıyordu; mapillary_envanter.sqlite'a bağlıydı):
@@ -704,6 +705,37 @@ def isletmeler_csv(tur: str = "", mahalle: str = "", q: str = "", ad: str = PG_C
                     for s in satir)
     return Response(tampon.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": "attachment; filename=isletmeler.csv", "Cache-Control": "no-store"})
+
+
+@app.get("/api/isletmeler.xlsx")
+def isletmeler_xlsx(tur: str = "", mahalle: str = "", q: str = "", ad: str = PG_CALISMA):
+    """2026-12-08: CSV ile aynı süzgeç ve aynı sütunlar, Excel (.xlsx). Metin hücreleri _hucre ile formül kaçışlıdır;
+    lat/lon sayı olarak yazılır. Kalın+renkli başlık, otomatik süzgeç, üst satır sabit, sütun genişlikleri."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+    satir, _ = _isletmeler(ad, tur, mahalle, q)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "İşletmeler"
+    kolon = list(satir[0].keys()) if satir else ["ad", "tur", "tur_ad", "alt_tur", "mahalle", "tam_adres", "tur_kaynak",
+                                                 "tabela_sayisi", "tabela_metni", "google_url", "mapillary_url",
+                                                 "lat", "lon", "kare_url", "guven"]
+    ws.append(kolon)
+    for s in satir:
+        ws.append([_hucre(s.get(k)) if isinstance(s.get(k), str) else s.get(k) for k in kolon])
+    baslik_yazi, baslik_dolgu = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="1F4E79")
+    for h in ws[1]:
+        h.font, h.fill, h.alignment = baslik_yazi, baslik_dolgu, Alignment(vertical="center")
+    for i, k in enumerate(kolon, 1):
+        en = max([len(str(k))] + [len(str(s.get(k) if s.get(k) is not None else "")) for s in satir[:500]])
+        ws.column_dimensions[get_column_letter(i)].width = min(max(en + 2, 10), 60)
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = f"A1:{get_column_letter(len(kolon))}{max(len(satir) + 1, 1)}"
+    tampon = io.BytesIO()
+    wb.save(tampon)
+    return Response(tampon.getvalue(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": "attachment; filename=isletmeler.xlsx", "Cache-Control": "no-store"})
 
 
 # ─── kanıt kareleri ──────────────────────────────────────────────────────────

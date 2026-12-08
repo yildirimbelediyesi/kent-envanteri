@@ -368,9 +368,11 @@ canliSec.addEventListener("change", async () => {
   await Promise.all([envanterGetir(canliSec.value), ozetYukle(canliSec.value)]);
   mahalleOzetle(); envanterCiz(); kaynakYaz();
 });
-$("csv-isletme").addEventListener("click", () => {
-  location.href = "/api/isletmeler.csv?" + new URLSearchParams({ ad: secili.ad || "", tur: turSec.value, mahalle: mahalleSec.value, q: ara.value.trim() });
-});
+function isletmeIndir(uzanti) {
+  location.href = "/api/isletmeler." + uzanti + "?" + new URLSearchParams({ ad: secili.ad || "", tur: turSec.value, mahalle: mahalleSec.value, q: ara.value.trim() });
+}
+$("csv-isletme").addEventListener("click", () => isletmeIndir("csv"));
+$("xlsx-isletme").addEventListener("click", () => isletmeIndir("xlsx"));
 
 // ─── mobil alt çekmece ───
 function cekmece(hangi) {
