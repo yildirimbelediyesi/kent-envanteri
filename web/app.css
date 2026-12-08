@@ -67,6 +67,7 @@ button:hover { background: var(--vurgu-acik); }
 .isaret { display: inline-block; width: 12px; height: 12px; flex: none; vertical-align: -1px; }
 .isaret.daire { border-radius: 50%; background: #ea580c; border: 1px solid #fff; box-shadow: 0 0 0 1px #9a3412; }
 .isaret.kare { background: var(--kova); border: 1px solid #fff; box-shadow: 0 0 0 1px #083344; }
+.isaret.orta { background: #fff; border: 2px solid #ea580c; box-shadow: none; }
 .isaret.soluk { background: rgba(234, 88, 12, .25); border: 1.5px dashed #9a3412; box-shadow: none; }
 .isaret.hasar { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent;
   border-bottom: 11px solid var(--kotu); }

@@ -543,7 +543,7 @@ def ozet(request: Request, ad: str = PG_CALISMA):
 
 
 # ─── harita noktaları + popup ayrıntısı ──────────────────────────────────────
-ALANLAR = ["id", "sinif", "lon", "lat", "tur", "etiket", "mahalle", "dusuk", "ad"]
+ALANLAR = ["id", "sinif", "lon", "lat", "tur", "etiket", "mahalle", "dusuk", "ad", "orta"]
 
 
 def _satir(r):
@@ -551,7 +551,8 @@ def _satir(r):
     return [r["id"], "k" if kova else "d", round(r["lon"], 6), round(r["lat"], 6),
             (r.get("kova_bicim") or "belirsiz") if kova else (r.get("tur") or ""),
             (r.get("kova_bicim") or "belirsiz") if kova else (r.get("tur_ad") or "Belirsiz"),
-            r.get("mahalle") or "", 1 if r.get("guven") == "Düşük" else 0, "" if kova else (r.get("ad") or "")]
+            r.get("mahalle") or "", 1 if r.get("guven") == "Düşük" else 0, "" if kova else (r.get("ad") or ""),
+            1 if r.get("guven") == "Orta" else 0]
 
 
 def _bbox(bbox):

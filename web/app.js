@@ -136,8 +136,10 @@ function envanterPopup(p) {
     if (p.tur_kaynak) ayrinti.push(`<span class="k">Tür kaynağı: ${kacis(p.tur_kaynak)}</span>`);
     if (p.guven === "Düşük" && p.guven_neden) ayrinti.push(`<span class="k">Düşük güven nedeni: ${kacis(p.guven_neden)}</span>`);
     if (p.kanit_kirp) ayrinti.push(`<span class="k">Kanıt görüntüsü düzeltildi${p.kanit_durum === "kismi" ? " (kısmi: tabela tam okunmuyor)" : ""}</span>`);
+    if (p.guven === "Orta") ayrinti.push(`<b>Orta güven: doğrulanmamış, inceleme için.</b> Bu bandın doğruluğu ölçülmedi; ad ve tür çoğunlukla düşük güvenli.`);
     if (p.alan_m2) ayrinti.push(`${sayi(p.en_m)} × ${sayi(p.boy_m)} m = <b>${sayi(p.alan_m2)} m²</b>${p.olcum_guven ? ` (güven: ${kacis(p.olcum_guven)})` : ""}`);
   }
+  if (kova && p.guven === "Orta") ayrinti.push(`<b>Orta güven: doğrulanmamış, inceleme için.</b> Küçük örnekte Orta kovaların yaklaşık yarısı gerçek kova çıktı (20'de 10, tek etiketçi).`);
   if (p.envanter) ayrinti.push(p.envanter === "eslesti" ? "Envanterde zaten var" : "<b>Yeni bulundu</b> (envanterde yok)");
   if (p.gozlem) ayrinti.push(`${sayi(p.gozlem)} karede görüldü`);
   return `<div class="popup">${baglarHtml(p.mapillary_url, p.google_url)}${fotoHtml(p, alt)}
@@ -165,18 +167,19 @@ async function noktaAc(id, latlng) {
 }
 
 // ─── envanter verisi ───
-const secili = { ad: null, satir: [], meta: null };     // satir: {id, kova, lon, lat, tur, etiket, mahalle, dusuk, ad, ara}
+const secili = { ad: null, satir: [], meta: null };     // satir: {id, kova, lon, lat, tur, etiket, mahalle, dusuk, orta, ad, ara}
 async function envanterGetir(ad) {
   durum.envanterHata = null;
   try {
     const v = await al(`/api/noktalar/${encodeURIComponent(ad)}`);
     const i = Object.fromEntries(v.alanlar.map((a, n) => [a, n]));
     secili.satir = v.satirlar.map(s => ({ id: s[i.id], kova: s[i.sinif] === "k", lon: s[i.lon], lat: s[i.lat], tur: s[i.tur],
-      etiket: s[i.etiket], mahalle: s[i.mahalle], dusuk: s[i.dusuk] === 1, ad: s[i.ad],
+      etiket: s[i.etiket], mahalle: s[i.mahalle], dusuk: s[i.dusuk] === 1, orta: s[i.orta] === 1, ad: s[i.ad],
       ara: norm(`${s[i.ad]} ${s[i.etiket]} ${s[i.mahalle]}`) }));
     secili.meta = v.meta; durum.envanter = v.meta;
+    secili.ortaN = secili.satir.filter(r => r.orta).length;
   } catch (h) {
-    secili.satir = []; secili.meta = null; durum.envanter = null; durum.envanterHata = h.message;
+    secili.satir = []; secili.ortaN = 0; secili.meta = null; durum.envanter = null; durum.envanterHata = h.message;
   }
   secili.ad = ad; ayrintiOnbellek.clear(); ilkSigdir = true;
   durumYaz();
@@ -187,7 +190,8 @@ const ara = $("ara"), mahalleSec = $("mahalle"), canliSec = $("canli-sec"), bici
 let ilkSigdir = true, kume = null, sayac = { kova: 0, isletme: 0 };
 function suz() {
   const mah = mahalleSec.value, q = norm(ara.value);
-  return secili.satir.filter(r => (!mah || r.mahalle === mah) && (!q || r.ara.includes(q)));   // mahalle: TAM eşleşme
+  const ortaAcik = $("c-orta").checked && !$("c-orta").disabled;     // Orta güven: varsayılan KAPALI (yalnız inceleme için)
+  return secili.satir.filter(r => (ortaAcik || !r.orta) && (!mah || r.mahalle === mah) && (!q || r.ara.includes(q)));   // mahalle: TAM eşleşme
 }
 function seciciDoldur(sel, sayim, ilk, ad) {
   const eski = sel.value, top = Object.values(sayim).reduce((a, b) => a + b, 0);
@@ -197,13 +201,21 @@ function seciciDoldur(sel, sayim, ilk, ad) {
 }
 function isaretRenk(r) { return r.kova ? KOVA_RENK : (ISLETME_TUR[r.tur]?.[1] ?? "#94a3b8"); }
 function isaret(r) {
-  const renk = isaretRenk(r), o = { radius: r.kova ? 6 : 5.5, color: r.dusuk ? renk : "#fff", weight: r.dusuk ? 2 : 1,
-    dashArray: r.dusuk ? "2 2" : null, opacity: 1, fillColor: renk, fillOpacity: r.dusuk ? .3 : .95 };
+  const renk = isaretRenk(r), o = r.orta        // Orta güven: BOŞ İÇLİ, renkli kenar, kesiksiz (Düşük: soluk + kesik)
+    ? { radius: r.kova ? 6 : 5.5, color: renk, weight: 2, dashArray: null, opacity: 1, fillColor: "#fff", fillOpacity: .9 }
+    : { radius: r.kova ? 6 : 5.5, color: r.dusuk ? renk : "#fff", weight: r.dusuk ? 2 : 1,
+        dashArray: r.dusuk ? "2 2" : null, opacity: 1, fillColor: renk, fillOpacity: r.dusuk ? .3 : .95 };
   const m = r.kova ? new KareIsaret([r.lat, r.lon], o) : L.circleMarker([r.lat, r.lon], o);
   return m.on("click", e => noktaAc(r.id, e.latlng));
 }
+function ortaKutuGuncelle() {
+  const k = $("c-orta"), n = secili.ortaN || 0;
+  k.disabled = n === 0; if (n === 0) k.checked = false;
+  $("orta-say").textContent = n ? `(${sayi(n)})` : "(bu çalışmada yok)";
+}
 function envanterCiz() {
   kat.envanter.clearLayers();
+  ortaKutuGuncelle();
   const kovaAcik = $("c-kova").checked, isAcik = $("c-isletme").checked;
   const temel = suz();
   const kovalar = temel.filter(r => r.kova), isler = temel.filter(r => !r.kova);
@@ -373,6 +385,7 @@ function kaynakYaz() {
   if (k) parca.push(`<b>Kapsama:</b> ${kacis(k.yontem)}; ${sayi(k.dizi)} dizi, ${sayi(k.kare)} kare, son tarama ${kacis(gunYaz(k.son_tarama))}` +
     `${k.goruntu_tarihi ? `; görüntü tarihi ${kacis(k.goruntu_tarihi)}` : ""} (hesaplandı ${kacis(tarihYaz(k.hesaplandi))})`);
   else parca.push("<b>Kapsama:</b> hesaplanamadı (OSM önbelleği yok)");
+  if (/_otomatik$/.test(secili.ad || "")) parca.push("<b>Otomatik çalışma:</b> hiçbir kayıt insan onaylı değil; 'Yüksek' model güvenidir.");
   parca.push("Sayılar yalnız taranan sokakları kapsar; mahalle tablosundaki kapsama sütununa bakın.");
   $("kaynak-not").innerHTML = parca.join("<br>");
 }
@@ -392,7 +405,7 @@ mahalleSec.addEventListener("change", () => {
   if (b) gorunum(b, { padding: [20, 20] });
   envanterCiz(); yolCiz(); tabloYaz();
 });
-for (const id of ["c-kova", "c-isletme", "kova-bicim", "canli-tur"]) $(id).addEventListener("change", envanterCiz);
+for (const id of ["c-kova", "c-isletme", "c-orta", "kova-bicim", "canli-tur"]) $(id).addEventListener("change", envanterCiz);
 $("k-yol").addEventListener("change", yolCiz);
 $("k-mahalle").addEventListener("change", e => e.target.checked ? harita.addLayer(kat.mahalle) : harita.removeLayer(kat.mahalle));
 canliSec.addEventListener("change", async () => {
