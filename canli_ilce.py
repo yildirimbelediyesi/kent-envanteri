@@ -33,7 +33,7 @@ from PIL import Image
 import canli_hat as ch
 import canli_yollari
 import ilce_ayar
-import yol_durumu as yd
+import kova_turu as yd                      # _graph (Mapillary Graph API)
 from pano_bakis import bakis
 
 _KOKIN = os.path.dirname(os.path.abspath(__file__))

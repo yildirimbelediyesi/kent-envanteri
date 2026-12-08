@@ -43,7 +43,7 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 ### Hattın içe aktardığı modüller
 | Dosya | Rol |
 |---|---|
-| `model_ayar.py` | **Tek model ayar noktası** (2026-12-01; "her şey 30B" veriyle çürütüldü, ad okuma 8B'ye döndü): `MODEL_AD_OKUMA` (`qwen3-vl:8b-instruct`, yerel, `ADRES_AD_OKUMA`), `MODEL_TUR`, `MODEL_KOVA` (`ADRES_KOVA`), `MODEL_YOL` (hepsi `qwen3-vl:30b`), ortak sunucu adresi `SUNUCU`, `ESZAMANLI_UST=2`, `ONAY_ESIK=30`, düşünen model jeton ayarı `secenek()`. Model adı başka dosyada sabit yazılmaz (`tests/model_ayar_test.py` AST taraması). **Bilinçli istisnalar:** `MODEL_ISLETME_METIN="gemma3:27b"` (`isletme_hat` yalnız metinden tür; önbellek model adına bağlı, değiştirmek kullanıcı kararı); `dukkan_tur.ESKI_MODEL` (model alanı olmayan eski kayıtlar için tarihsel 8B etiketi, çağrı değil); `envanter-tabela` (ortak sunucudaki eski önbellekli model, yalnız `--model=envanter-tabela` ile). `yol_durumu` canlı değil: modeli buradan okur ama yerel çağrı yolu değişmedi. Yalnız stdlib |
+| `model_ayar.py` | **Tek model ayar noktası** (2026-12-01; "her şey 30B" veriyle çürütüldü, ad okuma 8B'ye döndü): `MODEL_AD_OKUMA` (`qwen3-vl:8b-instruct`, yerel, `ADRES_AD_OKUMA`), `MODEL_TUR`, `MODEL_KOVA` (`ADRES_KOVA`), `MODEL_YOL` (hepsi `qwen3-vl:30b`), ortak sunucu adresi `SUNUCU`, `ESZAMANLI_UST=2`, `ONAY_ESIK=30`, düşünen model jeton ayarı `secenek()`. Model adı başka dosyada sabit yazılmaz (`tests/model_ayar_test.py` AST taraması). **Bilinçli istisnalar:** `MODEL_ISLETME_METIN="gemma3:27b"` (`isletme_hat` yalnız metinden tür; önbellek model adına bağlı, değiştirmek kullanıcı kararı); `dukkan_tur.ESKI_MODEL` (model alanı olmayan eski kayıtlar için tarihsel 8B etiketi, çağrı değil); `envanter-tabela` (ortak sunucudaki eski önbellekli model, yalnız `--model=envanter-tabela` ile). Yol durumu katmanı kaldırıldı (2026-12-08). Yalnız stdlib |
 | `ilce_ayar.py` | İlçe seçimi; çalışma klasörü (`_canli/yildirim_v2`) ve önbellek yolu buradan |
 | `cikti_kapisi.py` | Çıktı kapısı (regresyon testi + denetim FAIL + sayı koruma + 3a ek kayıt bütünlüğü) |
 | `ek_kayit.py` | Ek kayıtlar (2026-12-03): hattın üretmediği ama yayımlanan dükkân/kova kayıtlarının kalıcı kaynağı `<ilçe>/ek_kayitlar.json` (ek_id, kaynak, oluşturma, durum dogrulandi/inceleme/kaldirildi, doğrulama, eşleşme). Her çalıştırmada hatla dedup; inceleme asla Yüksek yayımlanmaz; silme yok (durum kaldirildi). Okuyan: `envanter_cikti.yayin_kayitlari`, `cikti_kapisi` 3a, `postgis_aktar.envanter_yukle` (kaynak bazında tarama) |
@@ -57,7 +57,7 @@ Rol kaynağı: `envanter.py` adım listesi, kök modüllerin `import` ağacı (a
 | `isletme_hat.py`, `isletme_kural.py` | Tür kuralları ve işletme listesi (birçok adım içe aktarır) |
 | `kapsama.py` | Sokak kapsaması (`envanter_cikti` ve `web_app` içe aktarır) |
 | `pano_bakis.py` | 360° kareden perspektif görüntü |
-| `canli_hat.py`, `yol_durumu.py` | Eski "canlı hat" ve yol durumu; `canli_ilce` hâlâ içe aktarır (Graph API, ışın takibi) |
+| `canli_hat.py` | Eski "canlı hat"; `canli_ilce` hâlâ içe aktarır (Graph API, ışın takibi). Yol durumu katmanı 2026-12-08'de kaldırıldı |
 | `mapillary_envanter.py` | Eski Mapillary nesne envanteri; `ilce_ayar.me()`, `kapsama`, `gopro_oncelik` içe aktarır |
 | `app.py`, `sokak.py` | Eski FastAPI denetim arka ucu; `app` LLM istemcisi olarak `isletme_hat`, `kova_turu`, `tabela_metin` tarafından, `sokak` `kova_turu`, `kova_coklu`, `cm_bakis` tarafından içe aktarılır. Web uygulaması **değildir** (o `web_app.py`) |
 | `kova_turu.py`, `kova_dogrula.py`, `cm_bakis.py`, `tabela_metin.py` | Eski kova türü / doğrulama / CycloMedia bakış / tabela OCR; başka modüller içe aktarır |
@@ -95,7 +95,7 @@ Bunların çoğunun komutu hafıza notlarında `python <ad>.py` olarak geçtiği
 | `_canli/mly_kareler/` | dışı | `canli_hat.py` panorama önbelleği (`net_kirp` çevrimdışı test de kullanır). **Yerinde bırakıldı**: taşınırsa ~565 MB yeniden indirilir |
 | `_canli/adres.json` | dışı | `canli_zenginlestir.py` adres önbelleği. **Yerinde bırakıldı** (taşınırsa adresler dakikada 60 sorguyla yeniden çekilir) |
 | `_mly_onbellek/` | yalnız `osm_mahalleler.json` | Mapillary karo / OSM / sınır önbelleği (`ilce_ayar.ONBELLEK`) |
-| `_arsiv/` | dışı | Arşiv ve yedekler (`postgis_aktar` yol hasarı yedeğini buradan anar) |
+| `_arsiv/` | dışı | Arşiv ve yedekler (yedekler; yol kaldırma yedeği `_canli/yildirim_v2/_arsiv_yedek/yol_kaldirma_20261208/`) |
 | `_egitim/` | dışı | Eğitim/deneme çıktıları, günlükler, eski yedek betikler |
 | `_modeller/`, `weights/`, `runs/`, `*.pt` | dışı | Model ağırlıkları (SAM 3, sınıflandırıcılar, YOLO; `_modeller/otomatik_suzme/model.json` otomatik süzme modeli, `python otomatik_suzme_egit.py egit` ile yeniden üretilir) |
 | `_kova_kareler*/`, `_tabela_kareler*/` | dışı | Kova/tabela kare önbellekleri (`kova_turu`, `kova_coklu`, `kova_sam3`, `tabela_metin`, `isletme_hat`) |

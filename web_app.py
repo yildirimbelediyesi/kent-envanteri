@@ -2,7 +2,7 @@
 #
 # Yıldırım Kent Envanteri — WEB UYGULAMASI
 # ----------------------------------------
-# Doğrulanmış envanter (dükkân + kova) ve yol durumu PostGIS'ten (tek doğru kaynak) okunur; veritabanı
+# Doğrulanmış envanter (dükkân + kova) PostGIS'ten (tek doğru kaynak) okunur; veritabanı
 # kapalıysa envanter, son kayıtlı kopyadan (<çalışma>/nesneler_zengin.geojson ya da türev web yedeği
 # _web_onbellek/yedek/<çalışma>/nesneler_zengin.geojson; hangisi yeniyse) "ESKİ VERİ" işaretiyle sunulur.
 # Web uygulaması canlı _canli/ klasörüne YAZMAZ (2026-12-01, A1-1).
@@ -12,12 +12,11 @@
 #
 # Uçlar (2026-11-30 yenileme; ayrıntı README "Web uygulaması"):
 #   GET /                              arayüz (web/index.html; app.js / app.css sürüm anahtarlı)
-#   GET /api/ozet?ad=                  kapsama (taranan güzergâh, kapsama.py) + yol özeti + mahalle tablosu + kaynak tarihleri
+#   GET /api/ozet?ad=                  kapsama (taranan güzergâh, kapsama.py) + mahalle tablosu + kaynak tarihleri
 #   GET /api/canli                     çalışma listesi
 #   GET /api/noktalar/{ad}[?bbox=]     HARİTA: yalnız id/konum/sınıf/tür/mahalle/güven/ad (sıkı dizi) + meta (kaynak/tarih)
 #   GET /api/kayit/{ad}/{id}           popup ayrıntısı (tıklanınca)
 #   GET /api/canli/{ad}                tam GeoJSON (geriye uyum; arayüz kullanmaz) + meta
-#   GET /api/yol, /api/yol_hasar       yol parçaları / hasar noktaları (PostGIS)
 #   GET /api/mahalleler                mahalle sınırları (OSM önbelleği)
 #   GET /api/isletmeler.csv            işletme listesi (CSV, arayüzdeki süzgeçle; UTF-8 BOM + ";" Excel-TR, ?ayirici=virgul eski biçim)
 #   GET /api/isletmeler                KULLANIMDIŞI (arayüz 2026-11-30'dan beri /api/noktalar kullanır); geriye uyum
@@ -68,7 +67,7 @@ AD_DESEN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 DOSYA_DESEN = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9._-]{0,200}\.jpg$")
 STATIK = {"app.js": "text/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8"}
 
-# PostGIS (2026-11-23: envanter ve yol doğrudan tek kaynaktan; ara dosya yok)
+# PostGIS (2026-11-23: envanter doğrudan tek kaynaktan; ara dosya yok)
 PG_CALISMA = "yildirim_v2"          # bu çalışmanın verisi PostGIS'te
 PG_BAGLANTI = dict(host=os.getenv("PGHOST", "127.0.0.1"), port=int(os.getenv("PGPORT", "5432")),
                    user=os.getenv("PGUSER", "envanter"), dbname=os.getenv("PGDATABASE", "yildirim"))
@@ -221,7 +220,7 @@ _IMZA_SQL = """SELECT
   (SELECT coalesce(max(id), 0) || '.' || count(*) FROM tarama) AS tarama,
   (SELECT coalesce(max(id), 0) || '.' || count(*) FROM duzeltme) AS duzeltme,
   (SELECT coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0) FROM pg_stat_user_tables
-    WHERE relname IN ('dukkanlar', 'kovalar', 'yol_segment', 'yol_hasar')) AS yazim"""
+    WHERE relname IN ('dukkanlar', 'kovalar')) AS yazim"""
 
 
 def _pg_imza(con):
@@ -485,20 +484,6 @@ def _kapsama(ad):
         return None
 
 
-def _pg_yol(con):
-    satir = _pg("SELECT mahalle, sokak, ornek, incelenen_m, puan, durum, cukur, timsah_sirti, boyuna_catlak, "
-                "enine_catlak, adres, google_maps, mapillary, ST_AsGeoJSON(geom, 6)::json AS g FROM yol_segment", con=con)
-    return [{"type": "Feature", "geometry": s.pop("g"), "properties": {**s, "mahalle": _mahalle_adi(s["mahalle"])}}
-            for s in satir]
-
-
-def _pg_yol_hasar(con):
-    satir = _pg("SELECT tur, siddet, guven, kontrol, mahalle, sokak, adres, foto_tarih, google_maps, mapillary, "
-                "ST_AsGeoJSON(geom, 6)::json AS g FROM yol_hasar WHERE durum = 'aktif'", con=con)
-    return [{"type": "Feature", "geometry": s.pop("g"), "properties": {**s, "mahalle": _mahalle_adi(s["mahalle"])}}
-            for s in satir]
-
-
 def _pg_goruntu_tarihi(con):
     s = _pg("SELECT goruntu_tarihi FROM tarama WHERE kaynak = 'mapillary_envanter' ORDER BY id DESC LIMIT 1", con=con)
     return s[0]["goruntu_tarihi"] if s else None
@@ -507,39 +492,24 @@ def _pg_goruntu_tarihi(con):
 @app.get("/api/ozet")
 def ozet(request: Request, ad: str = PG_CALISMA):
     kap = _kapsama(ad)
-    yol = {"incelenen_km": 0, "iyi": 0, "orta": 0, "kotu": 0, "hasar": 0}
-    yol_mahalle, yol_durum, goruntu_tarihi, pg_imza = {}, "postgis", None, "yok"
+    goruntu_tarihi, pg_imza, pg_durum = None, "yok", "postgis"
     try:
-        pg_imza, (parca, goruntu_tarihi) = _pg_onbellekli(("ozet_yol",), lambda c: (_pg_yol(c), _pg_goruntu_tarihi(c)))
+        pg_imza, goruntu_tarihi = _pg_onbellekli(("ozet",), _pg_goruntu_tarihi)
     except HTTPException:
-        parca, yol_durum = [], "kapalı"                    # veritabanı kapalı: özetin yol kısmı boş kalır
-    for ft in parca:
-        p = ft["properties"]
-        km_p = (p["incelenen_m"] or 0) / 1000
-        hasar = sum(p[k] or 0 for k in ("cukur", "timsah_sirti", "boyuna_catlak", "enine_catlak"))
-        yol["incelenen_km"] += km_p
-        yol[p["durum"]] = yol.get(p["durum"], 0) + km_p
-        yol["hasar"] += hasar
-        ym = yol_mahalle.setdefault(p["mahalle"], {"yol_km": 0, "yol_hasar": 0})
-        ym["yol_km"] += km_p
-        ym["yol_hasar"] += hasar
-    adlar = sorted(set((kap or {}).get("mahalleler", {})) | set(yol_mahalle), key=lambda a: a.translate(
-        str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")))
+        pg_durum = "kapalı"                                # veritabanı kapalı: görüntü tarihi boş kalır
     mahalleler = []
-    for m in adlar:
-        k = (kap or {}).get("mahalleler", {}).get(m, {})
-        ym = yol_mahalle.get(m, {})
-        mahalleler.append({"mahalle": m, "sokak_km": k.get("sokak_km"), "kapsama_yuzde": k.get("kapsama_yuzde"),
-                           "yol_km": round(ym.get("yol_km", 0), 2), "yol_hasar": ym.get("yol_hasar", 0)})
+    for m in sorted((kap or {}).get("mahalleler", {}), key=lambda a: a.translate(
+            str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU"))):
+        k = kap["mahalleler"][m]
+        mahalleler.append({"mahalle": m, "sokak_km": k.get("sokak_km"), "kapsama_yuzde": k.get("kapsama_yuzde")})
     veri = {"toplam": {"kapsama_yuzde": (kap or {}).get("toplam", {}).get("kapsama_yuzde"),
                        "sokak_km": (kap or {}).get("toplam", {}).get("sokak_km")},
-            "yol": {k: round(v, 2) for k, v in yol.items()}, "mahalleler": mahalleler,
+            "mahalleler": mahalleler,
             "kaynak": {"kapsama": None if not kap else {
                            "yontem": kap["yontem"], "dizi": kap["dizi"], "kare": kap["kare"],
                            "son_tarama": kap["son_tarama"], "hesaplandi": kap["uretim"],
-                           "goruntu_tarihi": goruntu_tarihi},
-                       "yol": yol_durum}}
-    return _json(request, veri, (pg_imza, (kap or {}).get("imza"), yol_durum))
+                           "goruntu_tarihi": goruntu_tarihi}}}
+    return _json(request, veri, (pg_imza, (kap or {}).get("imza"), pg_durum))
 
 
 # ─── harita noktaları + popup ayrıntısı ──────────────────────────────────────
@@ -647,19 +617,6 @@ def canli_nesneler(request: Request, ad: str):
         ozellik.append(f)
     return _json(request, {"type": "FeatureCollection", "meta": meta, "features": ozellik}, (ad, imza, "tam"),
                  baslik={"X-Veri-Kaynak": meta["kaynak"]})
-
-
-# ─── yol ─────────────────────────────────────────────────────────────────────
-@app.get("/api/yol")
-def yol(request: Request):
-    imza, f = _pg_onbellekli(("yol",), _pg_yol)
-    return _json(request, {"type": "FeatureCollection", "features": f}, ("yol", imza))
-
-
-@app.get("/api/yol_hasar")
-def yol_hasar(request: Request):
-    imza, f = _pg_onbellekli(("yol_hasar",), _pg_yol_hasar)
-    return _json(request, {"type": "FeatureCollection", "features": f}, ("yol_hasar", imza))
 
 
 # ─── mahalle sınırları ───────────────────────────────────────────────────────

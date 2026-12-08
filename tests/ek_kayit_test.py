@@ -216,11 +216,15 @@ def postgis(tmp):
         bak("bozuk ek dosyası: PostGIS'e yazmadan çıkar", False)
     except SystemExit as x:
         bak("bozuk ek dosyası: PostGIS'e yazmadan çıkar", "geçersiz" in str(x))
+    eski_korunan = pa.KORUNAN_KAYNAK          # 2026-12-08: yol_durumu kalkınca tek korunan = hat; mekanizma geçici adla sınanır
+    pa.KORUNAN_KAYNAK = set(eski_korunan) | {"korunan_deneme"}
     try:
-        pa.envanter_yukle([dict(HAT_DK[0], _kaynak="yol_durumu")], [], ek_kaynaklar=[])
+        pa.envanter_yukle([dict(HAT_DK[0], _kaynak="korunan_deneme")], [], ek_kaynaklar=[])
         bak("korunan kaynağa ek yazımı reddedilir", False)
     except SystemExit as x:
         bak("korunan kaynağa ek yazımı reddedilir", "hat kaynağıyla" in str(x))
+    finally:
+        pa.KORUNAN_KAYNAK = eski_korunan
     # 2026-12-03: gerçek PostGIS senaryoları YALNIZ ayrı geliştirme instance'ında (ENVANTER_ORTAM=gelistirme) koşar;
     # bu modda atlama BAŞARISIZLIKTIR. Mod dışında hiç bağlanılmaz (canlı 5432'ye bağlantı denemesi yok).
     if not getattr(pa, "GELISTIRME", False):      # canlı kopyada özniteliği yok: gerçek PostGIS senaryosu atlanır
@@ -248,7 +252,7 @@ def postgis(tmp):
     once = imza()
     kaynaklar = [r[0] for r in con.execute("SELECT DISTINCT kaynak FROM tarama")]
     con.rollback()
-    ek_k = sorted(set(kaynaklar) - {"mapillary_envanter", "yol_durumu"})
+    ek_k = sorted(set(kaynaklar) - {"mapillary_envanter"})
     if not ek_k:                           # tanımsız kaynak yoksa çağrı gerçekten yazar: senaryo kurulamaz
         con.close()
         bak("geliştirme veritabanında ek tarama kaynağı var (senaryo kurulabilir)", False)

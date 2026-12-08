@@ -69,10 +69,6 @@ button:hover { background: var(--vurgu-acik); }
 .isaret.kare { background: var(--kova); border: 1px solid #fff; box-shadow: 0 0 0 1px #083344; }
 .isaret.orta { background: #fff; border: 2px solid #ea580c; box-shadow: none; }
 .isaret.soluk { background: rgba(234, 88, 12, .25); border: 1.5px dashed #9a3412; box-shadow: none; }
-.isaret.hasar { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent;
-  border-bottom: 11px solid var(--kotu); }
-.cizgi { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: 3px; }
-.cizgi.iyi { background: var(--iyi); } .cizgi.orta { background: var(--orta); } .cizgi.kotu { background: var(--kotu); }
 .lejant { list-style: none; margin: 4px 0 0; padding: 0; }
 .lejant li { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 1px 0; }
 .lejant li .n { margin-left: auto; color: var(--soluk); font-variant-numeric: tabular-nums; }

@@ -33,19 +33,11 @@ CREATE TABLE IF NOT EXISTS kovalar (
   bicim text, kategori text, mahalle text, guven text, teyit text, gozlem int,
   mapillary text, google_maps text, geom geometry(Point, 4326));
 ALTER TABLE kovalar ADD COLUMN IF NOT EXISTS kirp text;
-CREATE TABLE IF NOT EXISTS yol_segment (
-  id serial PRIMARY KEY, tarama_id int REFERENCES tarama(id),
-  mahalle text, sokak text, ornek int, incelenen_m int, puan real, durum text,
-  cukur int, timsah_sirti int, boyuna_catlak int, enine_catlak int, geom geometry(LineString, 4326));
-CREATE TABLE IF NOT EXISTS yol_hasar (
-  id serial PRIMARY KEY, tarama_id int REFERENCES tarama(id), durum text DEFAULT 'aktif',
-  tur text, siddet text, guven text, mahalle text, sokak text, foto_tarih text, mapillary text,
-  geom geometry(Point, 4326));
+-- 2026-12-08 (kullanıcı kararı): "Yol durumu" katmanı projeden tamamen kaldırıldı; tablolar düşürülür (idempotent).
+-- Yedek: _canli/yildirim_v2/_arsiv_yedek/yol_kaldirma_20261208/ (pg_dump + kod). Dükkân/kova tablolarına dokunmaz.
+DROP TABLE IF EXISTS yol_hasar, yol_segment;
 CREATE INDEX IF NOT EXISTS dukkanlar_geom ON dukkanlar USING gist (geom);
 CREATE INDEX IF NOT EXISTS kovalar_geom ON kovalar USING gist (geom);
-CREATE INDEX IF NOT EXISTS yol_segment_geom ON yol_segment USING gist (geom);
-CREATE INDEX IF NOT EXISTS yol_hasar_geom ON yol_hasar USING gist (geom);
-ALTER TABLE yol_hasar ADD COLUMN IF NOT EXISTS kirp text, ADD COLUMN IF NOT EXISTS kontrol text;
 -- 2026-11-23 anahtar: elle düzeltme eşleşmesi için TEKİL kimlik (kirp tekil değil: bir kırpıntıda birden çok dükkân,
 -- bir noktada aynı türden birden çok hasar). dükkân = kirp|ad, kova = kirp, hasar = foto|tür|kutu.
 ALTER TABLE dukkanlar ADD COLUMN IF NOT EXISTS anahtar text;
@@ -56,11 +48,7 @@ ALTER TABLE dukkanlar ADD COLUMN IF NOT EXISTS tur_kaynak text;
 -- kanit_durum 'dogrulandi' | 'kismi'. Kaynak: <çalışma>/kanit_kirp.json (envanter_cikti.kayitlar) -> her yüklemede yazılır.
 -- Geri almak: ALTER TABLE dukkanlar DROP COLUMN kanit_kirp, DROP COLUMN kanit_durum (+ DUKKAN_ALAN'dan çıkar).
 ALTER TABLE dukkanlar ADD COLUMN IF NOT EXISTS kanit_kirp text, ADD COLUMN IF NOT EXISTS kanit_durum text;
-ALTER TABLE yol_segment ADD COLUMN IF NOT EXISTS adres text, ADD COLUMN IF NOT EXISTS google_maps text,
-  ADD COLUMN IF NOT EXISTS mapillary text;
-ALTER TABLE yol_hasar ADD COLUMN IF NOT EXISTS adres text, ADD COLUMN IF NOT EXISTS google_maps text;
 ALTER TABLE kovalar ADD COLUMN IF NOT EXISTS anahtar text;
-ALTER TABLE yol_hasar ADD COLUMN IF NOT EXISTS anahtar text;
 
 -- ELLE DÜZELTME KORUMASI (2026-11-19): hat dışından (QGIS / psql) yapılan her değişiklik kaydedilir,
 -- hat tabloları yeniden yazınca duzeltme_uygula() ile sırayla geri uygulanır. Eşleşme = anahtar sütunu.
@@ -97,7 +85,7 @@ BEGIN
   END IF;
 END $$;
 DO $$ DECLARE t text; BEGIN
-  FOREACH t IN ARRAY ARRAY['dukkanlar', 'kovalar', 'yol_hasar'] LOOP
+  FOREACH t IN ARRAY ARRAY['dukkanlar', 'kovalar'] LOOP
     EXECUTE format('DROP TRIGGER IF EXISTS elle_duzeltme ON %I', t);
     EXECUTE format('CREATE TRIGGER elle_duzeltme BEFORE INSERT OR UPDATE OR DELETE ON %I '
                    'FOR EACH ROW EXECUTE FUNCTION elle_kaydet()', t);

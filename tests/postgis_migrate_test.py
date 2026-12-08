@@ -117,7 +117,7 @@ def _ifadeler(sema):
 def idempotent_bicim():
     print("— SEMA komutları idempotent biçimde")
     ifadeler = _ifadeler(pm.SEMA)
-    bak(f"SEMA {len(ifadeler)} komuta bölündü", len(ifadeler) >= 20, len(ifadeler))
+    bak(f"SEMA {len(ifadeler)} komuta bölündü", len(ifadeler) >= 15, len(ifadeler))      # 2026-12-08: yol komutları çıkınca 20 -> 15
     kotu = []
     for s in ifadeler:
         u = s.upper()
@@ -128,6 +128,8 @@ def idempotent_bicim():
                 and "DROP" not in u
         elif u.startswith("CREATE OR REPLACE FUNCTION"):
             ok = True
+        elif u.startswith("DROP TABLE IF EXISTS"):          # 2026-12-08: yol tabloları kaldırıldı (idempotent)
+            ok = " CASCADE" not in u
         elif u.startswith("DO $$"):
             ok = "DROP TRIGGER IF EXISTS" in u and u.index("DROP TRIGGER IF EXISTS") < u.index("CREATE TRIGGER")
         else:
@@ -196,11 +198,12 @@ def _salt_okur(con):
 def kuru_sina():
     print("— --kuru: salt okur fark (2026-12-01)")
     hedef, tetik = pm.hedef_sema()
-    bak("hedef SEMA metninden çıkarıldı (dukkanlar.tur_kaynak/kanit_kirp, yol_segment.geom, duzeltme.kullanici, "
+    bak("hedef SEMA metninden çıkarıldı (dukkanlar.tur_kaynak/kanit_kirp, kovalar.geom, duzeltme.kullanici, "
         "sema_surum.sha)", {"tur_kaynak", "kanit_kirp", "anahtar"} <= hedef.get("dukkanlar", set())
-        and "geom" in hedef.get("yol_segment", ()) and "kullanici" in hedef.get("duzeltme", ())
+        and "geom" in hedef.get("kovalar", ()) and "kullanici" in hedef.get("duzeltme", ())
         and "sha" in hedef.get(pm.SURUM_TABLO, ()), {t: len(c) for t, c in hedef.items()})
-    bak("hedef tetikleyici tabloları = dukkanlar, kovalar, yol_hasar", tetik == {"dukkanlar", "kovalar", "yol_hasar"},
+    bak("hedef tetikleyici tabloları = dukkanlar, kovalar (yol tabloları yok)", tetik == {"dukkanlar", "kovalar"}
+        and not any(t.startswith("yol_") for t in hedef),
         tetik)
     g, gt = pa.gerekli_sema()
     bak("hattın gerektirdiği şema göç hedefinin alt kümesi", all(g[t] <= hedef.get(t, set()) for t in g)
@@ -218,10 +221,10 @@ def kuru_sina():
              "dukkanlar.kanit_kirp"),
             ("fazla sütun", (tam | {("kovalar", "elle_eklenen")}, tetik, [pm.SEMA_SHA]), "fazla_sutun",
              "kovalar.elle_eklenen"),
-            ("eksik tetikleyici", (tam, tetik - {"yol_hasar"}, [pm.SEMA_SHA]), "eksik_tetik", "yol_hasar"),
+            ("eksik tetikleyici", (tam, tetik - {"kovalar"}, [pm.SEMA_SHA]), "eksik_tetik", "kovalar"),
             ("fazla tetikleyici", (tam, tetik | {"tarama"}, [pm.SEMA_SHA]), "fazla_tetik", "tarama"),
-            ("eksik tablo", ({x for x in tam if x[0] != "yol_segment"}, tetik, [pm.SEMA_SHA]), "eksik_tablo",
-             "yol_segment"),
+            ("eksik tablo", ({x for x in tam if x[0] != "kovalar"}, tetik, [pm.SEMA_SHA]), "eksik_tablo",
+             "kovalar"),
             ("sürüm kaydı yok", (tam, tetik, None), "surum", "kayit_yok"),
             ("başka sürüm kayıtlı", (tam, tetik, ["eski"]), "surum", "farkli_sha"),
             ("boş veritabanı", (set(), set(), None), "eksik_tablo", "dukkanlar")):

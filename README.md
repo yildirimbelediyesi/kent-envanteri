@@ -1,6 +1,6 @@
 # Yıldırım Kent Envanteri
 
-Bursa Yıldırım'daki **çöp kovası, dükkân tabelası ve yol hasarını** sokak fotoğraflarından (Mapillary; ileride GoPro 360°) otomatik çıkaran ve haritada gösteren envanter sistemi. Çıktılar: Excel, GeoPackage, PostGIS ve web haritası.
+Bursa Yıldırım'daki **çöp kovası ve dükkân tabelasını** sokak fotoğraflarından (Mapillary; ileride GoPro 360°) otomatik çıkaran ve haritada gösteren envanter sistemi. Çıktılar: Excel, GeoPackage, PostGIS ve web haritası.
 
 ![Web haritası](docs/harita.png)
 
@@ -350,8 +350,8 @@ python tests\otomatik_mod_test.py
 - Bilinçli istisnalar: `isletme_hat` yalnız metinden tür sorusu `gemma3:27b` (`model_ayar.MODEL_ISLETME_METIN`;
   önbellek model adına bağlı, değiştirmek kullanıcı kararı); ortak sunucudaki eski `envanter-tabela` modeli ve
   `tabela_sunucu_oku` (30B tabanlı, ayrı iş) yalnız `--model=envanter-tabela` / sunucu yolu ile; `dukkan_tur.ESKI_MODEL`
-  model alanı olmayan eski kayıtların tarihsel etiketidir. `yol_durumu` canlı değildir: modeli config'ten okur, yerel
-  çağrı yolu değişmedi.
+  model alanı olmayan eski kayıtların tarihsel etiketidir. Yol durumu katmanı 2026-12-08'de projeden kaldırıldı
+  (yedek: `_canli/yildirim_v2/_arsiv_yedek/yol_kaldirma_20261208/`).
 - Mevcut `dukkan_okuma.json` okumaları (5948) zaten 8B; veri yenileme (B) **ertelendi, önerilmiyor**. `okuma_yenile.py`
   ad okuma 8B iken çalışmayı reddeder (yalnız bilinçli 30B denemesi: `MODEL_AD_OKUMA=qwen3-vl:30b` + kullanıcı onayı).
 
@@ -372,7 +372,7 @@ Harita kütüphaneleri `web/vendor/`'dan yerel gelir (lisanslar yanında); inter
 Kapsama `kapsama.json`'dan gelir; tarama/OSM önbelleği değişince kendiliğinden yeniden hesaplanır.
 
 Uç noktalar: `/api/noktalar/{ad}[?bbox=b,g,k,d]` (harita, sıkıştırılmış satırlar), `/api/kayit/{ad}/{id}`
-(popup: fotoğraf, Mapillary, Google Haritalar bağlantısı), `/api/ozet`, `/api/yol`, `/api/yol_hasar`,
+(popup: fotoğraf, Mapillary, Google Haritalar bağlantısı), `/api/ozet`,
 `/api/mahalleler`, `/api/isletmeler.csv` (2026-11-30'dan beri Excel-TR: UTF-8 BOM + `;` ayırıcı; eski virgüllü biçim `?ayirici=virgul`), `/canli_kare/{ad}/{dosya}?w=240|400|800` (WebP önizleme,
 `_web_onbellek/onizleme/` silinebilir). Eski `/api/canli/{ad}` (tam GeoJSON) ve `/api/isletmeler` geriye uyum
 için duruyor. Yalnız 127.0.0.1/localhost Host başlığı kabul edilir; başka ad için `WEB_IZINLI_HOST=ad1,ad2`.

@@ -242,8 +242,8 @@ def test_xss(c):
     kontrol("app.js: eval / new Function / document.write yok",
             not re.search(r"\beval\(|new Function\(|document\.write", js))
     say = len(re.findall(r"\.innerHTML\s*=", js))
-    kontrol(f"app.js innerHTML atama sayısı gözden geçirilmiş sayıda (15; yeni eklenen kacis ile gözden geçirilmeli)",
-            say == 15, say)
+    kontrol(f"app.js innerHTML atama sayısı gözden geçirilmiş sayıda (14: yol durumu bandı kaldırıldı 2026-12-08; yeni eklenen kacis ile gözden geçirilmeli)",
+            say == 14, say)
 
 
 def main():

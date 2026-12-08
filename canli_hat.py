@@ -31,7 +31,7 @@ import requests
 from PIL import Image, ImageDraw
 
 import canli_yollari
-import yol_durumu as yd                     # _graph (Mapillary Graph API, .env token)
+import kova_turu as yd                      # _graph (Mapillary Graph API, .env token)
 from pano_bakis import bakis
 
 _KOKIN = os.path.dirname(os.path.abspath(__file__))

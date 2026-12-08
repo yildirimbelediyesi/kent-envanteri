@@ -27,9 +27,6 @@ const ISLETME_TUR = {
   diger_dukkan: ["Diğer dükkân", "#94a3b8"], belirsiz: ["Türü belirsiz", "#cbd5e1"], bilinmiyor: ["Türü bilinmiyor", "#cbd5e1"],
 };
 const KOVA_RENK = "#0e7490";
-const YOL_RENK = { iyi: "#16a34a", orta: "#d97706", kotu: "#dc2626" };
-const HASAR_TUR = { cukur: "Çukur", timsah_sirti: "Timsah sırtı", boyuna_catlak: "Boyuna çatlak",
-  enine_catlak: "Enine çatlak", rogar_hasari: "Rögar hasarı", yama_hasari: "Yama hasarı" };
 const BICIM_ALAN = { "metal konteyner": "kova_metal_konteyner", "tekerlekli plastik kova": "kova_tekerlekli_plastik",
   "direk kovası": "kova_direk_kovasi", "giyim kumbarası": "kova_kumbara", "çan cam kumbarası": "kova_kumbara",
   "geri dönüşüm kumbarası": "kova_kumbara" };
@@ -56,7 +53,7 @@ async function al(url) {
 }
 
 // ─── durum bandı: eski veri (sarı, role=status) / hata (kırmızı, role=alert) ───
-const durum = { envanter: null, envanterHata: null, yolHata: null };
+const durum = { envanter: null, envanterHata: null };
 function durumYaz() {
   const el = $("durum");
   const m = durum.envanter;
@@ -67,11 +64,8 @@ function durumYaz() {
     el.className = "durum eski"; el.setAttribute("role", "status");
     el.innerHTML = `<span><b>Eski veri</b> — ${kacis(m.neden || "Canlı kaynak kapalı")}. Gösterilen envanter
       <b>${kacis(tarihYaz(m.tarih))}</b> tarihli kayıtlı kopyadır (${sayi(m.kayit)} kayıt; son elle düzeltmeler eksik olabilir).
-      ${durum.yolHata ? "Yol durumu katmanı şu an gösterilemiyor. " : ""}${kacis(m.ipucu || "")}</span>
+      ${kacis(m.ipucu || "")}</span>
       <button type="button" id="yeniden">Yeniden dene</button>`;
-  } else if (durum.yolHata) {
-    el.className = "durum eski"; el.setAttribute("role", "status");
-    el.innerHTML = `<span><b>Yol durumu gösterilemiyor:</b> ${kacis(durum.yolHata)}</span><button type="button" id="yeniden">Yeniden dene</button>`;
   } else { el.hidden = true; el.innerHTML = ""; return; }
   el.hidden = false;
   $("yeniden").addEventListener("click", () => location.reload());
@@ -87,7 +81,7 @@ if (L.maplibreGL && window.maplibregl) {
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     { maxZoom: 20, maxNativeZoom: 19, attribution: "© OpenStreetMap · fotoğraflar © Mapillary" }).addTo(harita);
 }
-const kat = { mahalle: L.layerGroup().addTo(harita), yol: L.layerGroup().addTo(harita), envanter: L.layerGroup().addTo(harita) };
+const kat = { mahalle: L.layerGroup().addTo(harita), envanter: L.layerGroup().addTo(harita) };
 const gorunum = (b, o) => harita.fitBounds(b, { ...o, animate: !AZ_HAREKET });
 
 // kare işaret (kovalar): Leaflet canvas çiziminde daire yerine kare
@@ -262,43 +256,6 @@ function kumeCiz() {
 }
 harita.on("moveend", () => { if (kume) kumeCiz(); });
 
-// ─── yol (bir kez indirilir; mahalle değişince bellekten yeniden çizilir) ───
-const yolVeri = { parca: [], hasar: [] };
-async function yolGetir() {
-  durum.yolHata = null;
-  try {
-    const [p, h] = await Promise.all([al("/api/yol"), al("/api/yol_hasar")]);
-    yolVeri.parca = p.features; yolVeri.hasar = h.features;
-  } catch (e) { durum.yolHata = e.message; }
-}
-function yolCiz() {
-  kat.yol.clearLayers();
-  if (!$("k-yol").checked) return;
-  const m = mahalleSec.value;
-  L.geoJSON({ type: "FeatureCollection", features: yolVeri.parca.filter(f => !m || f.properties.mahalle === m) }, {
-    style: f => ({ color: YOL_RENK[f.properties.durum] || "#64748b", weight: 5, opacity: .85 }),
-    onEachFeature: (f, l) => {
-      const p = f.properties;
-      l.bindPopup(() => `<div class="popup">${baglarHtml(p.mapillary, p.google_maps)}
-        <h3>${kacis(p.sokak || "Adsız yol")}</h3><div class="rozetler"><span class="rozet"><span class="cizgi ${kacis(p.durum)}" aria-hidden="true"></span>${kacis(p.durum)}</span></div>
-        <div class="k">${kacis(p.adres || p.mahalle)}</div>
-        <div class="k">${sayi(p.incelenen_m)} m incelendi · puan ${kacis(p.puan)}</div>
-        <div class="ayrinti">çukur ${sayi(p.cukur)} · timsah sırtı ${sayi(p.timsah_sirti)} · boyuna ${sayi(p.boyuna_catlak)} · enine ${sayi(p.enine_catlak)}</div></div>`,
-      { maxWidth: 312 });
-    },
-  }).addTo(kat.yol);
-  for (const f of yolVeri.hasar.filter(f => !m || f.properties.mahalle === m)) {
-    const p = f.properties, [lon, lat] = f.geometry.coordinates, dusuk = p.guven === "dusuk";
-    L.circleMarker([lat, lon], { radius: 4.5, color: "#7f1d1d", weight: dusuk ? 1 : 2, dashArray: dusuk ? "2 2" : null,
-      fillColor: YOL_RENK.kotu, fillOpacity: dusuk ? .3 : .9 })
-      .bindPopup(() => `<div class="popup">${baglarHtml(p.mapillary, p.google_maps)}<h3>${kacis(HASAR_TUR[p.tur] || p.tur)}</h3>
-        <div class="rozetler">${guvenHtml(dusuk ? "Düşük" : "Yüksek")}</div>
-        <div class="k">${kacis(p.adres || "")}</div>
-        <div class="ayrinti">${p.kontrol ? kacis(String(p.kontrol).replace("_", " ")) + " · " : ""}fotoğraf ${kacis(p.foto_tarih || "")}</div></div>`,
-      { maxWidth: 312 }).addTo(kat.yol);
-  }
-}
-
 // ─── mahalleler ───
 const mahalleSinir = {};
 async function mahalleleriYukle() {
@@ -313,7 +270,7 @@ async function mahalleleriYukle() {
 // ─── özet, mahalle tablosu, göstergeler ───
 const SUTUN = [["mahalle", "Mahalle"], ["kapsama_yuzde", "Kapsama %"], ["cop_kovasi", "Kova"],
   ["kova_metal_konteyner", "Metal kont."], ["kova_tekerlekli_plastik", "Tekerlekli"], ["kova_direk_kovasi", "Direk"],
-  ["kova_kumbara", "Kumbara"], ["isletme", "İşletme"], ["yol_km", "Yol km"], ["yol_hasar", "Yol hasarı"]];
+  ["kova_kumbara", "Kumbara"], ["isletme", "İşletme"]];
 let ozet = null, mahSatir = [], sirala = ["cop_kovasi", -1];
 async function ozetYukle(ad) {
   try { ozet = await al(`/api/ozet?ad=${encodeURIComponent(ad)}`); } catch { ozet = null; }
@@ -325,11 +282,11 @@ async function ozetYukle(ad) {
 }
 function mahalleOzetle() {
   const satir = new Map((ozet?.mahalleler || []).map(m => [m.mahalle, { mahalle: m.mahalle, kapsama_yuzde: m.kapsama_yuzde,
-    yol_km: m.yol_km, yol_hasar: m.yol_hasar, cop_kovasi: 0, kova_metal_konteyner: 0, kova_tekerlekli_plastik: 0,
+    cop_kovasi: 0, kova_metal_konteyner: 0, kova_tekerlekli_plastik: 0,
     kova_direk_kovasi: 0, kova_kumbara: 0, isletme: 0 }]));
   for (const r of secili.satir) {
     const ad = r.mahalle || "(mahalle yok)";
-    if (!satir.has(ad)) satir.set(ad, { mahalle: ad, kapsama_yuzde: null, yol_km: 0, yol_hasar: 0, cop_kovasi: 0,
+    if (!satir.has(ad)) satir.set(ad, { mahalle: ad, kapsama_yuzde: null, cop_kovasi: 0,
       kova_metal_konteyner: 0, kova_tekerlekli_plastik: 0, kova_direk_kovasi: 0, kova_kumbara: 0, isletme: 0 });
     const m = satir.get(ad);
     if (r.kova) { m.cop_kovasi++; const a = BICIM_ALAN[r.tur]; if (a) m[a]++; } else m.isletme++;
@@ -374,7 +331,7 @@ function kpiYaz() {
   $("kpiler").innerHTML = [[top.kova, "çöp kovası"], [top.isletme, "işletme"],
     [kap == null ? "—" : `%${sayi(kap)}`, "sokak kapsaması"]]
     .map(([v, ad]) => `<div class="kpi ana"><b>${typeof v === "number" ? sayi(v) : v}</b><span>${ad}</span></div>`).join("");
-  const ikincil = [[top.metal, "metal konteyner"], [ozet?.yol?.incelenen_km, "km yol incelendi"], [ozet?.yol?.hasar, "yol hasarı"]]
+  const ikincil = [[top.metal, "metal konteyner"]]
     .map(([v, ad]) => `<div class="kpi"><b>${v == null ? "—" : sayi(v)}</b><span>${ad}</span></div>`).join("");
   $("kpi-ikincil").innerHTML = ikincil; $("kpi-ikincil-mobil").innerHTML = ikincil;
 }
@@ -403,10 +360,9 @@ ara.addEventListener("input", () => { clearTimeout(bekle); bekle = setTimeout(en
 mahalleSec.addEventListener("change", () => {
   const b = mahalleSinir[mahalleSec.value];
   if (b) gorunum(b, { padding: [20, 20] });
-  envanterCiz(); yolCiz(); tabloYaz();
+  envanterCiz(); tabloYaz();
 });
 for (const id of ["c-kova", "c-isletme", "c-orta", "kova-bicim", "canli-tur"]) $(id).addEventListener("change", envanterCiz);
-$("k-yol").addEventListener("change", yolCiz);
 $("k-mahalle").addEventListener("change", e => e.target.checked ? harita.addLayer(kat.mahalle) : harita.removeLayer(kat.mahalle));
 canliSec.addEventListener("change", async () => {
   await Promise.all([envanterGetir(canliSec.value), ozetYukle(canliSec.value)]);
@@ -446,7 +402,7 @@ const baslangic = (async () => {
   canliSec.innerHTML = adlar.map(a => `<option value="${kacis(a)}">${kacis(a)}</option>`).join("") || `<option value="">çalıştırma yok</option>`;
   const ad = adlar.includes("yildirim_v2") ? "yildirim_v2" : adlar[0];
   if (ad) canliSec.value = ad;
-  await Promise.all([ad ? envanterGetir(ad) : null, ozetYukle(ad || "yildirim_v2"), mahalleleriYukle(), yolGetir()]);
-  durumYaz(); mahalleOzetle(); envanterCiz(); yolCiz(); kaynakYaz();
+  await Promise.all([ad ? envanterGetir(ad) : null, ozetYukle(ad || "yildirim_v2"), mahalleleriYukle()]);
+  durumYaz(); mahalleOzetle(); envanterCiz(); kaynakYaz();
 })();
 window.__baslangic = baslangic;        // test/ölçüm için (Playwright)

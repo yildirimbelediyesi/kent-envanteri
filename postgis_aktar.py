@@ -1,38 +1,28 @@
 # -*- coding: utf-8 -*-
 # POSTGIS = TEK DOĞRU KAYNAK (2026-11-19) — taşınabilir kurulum C:\pgsql, yalnız localhost (pg.cmd baslat)
 # Akış: hat -> envanter_cikti.kayitlar() -> envanter_yukle() -> PostGIS -> envanter_oku() -> Excel / GPKG / web geojson
-#       yol_durumu.py -> yol_durumu*.geojson -> yol_yukle() -> PostGIS
 # QGIS / psql ile PostGIS'e yapılan düzeltme (değiştir / sil / ekle) tetikleyiciyle "duzeltme" tablosuna yazılır;
 # hat tabloyu yeniden yazınca duzeltme_uygula() hepsini geri uygular -> elle düzeltme kaybolmaz.
 # Silme = durum 'silindi' (kayıt yok edilmez). Geri almak: duzeltme tablosundan satırı sil + yeniden çalıştır.
-#   python postgis_aktar.py          envanter (envanter_cikti.kayitlar) + yol tablolarını yeniler, sayıları yazar
+#   python postgis_aktar.py          envanter (envanter_cikti.kayitlar) yeniler, sayıları yazar
 #   bağlantı: PGHOST/PGPORT/PGUSER/PGDATABASE (varsayılan 127.0.0.1:5432 envanter/yildirim), parola pgpass.conf
-import json
 import os
 import sys
 
 import psycopg
 
 K = os.path.dirname(os.path.abspath(__file__))
-YOL_AKTIF = False
-YOL_SEG = os.path.join(K, "yol_durumu.geojson")
-YOL_HASAR = os.path.join(K, "yol_durumu_hasarlar.geojson")
 BAGLANTI = dict(host=os.getenv("PGHOST", "127.0.0.1"), port=int(os.getenv("PGPORT", "5432")),
                 user=os.getenv("PGUSER", "envanter"), dbname=os.getenv("PGDATABASE", "yildirim"))
 
 DUKKAN_ALAN = ["ad", "tur", "tur_ad", "tur_kaynak", "mahalle", "guven", "guven_neden", "teyit", "harita_adi", "kesik_ad",
                "foto_sayisi", "mapillary", "google_maps", "kirp", "kanit_kirp", "kanit_durum"]
 KOVA_ALAN = ["bicim", "kategori", "mahalle", "guven", "teyit", "gozlem", "mapillary", "google_maps", "kirp"]
-SEG_ALAN = ["mahalle", "sokak", "ornek", "incelenen_m", "puan", "durum", "cukur", "timsah_sirti", "boyuna_catlak",
-            "enine_catlak", "adres", "google_maps", "mapillary"]
-HASAR_ALAN = ["tur", "siddet", "guven", "kontrol", "mahalle", "sokak", "foto_tarih", "mapillary", "adres",
-              "google_maps"]
 
 # 2026-12-01 (K6): şema komutları (CREATE/ALTER/tetikleyici) postgis_migrate.py'ye taşındı. Bağlanış (_baglan)
 # artık yalnız OKUR: gerekli tablo/sütun/tetikleyici yoksa durur ve `python postgis_migrate.py` ister.
 
-DUZELTILEBILIR = {"dukkanlar": set(DUKKAN_ALAN) | {"durum"}, "kovalar": set(KOVA_ALAN) | {"durum"},
-                  "yol_hasar": set(HASAR_ALAN) | {"durum"}}
+DUZELTILEBILIR = {"dukkanlar": set(DUKKAN_ALAN) | {"durum"}, "kovalar": set(KOVA_ALAN) | {"durum"}}
 
 
 def _hat_modu(cur):
@@ -77,10 +67,6 @@ def gerekli_sema():
          "dukkanlar": set(DUKKAN_ALAN) | ortak, "kovalar": set(KOVA_ALAN) | ortak,
          "duzeltme": {"id", "tablo", "anahtar", "islem", "alanlar", "geom"}}
     tetik = {"dukkanlar", "kovalar"}
-    if YOL_AKTIF:
-        g["yol_segment"] = set(SEG_ALAN) | {"id", "tarama_id", "geom"}
-        g["yol_hasar"] = set(HASAR_ALAN) | ortak | {"kirp"}
-        tetik.add("yol_hasar")
     return g, tetik
 
 
@@ -139,7 +125,7 @@ def _nokta_ekle(cur, tablo, alanlar, t, satirlar, anahtar):
 
 
 HAT_KAYNAK = "mapillary_envanter"
-KORUNAN_KAYNAK = {"mapillary_envanter", "yol_durumu"}
+KORUNAN_KAYNAK = {"mapillary_envanter"}
 
 
 def _kaynaga_gore(satirlar):
@@ -208,30 +194,9 @@ def envanter_oku():
     return out
 
 
-def yol_yukle():
-    seg = json.load(open(YOL_SEG, encoding="utf-8"))["features"]
-    hs = json.load(open(YOL_HASAR, encoding="utf-8"))["features"]
-    an = _tekil([f"{f['properties'].get('mapillary')}|{f['properties'].get('tur')}|"
-                 f"{','.join(map(str, f['properties'].get('kutu') or []))}" for f in hs])
-    for f, a in zip(hs, an):           # kalıcı anahtar (elle düzeltme eşleşmesi): fotoğraf | tür | kutu
-        lon, lat = f["geometry"]["coordinates"]
-        f["properties"]["kirp"] = f"{f['properties'].get('mapillary')}|{f['properties'].get('tur')}|{lat:.6f},{lon:.6f}"
-        f["properties"]["anahtar"] = a
-    with _baglan() as con, con.cursor() as cur:
-        _hat_modu(cur)
-        t = _tarama(cur, "yol_durumu", "yol hasarı (tamako_yildirim + yerel Ollama)", ("yol_segment", "yol_hasar"))
-        for tablo, alanlar, fs in (("yol_segment", SEG_ALAN, seg), ("yol_hasar", HASAR_ALAN + ["kirp", "anahtar"], hs)):
-            cur.executemany(f"INSERT INTO {tablo} (tarama_id, {', '.join(alanlar)}, geom) VALUES "
-                            f"(%s, {', '.join(['%s'] * len(alanlar))}, ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326))",
-                            [[t] + [f["properties"].get(a) for a in alanlar] + [json.dumps(f["geometry"])]
-                             for f in fs])
-        print(f"PostGIS <- yol parçası {len(seg)} · yol hasarı {len(hs)} (tarama {t})")
-        duzeltme_uygula(cur, ("yol_hasar",))
-
-
 def ozet():
     with _baglan() as con, con.cursor() as cur:
-        for tablo in ("dukkanlar", "kovalar") + (("yol_segment", "yol_hasar") if YOL_AKTIF else ()):
+        for tablo in ("dukkanlar", "kovalar"):
             n, kutu = cur.execute(f"SELECT count(*), ST_Extent(geom)::text FROM {tablo}").fetchone()
             print(f"{tablo:12s} {n:5d} kayıt · {kutu}")
 
@@ -243,9 +208,6 @@ def main():
     if not kapi.denetle(dukkan, kova, hat_dukkan=ec.SON["hat_dukkan"])[0]:        # 2026-11-25: kapı kapalıysa PostGIS'e yazma (önceki veri korunur)
         sys.exit(2)
     envanter_yukle(dukkan, kova)
-    # 2026-11-25: yol hasarı projeden kaldırıldı (yedek: _arsiv/yol_hasari_20261125/); geri açmak için True yap
-    if YOL_AKTIF:
-        yol_yukle()
     ozet()
 
 
