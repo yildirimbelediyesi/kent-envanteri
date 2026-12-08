@@ -66,3 +66,12 @@ mapillary_envanter.sqlite
 mapillary_envanter.xlsx
 mahalle_ozet.csv
 _web_onbellek/
+
+# Hassas/büyük veri (2026-12-08 karar): geçmişten de silindi
+_canli/
+tests/veri/mini/
+mapillary_envanter.xlsx
+mahalle_ozet.csv
+yol_durumu.geojson
+yol_durumu.xlsx
+yol_durumu_hasarlar.geojson
