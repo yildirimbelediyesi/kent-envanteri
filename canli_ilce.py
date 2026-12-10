@@ -3,7 +3,7 @@
 # CANLI HAT — BÜTÜN YILDIRIM (Mapillary 360° kapsaması) (C:\yv, GPU)
 # ------------------------------------------------------------------
 # canli_hat.py'nin tespit / ışın takibi / birleştirme / tabela boyutu adımlarını ilçedeki
-# bütün 360° Mapillary dizilerine uygular. GoPro gelince yalnız giriş değişecek.
+# bütün 360° Mapillary dizilerine uygular. Ek veri gelince yalnız giriş değişecek.
 #
 #   1) kare seçimi : mapillary_envanter.mapillary_topla() karo önbelleğinden (API yok) ilçe
 #                    sınırındaki 360° kareler; aynı sokak birden çok kez çekildiği için her

@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 #
-# CANLI HAT — sıralı kareler (Mapillary dizisi; sonra GoPro videosu) -> kova / tabela konumları
+# CANLI HAT — sıralı kareler (Mapillary dizisi; sonra ek çekim videosu) -> kova / tabela konumları
 # ------------------------------------------------------------------------------------------
-# Kullanıcı hedefi (2026-11-03): GoPro + araç çekiminden "şurada kova, şurada tabela" çıkaran
-# hat. GoPro gelene kadar Mapillary 360° dizileri video gibi kullanılır; yalnız GİRİŞ değişir.
+# Kullanıcı hedefi (2026-11-03): ek çekim + araç çekiminden "şurada kova, şurada tabela" çıkaran
+# hat. Ek veri gelene kadar Mapillary 360° dizileri video gibi kullanılır; yalnız GİRİŞ değişir.
 #
-#   giriş     : Kare(zaman, lon, lat, yön, görüntü)       — mapillary_dizi() / (sonra) gopro_video()
-#   görüşler  : 360° kareden GORUSLER açılarında düz kareler (GoPro'nun göreceğine benzer)
+#   giriş     : Kare(zaman, lon, lat, yön, görüntü)       — mapillary_dizi() / (sonra) ek_video()
+#   görüşler  : 360° kareden GORUSLER açılarında düz kareler (ek kaynağın göreceğine benzer)
 #   tespit    : SAM 3 yazılı istem (şimdi); sonra aynı arayüzle YOLO
 #   takip     : HARİTA üzerinde: her tespit kameradan bir bakış IŞINI; farklı karelerin ışınları
 #               aynı noktada kesişiyorsa aynı nesne (tek sayılır), kesişim = nesnenin konumu
@@ -42,7 +42,7 @@ MODEL_YOL = os.path.join(_KOKIN, "_modeller", "sam3", "sam3.pt")
 
 GORUSLER = (-80, 0, 80)          # 360° karede bakış açıları (araç yönüne göre)
 FOV, GW, GH = 100, 960, 640      # düz kare
-KAMERA_Y_M = 2.5                 # kamera yerden yüksekliği (Mapillary araç tavanı; GoPro'da ayarlanır)
+KAMERA_Y_M = 2.5                 # kamera yerden yüksekliği (Mapillary araç tavanı; ek kaynakta ayarlanır)
 ISTEM = {                        # istem -> sınıf
     "trash can": "kova", "dumpster": "kova", "wheelie bin": "kova",
     "litter bin attached to a pole": "kova", "metal litter bin mounted on a pole": "kova", "wooden slatted litter bin": "kova",

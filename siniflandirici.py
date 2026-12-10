@@ -191,7 +191,7 @@ def egit():
 
 def puanla():
     """Bu ilçenin BÜTÜN tabela (okunan) ve kova kırpıntılarına model puanı -> <ilçe>/siniflandirici_puan.json
-    {"dukkan": {kirp: p}, "kova": {kirp: p}, "esik": {...}} (yeni ilçe/GoPro için de çalışır)."""
+    {"dukkan": {kirp: p}, "kova": {kirp: p}, "esik": {...}} (yeni ilçe/ek veri kaynağı için de çalışır)."""
     import joblib
     import numpy as np
     import torch

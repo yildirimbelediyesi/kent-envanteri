@@ -1,6 +1,6 @@
 # Yıldırım Kent Envanteri
 
-Bursa Yıldırım'daki **çöp kovası ve dükkân tabelasını** sokak fotoğraflarından (Mapillary; ileride GoPro 360°) otomatik çıkaran ve haritada gösteren envanter sistemi. Çıktılar: Excel, GeoPackage, PostGIS ve web haritası.
+Bursa Yıldırım'daki **çöp kovası ve dükkân tabelasını** sokak fotoğraflarından (Mapillary; ileride ek veri kaynağı 360°) otomatik çıkaran ve haritada gösteren envanter sistemi. Çıktılar: Excel, GeoPackage, PostGIS ve web haritası.
 
 ![Web haritası](harita.png)
 
@@ -12,7 +12,7 @@ Bursa Yıldırım'daki **çöp kovası ve dükkân tabelasını** sokak fotoğra
 
 ## Mimari
 ```
-Mapillary / GoPro 360°
+Mapillary / ek veri kaynağı 360°
    → düz görüntülere ayırma → SAM 3 (tespit) → üçgenleme (konum)
    → Qwen3-VL (tabela okuma)
    → kural kararı  (+ kural yoksa "görüntü tahmini (düşük güven)")
@@ -173,8 +173,8 @@ Her iki yolda da şunlar zorunludur:
 **Altın setin test yarısı kural ayarında hiç kullanılmaz.** Tek kayıtlık bir örnek için kural eklenmez; o kayıt
 göz kararıyla (`karar_deposu.py`) düzeltilir.
 
-### Otomatik süzme katmanı (GoPro, 2026-11-30; gölge, varsayılan KAPALI)
-**Amaç.** Yeni GoPro verisinde Claude göz kararından önce sahte okumaları ve mükerrerleri azaltmak. Göz kararını
+### Otomatik süzme katmanı (ek veri kaynağı, 2026-11-30; gölge, varsayılan KAPALI)
+**Amaç.** Yeni çekim verisinde Claude göz kararından önce sahte okumaları ve mükerrerleri azaltmak. Göz kararını
 kaldırmaz; ona daha kısa bir kuyruk bırakır. Model, Claude'un geçmiş sil/onay kararlarını **damıtan** bir lojistik
 regresyondur, bağımsız bir doğruluk kaynağı değildir. Etiketler Claude'un kararlarıdır, altın set yalnız testte kullanılır.
 - **(A) Mükerrer birleştirme:** ≤60 m komşu kayıt çiftleri. Özellikler: mesafe, ad benzerliği, ortak kanıt.
@@ -221,7 +221,7 @@ python tests\otomatik_suzme_test.py
   aynı cephedeki başka yazılardır.
 - Altın set seçim yanlıdır: Claude'un daha önce baktığı kayıtlardan seçilmiştir.
 
-### Otomatik mod (yeni veri: GoPro, yeni ilçeler; 2026-12-01; varsayılan KAPALI)
+### Otomatik mod (yeni veri: ek veri kaynağı, yeni ilçeler; 2026-12-01; varsayılan KAPALI)
 > **Uyarı: bu mod doğruluğu ölçmez, güveni gösterir.** Claude göz kararı ve insan denetimi yoktur. Bantlar
 > "ne kadar emin" sorusunu yanıtlar; "ne kadar doğru" sorusunu yalnız etiketli bir örnek yanıtlar.
 
@@ -315,7 +315,7 @@ python tests\otomatik_mod_test.py
   - İkisi de yok: düşük.
   - Kural sonradan seçildi. Yıldırım'da Claude-kova oranları: yüksek %96, orta %60, düşük %26.
   - İnsan noktalarında yüksek bantta kova oranı %96 [88-98], orta bantta %67 [42-85].
-  - Mapillary kapsaması olmayan yerde (ör. GoPro) kayıt hiçbir zaman yüksek banda girmez.
+  - Mapillary kapsaması olmayan yerde (ör. ek veri kaynağı) kayıt hiçbir zaman yüksek banda girmez.
 - Bant açık/kapalı ölçümü ve sahte kayıtların aşamaya atanması (2026-12-01, A6): yalnız ölçüm.
   Kaynak `deneme\kova_full_auto_olcum.py`, rapor `_egitim\kova_full_auto_olcum_20261201.md`. Sonuçlar:
   - Kapsama aynı kaldığında (75/91) sahte oranı ikilide 12/26, üçlüde (yüksek+orta) 8/26. GA'lar örtüşüyor,

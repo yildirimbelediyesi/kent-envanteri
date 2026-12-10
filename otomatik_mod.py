@@ -15,7 +15,7 @@ KARAR (C, A üzerine): otomatik modda kayıt SİLİNMEZ, birleştirilmez. Tam li
   tur_guven     : kural -> yüksek; görüntü (30B iki istem uyuştu) -> orta; belirsiz -> düşük.
 "Olası mükerrer": birleştirme modeli p>=0.5 olan çift (birleştirilmez; eş kayıt + p yazılır).
 UYARI: BU MOD DOĞRULUĞU ÖLÇMEZ, GÜVENİ GÖSTERİR. Bantlar Yıldırım'da Claude listesine göre kalibre; yeni veride
-(GoPro, başka ilçe) dağılım kayarsa hatalar SESSİZ kalır. Sayı = üst sınır (sahte + mükerrer içerir).
+(ek veri kaynağı, başka ilçe) dağılım kayarsa hatalar SESSİZ kalır. Sayı = üst sınır (sahte + mükerrer içerir).
 
 GÜVENLİK: kaynak çalışma klasörüne (ör. _canli\yildirim_v2) YAZILMAZ. Claude'suz girdiler <kaynak>_otomatik\ klasörüne
 kopyalanır (Claude dosyaları kopyalanmaz, dukkan_okuma.json'daki claude_ek okumaları çıkarılır), hat orada çalışır.
@@ -72,7 +72,7 @@ MUKERRER_P = 0.5
 BASIT_YUKSEK, BASIT_DUSUK = 0.7, 0.3
 UYARI = ("Bu mod doğruluğu ölçmez, güveni gösterir. Claude ve insan kontrolü yok; sayı üst sınırdır (sahte ve "
          "mükerrer kayıt içerir). Güven bantları Yıldırım'da Claude kararlarına göre kalibre edildi; yeni veride "
-         "(GoPro, başka ilçe) hatalar sessiz kalabilir.")
+         "(ek veri kaynağı, başka ilçe) hatalar sessiz kalabilir.")
 CIKTILAR = ("_envanter.xlsx", "_envanter.gpkg")
 SABIT_CIKTI = ("nesneler_zengin.geojson", "otomatik_ozet.json", "otomatik_kayit.json")
 ONCEKI_TUT = 10

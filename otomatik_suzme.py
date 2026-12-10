@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 #
-# OTOMATİK SÜZME KATMANI (2026-11-30, Opus) — Claude göz kararı YOKKEN (ör. yeni GoPro verisi) dükkân listesindeki
+# OTOMATİK SÜZME KATMANI (2026-11-30, Opus) — Claude göz kararı YOKKEN (ör. yeni çekim verisi) dükkân listesindeki
 # asıl yükü azaltır: (A) aynı dükkânın farklı okunmuş/bölünmüş kayıtlarını birleştirme, (B) "dükkân mı" (sahte:
 # reklam panosu, ilan, kiralık, okunamaz/kesik parça) puanı ve üç bant: otomatik kabul / şüpheli (gözle bakılır) /
 # otomatik ret. Claude göz kararı KALDIRILMADI; bu katman onun yerine değil, onun olmadığı yerde çalışır.

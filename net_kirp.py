@@ -2,8 +2,8 @@
 #
 # NET KIRPINTI (2026-11-24, Opus mimari revizesi) — tabela kırpıntısını panoramanın KENDİ çözünürlüğünde yeniden keser.
 # ------------------------------------------------------------------------------------------------------------------
-# Ölçüm (2026-11-24): Yıldırım'daki Mapillary dizilerinin 21/22'si GoPro MAX2 (7680x3840 = 21,3 px/derece), 1'i GoPro
-# Max (5376x2688 = 14,9 px/°). canli_ilce / kirp_kaynak görüşleri ise SABİT 960x640 / FOV 100 = 9,6 px/° ve en yakın
+# Ölçüm (2026-11-24): Yıldırım'daki Mapillary dizilerinin 21/22'si MAX2 kamera (7680x3840 = 21,3 px/derece), 1'i daha eski model
+# (5376x2688 = 14,9 px/°). canli_ilce / kirp_kaynak görüşleri ise SABİT 960x640 / FOV 100 = 9,6 px/° ve en yakın
 # komşu örneklemeyle üretiliyor -> kırpıntı panoramadaki bilginin ~%45'ini (doğrusal) taşıyor. "Uzak, okunamaz"
 # kırpıntıların bir kısmı kameradan değil bu küçültmeden. Burada aynı görüş/kutu (kirp_kaynak.json) panoramanın
 # doğal ölçeğinde (olcek = (W/360) / (960/100)) yeniden çizilir. Tespit/konum/kümeleme DEĞİŞMEZ; yalnız okuma ve
@@ -31,7 +31,7 @@ ESZAMANLI = 2
 
 
 def olcek(pano_genislik):
-    """Panoramanın doğal açısal çözünürlüğünün görüş çözünürlüğüne oranı (GoPro MAX2 7680 -> 2,22)."""
+    """Panoramanın doğal açısal çözünürlüğünün görüş çözünürlüğüne oranı (MAX2 kamera 7680 -> 2,22)."""
     from pano_bakis import dogal_olcek
     return dogal_olcek(pano_genislik, FOV, GW)
 

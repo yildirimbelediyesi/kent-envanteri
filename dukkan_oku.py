@@ -92,7 +92,7 @@ def tur_secenek(model, num_predict, **ek):
 LIMIT = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--limit=")), None)
 MAHALLE = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mahalle=")), None)   # yalnız bu mahalle
 # OKUMA SÜRÜMÜ (2026-11-13): v2 = okuma_v2.py (kırpıntı + geniş görüntü, nesne + rol). Yıldırım'ın Claude'un
-# kontrol ettiği listesi v1 okumalarına bağlı olduğu için orada varsayılan v1; yeni ilçe / GoPro'da v2.
+# kontrol ettiği listesi v1 okumalarına bağlı olduğu için orada varsayılan v1; yeni ilçe / ek kaynakta v2.
 SURUM = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--okuma=")),
              "v1" if ilce_ayar.VARSAYILAN else "v2")
 

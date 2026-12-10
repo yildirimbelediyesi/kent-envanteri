@@ -75,3 +75,8 @@ mahalle_ozet.csv
 yol_durumu.geojson
 yol_durumu.xlsx
 yol_durumu_hasarlar.geojson
+
+# Deney betikleri (2026-12-10 karar): GitHub'a eklenmez
+haiku_3m_test.py
+haiku_kova_bant_yaz.py
+kova_haiku_pilot.py

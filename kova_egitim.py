@@ -12,7 +12,7 @@
 #   ("gorunmuyor" / "foto_yok" eğitime girmez.)
 #
 # Tür (kağıt / cam / giyim) ayrımı EĞİTİLMEZ: cam ve giyimde 5'er örnek var.
-# GoPro çekimleriyle örnek arttıkça TUR_SINIFLARI açılabilir.
+# Yeni çekimlerle örnek arttıkça TUR_SINIFLARI açılabilir.
 #
 # Etiketler Yıldırım AI'dan geldiği için ölçülen doğruluk "Yıldırım AI ile
 # uyum"dur, saha doğruluğu değil.

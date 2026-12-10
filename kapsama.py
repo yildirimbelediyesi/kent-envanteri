@@ -8,7 +8,7 @@
 #
 # Neden bu kaynak: eski /api/ozet kapsamayı 2026-11-03 tarihli mapillary_envanter.sqlite'tan (Mapillary'de
 # HERHANGİ bir görüntünün olduğu sokaklar) okuyordu; envanter sayıları ise yalnız taranan dizilerden gelir.
-# Payda ile pay aynı kaynaktan olmalı. Yeni Mapillary / GoPro dizisi diziler/ klasörüne aynı biçimde yazıldığında
+# Payda ile pay aynı kaynaktan olmalı. Yeni Mapillary / ek veri dizisi diziler/ klasörüne aynı biçimde yazıldığında
 # imza (dosya sayısı + en yeni değişiklik zamanı) değişir ve kapsama kendiliğinden yeniden hesaplanır:
 # envanter_cikti.yaz() her çıktıda yazar, web_app.py imza tutmazsa bellekte yeniden hesaplar. Elle bakım yok.
 # Ağ isteği YAPMAZ: OSM önbellek dosyaları yoksa None döner (web "kapsama bilinmiyor" gösterir).

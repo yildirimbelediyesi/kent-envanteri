@@ -56,7 +56,7 @@ def bakis(pano, pusula, hedef_yon, pitch=-20.0, fov=90.0, genislik=960, yuksekli
 
 def dogal_olcek(pano_genislik, fov=100.0, genislik=960):
     """Panoramanın açısal çözünürlüğünün (px/°) görüş karesininkine oranı; >=1.
-    GoPro MAX2 7680 px / FOV 100° / 960 px görüş -> 2.22 (kırpıntı panoramadaki ayrıntının ~%45'ini taşıyordu)."""
+    MAX2 kamera 7680 px / FOV 100° / 960 px görüş -> 2.22 (kırpıntı panoramadaki ayrıntının ~%45'ini taşıyordu)."""
     return max(1.0, (pano_genislik / 360.0) / (genislik / fov))
 
 
